@@ -47,6 +47,26 @@ ENUM_BASES = frozenset({"Enum", "IntEnum", "StrEnum", "Flag", "IntFlag"})
 # Randomness comes from `secrets` only (CSPRNG).
 INSECURE_RANDOM = frozenset({"random"})
 DYNAMIC_IMPORTS = frozenset({"import_module", "__import__"})
+# Network I/O goes through a contract (HttpClient, EdgeHttp, WebhookPoster),
+# never straight to these. urllib.parse is pure and stays allowed.
+NETWORK_MODULES = frozenset(
+    {
+        "asyncio",
+        "ftplib",
+        "http",
+        "imaplib",
+        "poplib",
+        "selectors",
+        "smtplib",
+        "socket",
+        "socketserver",
+        "ssl",
+        "telnetlib",
+        "urllib",
+        "xmlrpc",
+    }
+)
+PURE_NETWORK_HELPERS = frozenset({"urllib.parse"})
 PRAGMA = re.compile(r"pragma:\s*no\s*cover", re.IGNORECASE)
 JUSTIFIED_PRAGMA = re.compile(r"# pragma: no cover -- platform: \S")
 
@@ -158,6 +178,90 @@ def dynamic_imports(tree: ast.Module) -> list[str]:
     return sorted(found)
 
 
+def in_package(name: str, *packages: str) -> bool:
+    return any(name.startswith(f"{PACKAGE}/{package}/") for package in packages)
+
+
+def top_level_classes(tree: ast.Module) -> list[ast.ClassDef]:
+    return [node for node in tree.body if isinstance(node, ast.ClassDef)]
+
+
+def decorator_names(cls: ast.ClassDef) -> set[str]:
+    names = set()
+    for decorator in cls.decorator_list:
+        target = decorator.func if isinstance(decorator, ast.Call) else decorator
+        names.add(target.attr if isinstance(target, ast.Attribute) else getattr(target, "id", ""))
+    return names
+
+
+def is_final(cls: ast.ClassDef) -> bool:
+    return "final" in decorator_names(cls)
+
+
+def is_frozen_dataclass(cls: ast.ClassDef) -> bool:
+    for decorator in cls.decorator_list:
+        if not isinstance(decorator, ast.Call):
+            continue
+        func = decorator.func
+        name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+        frozen = any(
+            keyword.arg == "frozen"
+            and isinstance(keyword.value, ast.Constant)
+            and keyword.value.value is True
+            for keyword in decorator.keywords
+        )
+        if name == "dataclass" and frozen:
+            return True
+    return False
+
+
+def is_protocol(cls: ast.ClassDef) -> bool:
+    return any(
+        (base.attr if isinstance(base, ast.Attribute) else getattr(base, "id", "")) == "Protocol"
+        for base in cls.bases
+    )
+
+
+def non_final_classes(tree: ast.Module) -> list[str]:
+    return [cls.name for cls in top_level_classes(tree) if not is_final(cls)]
+
+
+def mutable_classes(tree: ast.Module) -> list[str]:
+    return [
+        cls.name
+        for cls in top_level_classes(tree)
+        if not (is_final(cls) and is_frozen_dataclass(cls))
+    ]
+
+
+def non_protocol_classes(tree: ast.Module) -> list[str]:
+    return [cls.name for cls in top_level_classes(tree) if not is_protocol(cls)]
+
+
+def imported_names(tree: ast.Module) -> Iterator[str]:
+    """What a file imports, by full dotted name: ``from a import b`` is ``a.b``."""
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                yield alias.name
+        elif isinstance(node, ast.ImportFrom) and not node.level and node.module is not None:
+            for alias in node.names:
+                yield f"{node.module}.{alias.name}"
+
+
+def network_imports(tree: ast.Module) -> list[str]:
+    return sorted(
+        {
+            name
+            for name in imported_names(tree)
+            if name.split(".")[0] in NETWORK_MODULES
+            and not any(
+                name == helper or name.startswith(f"{helper}.") for helper in PURE_NETWORK_HELPERS
+            )
+        }
+    )
+
+
 def unjustified_pragmas(source: str) -> list[int]:
     return [
         number
@@ -225,6 +329,32 @@ def test_only_the_middleware_uses_the_middleware(name: str, tree: ast.Module) ->
 @pytest.mark.parametrize(("name", "tree"), list(modules()))
 def test_no_dynamic_imports(name: str, tree: ast.Module) -> None:
     assert dynamic_imports(tree) == [], f"{name} imports dynamically, which the rules cannot see"
+
+
+@pytest.mark.parametrize(("name", "tree"), list(modules()))
+def test_contracts_are_interfaces(name: str, tree: ast.Module) -> None:
+    if in_package(name, "contracts"):
+        assert non_protocol_classes(tree) == [], f"{name} defines a class that is not a Protocol"
+
+
+@pytest.mark.parametrize(("name", "tree"), list(modules()))
+def test_events_are_final_readonly_value_objects(name: str, tree: ast.Module) -> None:
+    if in_package(name, "events"):
+        assert mutable_classes(tree) == [], f"{name}: events are @final frozen dataclasses"
+
+
+@pytest.mark.parametrize(("name", "tree"), list(modules()))
+def test_alert_and_edge_classes_are_final(name: str, tree: ast.Module) -> None:
+    if in_package(name, "alerts", "dispatch", "edge"):
+        assert non_final_classes(tree) == [], f"{name} defines a class that is not @final"
+
+
+@pytest.mark.parametrize(("name", "tree"), list(modules()))
+def test_alerts_and_edge_reach_the_network_only_through_contracts(
+    name: str, tree: ast.Module
+) -> None:
+    if in_package(name, "alerts", "dispatch", "edge"):
+        assert network_imports(tree) == [], f"{name} does network I/O outside the contracts"
 
 
 @pytest.mark.parametrize(("name", "source"), list(sources()), ids=[n for n, _ in sources()])
@@ -339,3 +469,34 @@ def test_packages_without_init_are_caught(tmp_path: Path) -> None:
 
 def test_module_names_use_forward_slashes() -> None:
     assert all("\\" not in name for name, _ in sources())
+
+
+def test_final_frozen_and_protocol_classes_are_recognised() -> None:
+    tree = parse(
+        "from dataclasses import dataclass\nimport typing\nfrom typing import Protocol, final\n"
+        "@final\n@dataclass(frozen=True, slots=True)\nclass Event: ...\n"
+        "@typing.final\n@dataclass\nclass Mutable: ...\n"
+        "@dataclass(frozen=False)\nclass Thawed: ...\n"
+        "@final\nclass Plain: ...\n"
+        "class Contract(Protocol): ...\n"
+        "class Other(typing.Protocol): ...\n"
+        "def helper():\n    class Inner: ...\n"
+    )
+
+    assert non_final_classes(tree) == ["Thawed", "Contract", "Other"]
+    assert mutable_classes(tree) == ["Mutable", "Thawed", "Plain", "Contract", "Other"]
+    assert non_protocol_classes(tree) == ["Event", "Mutable", "Thawed", "Plain"]
+
+
+def test_network_imports_are_caught() -> None:
+    tree = parse(
+        "import socket\nimport urllib.request\nfrom urllib.parse import quote\n"
+        "from urllib import parse\nfrom http import client\nimport json\nfrom . import x\n"
+    )
+
+    assert network_imports(tree) == ["http.client", "socket", "urllib.request"]
+
+
+def test_packages_are_recognised() -> None:
+    assert in_package("shieldon/edge/edge_entry.py", "alerts", "edge")
+    assert not in_package("shieldon/edges/x.py", "edge")

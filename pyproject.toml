@@ -67,6 +67,8 @@ select = [
 ]
 ignore = [
     "PLR0913", # constructor-heavy value objects mirror the PHP signatures
+    "PLR0917", # ... and take their arguments positionally, as in PHP
+    "N818",    # exceptions keep their PHP names (InvalidLogo, InvalidEdgeSetting, ...)
     "PLR2004", # magic values are protocol constants (status codes, lengths)
 ]
 

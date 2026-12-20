@@ -2,7 +2,8 @@
 
 **Work in progress.** This is a port of [Shieldon](https://github.com/terrylinooo/shieldon)
 3.x Core, a web application firewall written in PHP, to Python. Nothing is
-usable yet: the repository only has its quality gates in place. See
+usable as a firewall yet: the foundations (addresses, clocks, DNS,
+request parsing, permissions, TOTP) are ported, the inspection pipeline is not. See
 [PORTING.md](PORTING.md) for the plan and the progress per PHP file.
 
 - Python 3.12 or newer, no runtime dependencies (standard library only).

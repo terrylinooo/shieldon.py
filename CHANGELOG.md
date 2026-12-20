@@ -23,3 +23,16 @@ release.
   `__init__.py`, no `random`, no dynamic imports, only the middleware
   imports the middleware, and `# pragma: no cover` only with a platform
   justification.
+- Stage 1, foundations: every enum (`shieldon.enums`, PHP values kept); IP
+  addresses, ranges, sets and hostnames (`shieldon.net`); clocks and
+  whole-second UTC times (`shieldon.clock`); the event dispatcher
+  (`shieldon.dispatch`); permissions and roles (`shieldon.access`); TOTP and
+  recovery codes (`shieldon.auth`); custom logos (`shieldon.branding`);
+  system and cached DNS resolvers with forward confirmation
+  (`shieldon.dns`); request paths, trusted proxies, the shipped edge ranges
+  (as JSON) and `VisitorFactory` for WSGI environs, ASGI scopes and server
+  params (`shieldon.http`); `Visitor`, `Rule`, `EdgeEntry`, `EdgeSafety`;
+  the contracts and events whose dependencies are in this stage.
+- Architecture rules: contracts are Protocols, events are `@final` frozen
+  dataclasses, alert, dispatch and edge classes are `@final` and import no
+  network module.

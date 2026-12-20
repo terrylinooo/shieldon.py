@@ -1,0 +1,10 @@
+{
+    "_comment": "google: written by shieldon.http.edge_ranges.EdgeRanges.export(); refresh it with EdgeRanges.parse() and EdgeRanges.write().",
+    "updated": "2026-12-11",
+    "source": "https://docs.cloud.google.com/load-balancing/docs/https",
+    "ranges": [
+        "35.191.0.0/16",
+        "130.211.0.0/22",
+        "2600:2d00:1:1::/64"
+    ]
+}
