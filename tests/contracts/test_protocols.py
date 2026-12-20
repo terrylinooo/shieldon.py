@@ -11,8 +11,14 @@ from tests.fakes.fake_form_poster import FakeFormPoster
 from tests.fakes.fake_http_client import FakeHttpClient
 from tests.fakes.fake_resolver import FakeResolver
 from tests.fakes.recording_dispatcher import RecordingDispatcher
+from tests.fakes.recording_sender import RecordingSender
 from tests.fakes.scripted_connection import ScriptedConnection
 
+from shieldon.alerts.alert_composer import AlertComposer
+from shieldon.alerts.discord_webhook_sender import DiscordWebhookSender
+from shieldon.alerts.slack_webhook_sender import SlackWebhookSender
+from shieldon.alerts.telegram_bot_sender import TelegramBotSender
+from shieldon.alerts.urllib_webhook_poster import UrllibWebhookPoster
 from shieldon.captcha.captcha_interface import CaptchaInterface
 from shieldon.captcha.image_captcha import ImageCaptcha
 from shieldon.captcha.proof_of_work_captcha import ProofOfWorkCaptcha
@@ -23,6 +29,8 @@ from shieldon.captcha.turnstile import Turnstile
 from shieldon.captcha.urllib_form_poster import UrllibFormPoster
 from shieldon.clock.frozen_clock import FrozenClock
 from shieldon.clock.system_clock import SystemClock
+from shieldon.contracts.alert_sender import AlertSender
+from shieldon.contracts.alert_writer import AlertWriter
 from shieldon.contracts.app_routes import AppRoutes
 from shieldon.contracts.cache import Cache
 from shieldon.contracts.clock import Clock
@@ -38,6 +46,7 @@ from shieldon.contracts.log_repository import LogRepository
 from shieldon.contracts.rule_repository import RuleRepository
 from shieldon.contracts.settings_repository import SettingsRepository
 from shieldon.contracts.sql_connection import SqlConnection, SqlCursor
+from shieldon.contracts.webhook_poster import WebhookPoster
 from shieldon.dispatch.event_dispatcher import EventDispatcher
 from shieldon.dns.cached_resolver import CachedResolver
 from shieldon.dns.system_resolver import SystemResolver
@@ -56,6 +65,8 @@ from shieldon.storage.sql.sql_rule_repository import SqlRuleRepository
 from shieldon.storage.sql.sql_settings_repository import SqlSettingsRepository
 
 CONTRACTS: list[type] = [
+    AlertSender,
+    AlertWriter,
     AppRoutes,
     Cache,
     Clock,
@@ -73,6 +84,7 @@ CONTRACTS: list[type] = [
     SettingsRepository,
     SqlConnection,
     SqlCursor,
+    WebhookPoster,
 ]
 
 
@@ -147,3 +159,18 @@ def test_the_captchas_and_http_clients_meet_their_contracts() -> None:
     ]
 
     assert [len(kind) for kind in (clients, posters, captchas)] == [2, 2, 7]
+
+
+def test_the_alert_senders_writers_and_posters_meet_their_contracts() -> None:
+    # mypy checks these assignments; at run time they only have to build.
+    poster = UrllibWebhookPoster(FakeHttpClient())
+    posters: list[WebhookPoster] = [poster, UrllibWebhookPoster()]
+    senders: list[AlertSender] = [
+        RecordingSender(),
+        SlackWebhookSender(poster, "https://hooks.slack.com/services/T0/B0/x"),
+        DiscordWebhookSender(poster, "https://discord.com/api/webhooks/1/x"),
+        TelegramBotSender(poster, "1:x", "-1"),
+    ]
+    writers: list[AlertWriter] = [AlertComposer()]
+
+    assert [len(kind) for kind in (posters, senders, writers)] == [2, 4, 1]

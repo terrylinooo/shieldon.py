@@ -366,6 +366,29 @@ Every intentional behavioural or structural difference is listed here.
 | Hashed keys and pool members (`SqlCounterStore`, `CacheCounterStore`, `Pool`) | `hash('sha256', $string)` on PHP's bytes | `sha256` of `_php.utf8_bytes(text)`: UTF-8, the bytes `surrogateescape` kept given back as they were, and any other lone surrogate (which no request bytes decode to) as its own three bytes (`surrogatepass`) | PHP strings are bytes and always hash; a Python `str` may hold a lone surrogate that `surrogateescape` cannot encode |
 | File-backed store | none: PHP has no file store; the PDO stores on `sqlite:/path` | none either: the file-backed stores are `SqlCounterStore` and the other `Sql*` stores on `sqlite3.connect(path)` (with `check_same_thread=False` to share it between threads) | SQLite already gives a file store locking and atomic upserts |
 | `AlertThrottle` times | `DateTimeImmutable` from the counter keys in the clock's zone | `Timestamp.at(ts).astimezone(now.tzinfo)` | same instant and zone |
+| Alert error log | `error_log()` (`AlertLog::report()`) | ERROR records on the `shieldon.alerts` logger (`alerts.alert_log.LOGGER`), same wording ("Shieldon could not send an alert through slack: ..."); with no logging configured, Python's last-resort handler writes them to stderr. `SendBanAlertsTest`'s `errorLogOf()` is `caplog` | Python's logging is the error log a library writes to |
+| What the alerts catch | every `Throwable` (a channel's sender, a channel's factory, the throttle's store, the writer, the report closure, the HTTP client) | every `Exception`; `KeyboardInterrupt`, `SystemExit` and other `BaseException`s go through | they are not failures of a channel |
+| Report closure | `Closure(Throwable, string): void` | any callable `(Exception, str) -> object` (`alerts.alert_log.Report`); the log line keeps PHP's "the report closure failed too" | |
+| Class names in messages (`AlertLog::describe()`, `Psr18WebhookPoster` causes) | `ReflectionClass::getShortName()`; an anonymous class is "an exception" / no cause | `type(e).__name__`; a class whose name is empty (`type("", (RuntimeError,), {})`, how the tests stand for PHP's anonymous classes) is "an exception" / no cause | Python has no anonymous classes |
+| `Secret` | `__debugInfo()` shows "[redacted]" to `var_dump()` / `print_r()`; `__serialize()` throws `LogicException` | `repr()` and `str()` show "[redacted]"; `__reduce_ex__()` raises `TypeError` with the PHP message, so `pickle` refuses it (and any sender holding one); `copy.copy()` / `deepcopy()` return the secret itself. The senders' `repr()` shows their secret as `Secret('[redacted]')` and the Telegram chat id and API base in clear | Python's printing and serialization hooks; pickling an unpicklable object is a `TypeError` in Python. Ported in stage 6 with the senders (its row says 4, from the dependency graph) |
+| `AlertFailed` construction | private constructor, named constructors `invalidRequest()`, `unreachable()`, `status()` | public `AlertFailed(channel, message)`; the named constructors `invalid_request()`, `unreachable()`, `status()` word the message | Python has no private constructors |
+| `AlertFailed::$channel` | `public readonly string` | a read-only property `channel` | Python has no `readonly` |
+| URL parsing (`WebhookUrl`, `AlertFailed::secrets()`, the poster) | `parse_url()`; PSR-17 `createRequest()` refusing a URI it cannot parse | `urllib.parse.urlsplit()`, its lazily parsed `.port` read too: a URL it refuses (bad brackets, a port that is not a number or above 65535) "must be an https URL" in `WebhookUrl.assert_https()`, is "the request could not be built" in `UrllibWebhookPoster.post()`, and is redacted whole in `AlertFailed.status()` | stdlib; the URLs that matter (https with a host, without credentials) are read the same |
+| `Psr18WebhookPoster` | a PSR-18 client and PSR-17 factories, all required | `UrllibWebhookPoster(client=None)`: any `HttpClient`; by default `UrllibClient(max_response_bytes=MAX_RESPONSE_BODY)`, 256 KiB rather than the client's 16 MiB, so a hostile endpoint cannot make the banned request read megabytes; a 2xx answer larger than that (no webhook sends one: Telegram's echo of a 4096-character message stays near 50 KiB) is "could not be reached (network error)" | the stdlib client is the default the port ships; PHP reads no 2xx body at all |
+| Webhook JSON body | `json_encode()` with `JSON_UNESCAPED_SLASHES \| JSON_UNESCAPED_UNICODE \| JSON_INVALID_UTF8_SUBSTITUTE` | `json.dumps(separators=(",", ":"), ensure_ascii=False, allow_nan=False)`, every lone surrogate (text that was not UTF-8) replaced with U+FFFD, sent as UTF-8; NaN, infinity or a value JSON cannot hold is "the request could not be built", as PHP's encoding error | same bytes for valid text |
+| Error answer of a webhook | read from the PSR-7 stream, at most `MAX_ERROR_BODY` (4096) bytes, chunk by chunk; an unreadable or failing stream gives no explanation | the first 4096 bytes of the body the `HttpClient` already read (bounded by its own `max_response_bytes`), decoded as UTF-8 with invalid bytes replaced by U+FFFD. `SendersTest`'s stream cases (not readable, failing, in pieces, stopping at the limit) are ported on bodies: an empty or blank body, whole bodies, and a body whose bytes past 4096 would change the answer | an `HttpResponse` holds bytes, not a stream; text holds no invalid bytes |
+| The client's exception | dropped: `AlertFailed` has no previous exception | dropped: `AlertFailed` is raised outside the handler, so neither `__cause__` nor `__context__` holds the client's exception (which may quote the URL) | the context would print the URL in a traceback |
+| `AlertFailed` explanation from JSON | `json_decode($body, true)`: an array, at most 512 deep | `json.loads()` with NaN and Infinity refused and 512 levels counted by `_php.nests_to()`; a body PHP would not decode is read as plain text, as in PHP; a JSON list holds no explanation | same results |
+| `AlertComposer` time zone | `DateTimeZone` or any name `new DateTimeZone()` takes (IANA names in any case, "UTC", offsets such as "+08:00", abbreviations); `'UTC'` by default; times written with `T` | a `tzinfo` or a name: "UTC" in any case is `datetime.UTC` (the default, which needs no time zone database), any other name is read with `zoneinfo.ZoneInfo` (the system time zone database, or the `tzdata` package where there is none, as on Windows): those names are case-sensitive, and an offset is passed as `datetime.timezone(timedelta(hours=8))`; anything else is the same `InvalidAlertSetting` ("timezone"). Times are written with `%Z`, PHP's `T`, except that a `datetime.timezone` with no name of its own, which `%Z` calls "UTC+08:00", is written "+08:00" as PHP writes an offset zone (and the zero offset "UTC") | stdlib only; zone names in configuration are IANA names |
+| `AlertComposer` messages | an array or a `Closure` returning one; `MESSAGES` a class constant | a `Mapping` or a callable returning one; `MESSAGES` a read-only mapping (`MappingProxyType`) | Python constants are not immutable otherwise |
+| `Alert::$details` | `array<string, string>` | a read-only copy (`MappingProxyType`) of the mapping given, in order; tests compare `list(details.items())`, as Pest's `toBe()` compares order | frozen means immutable all the way down |
+| `Alert` equality | objects compare by identity | a frozen dataclass compared by value and explicitly unhashable (`__hash__ = None`), since its details are a mapping, as `Visitor` | a generated `__hash__` would fail on the mapping |
+| Senders' `payload()` | array shapes | `TypedDict`s (`SlackPayload`, `DiscordPayload`, `TelegramPayload`), `@final` as the alerts arch rule asks | typed JSON bodies |
+| Discord links and line marks | PCRE without `/u`: `\s` and `\d` are ASCII | `re.ASCII` for the link pattern, `[0-9]` for digits | the same characters end a link |
+| `AlertChannels` names | PHP array keys: a numeric string ("123", "-5") becomes an integer key, which `assertName()` refuses | a name must be a `str`; one that PHP would key as an integer (a decimal integer without "+", leading zeros or "-0", within 64 bits) is refused the same way, so one configuration works on both | parity of the configuration |
+| `SendBanAlerts` construction | private constructor; `throttled()` / `unthrottled()` with `AlertWriter $writer = new AlertComposer` | a public `__init__` taking every argument (prefer the named constructors, which say whether a flood is held back); `writer=None` (tested with `is None`, so a falsy writer is kept) builds an `AlertComposer()` per call; one string for `kinds` is refused with `TypeError` "The alert kinds must be a list of kinds, not one string." | a default argument is built once per process in Python; a `str` is iterable and would read as one kind per letter |
+| `SendBanAlerts::listeners()`, `DeferredAlerts::listeners()` | class-name strings to `[$this]` | the event classes to `[self]`, as `EventDispatcher` takes them | Python has class objects |
+| `DeferredAlerts` | a list per PHP request; sent from `register_shutdown_function()` after `fastcgi_finish_request()` | the list guarded by a `threading.Lock` (`send()` takes and empties it at once); built per request and sent after the response (WSGI: once the response iterable is closed; ASGI: a background task) | a Python server keeps objects across requests and threads |
 
 ## Architecture rules
 
@@ -421,24 +444,24 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `src/Core/Actions/SyncEdge.php` | `src/shieldon/actions/sync_edge.py` | 7 | todo |
 | `src/Core/Actions/UnbanIp.php` | `src/shieldon/actions/unban_ip.py` | 4 | todo |
 | `src/Core/Actions/UpdateSettings.php` | `src/shieldon/actions/update_settings.py` | 4 | todo |
-| `src/Core/Alerts/Alert.php` | `src/shieldon/alerts/alert.py` | 6 | todo |
-| `src/Core/Alerts/AlertChannels.php` | `src/shieldon/alerts/alert_channels.py` | 6 | todo |
-| `src/Core/Alerts/AlertComposer.php` | `src/shieldon/alerts/alert_composer.py` | 6 | todo |
-| `src/Core/Alerts/AlertFailed.php` | `src/shieldon/alerts/alert_failed.py` | 6 | todo |
-| `src/Core/Alerts/AlertLog.php` | `src/shieldon/alerts/alert_log.py` | 6 | todo |
+| `src/Core/Alerts/Alert.php` | `src/shieldon/alerts/alert.py` | 6 | done |
+| `src/Core/Alerts/AlertChannels.php` | `src/shieldon/alerts/alert_channels.py` | 6 | done |
+| `src/Core/Alerts/AlertComposer.php` | `src/shieldon/alerts/alert_composer.py` | 6 | done |
+| `src/Core/Alerts/AlertFailed.php` | `src/shieldon/alerts/alert_failed.py` | 6 | done |
+| `src/Core/Alerts/AlertLog.php` | `src/shieldon/alerts/alert_log.py` | 6 | done |
 | `src/Core/Alerts/AlertThrottle.php` | `src/shieldon/alerts/alert_throttle.py` | 4 | done |
-| `src/Core/Alerts/DeferredAlerts.php` | `src/shieldon/alerts/deferred_alerts.py` | 6 | todo |
-| `src/Core/Alerts/DiscordWebhookSender.php` | `src/shieldon/alerts/discord_webhook_sender.py` | 6 | todo |
+| `src/Core/Alerts/DeferredAlerts.php` | `src/shieldon/alerts/deferred_alerts.py` | 6 | done |
+| `src/Core/Alerts/DiscordWebhookSender.php` | `src/shieldon/alerts/discord_webhook_sender.py` | 6 | done |
 | `src/Core/Alerts/InvalidAlertSetting.php` | `src/shieldon/alerts/invalid_alert_setting.py` | 4 | done |
-| `src/Core/Alerts/Psr18WebhookPoster.php` | `src/shieldon/alerts/urllib_webhook_poster.py` | 6 | todo |
-| `src/Core/Alerts/Secret.php` | `src/shieldon/alerts/secret.py` | 4 | todo |
-| `src/Core/Alerts/SendBanAlerts.php` | `src/shieldon/alerts/send_ban_alerts.py` | 6 | todo |
-| `src/Core/Alerts/SlackWebhookSender.php` | `src/shieldon/alerts/slack_webhook_sender.py` | 6 | todo |
+| `src/Core/Alerts/Psr18WebhookPoster.php` | `src/shieldon/alerts/urllib_webhook_poster.py` | 6 | done |
+| `src/Core/Alerts/Secret.php` | `src/shieldon/alerts/secret.py` | 4 | done |
+| `src/Core/Alerts/SendBanAlerts.php` | `src/shieldon/alerts/send_ban_alerts.py` | 6 | done |
+| `src/Core/Alerts/SlackWebhookSender.php` | `src/shieldon/alerts/slack_webhook_sender.py` | 6 | done |
 | `src/Core/Alerts/Suppressed.php` | `src/shieldon/alerts/suppressed.py` | 4 | done |
-| `src/Core/Alerts/TelegramBotSender.php` | `src/shieldon/alerts/telegram_bot_sender.py` | 6 | todo |
+| `src/Core/Alerts/TelegramBotSender.php` | `src/shieldon/alerts/telegram_bot_sender.py` | 6 | done |
 | `src/Core/Alerts/ThrottleDecision.php` | `src/shieldon/alerts/throttle_decision.py` | 4 | done |
 | `src/Core/Alerts/Truncate.php` | `src/shieldon/alerts/truncate.py` | 4 | done |
-| `src/Core/Alerts/WebhookUrl.php` | `src/shieldon/alerts/webhook_url.py` | 6 | todo |
+| `src/Core/Alerts/WebhookUrl.php` | `src/shieldon/alerts/webhook_url.py` | 6 | done |
 | `src/Core/Auth/Base32.php` | `src/shieldon/auth/base32.py` | 1 | done |
 | `src/Core/Auth/RecoveryCodes.php` | `src/shieldon/auth/recovery_codes.py` | 1 | done |
 | `src/Core/Auth/Totp.php` | `src/shieldon/auth/totp.py` | 1 | done |
@@ -469,8 +492,8 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `src/Core/Components/Condition.php` | `src/shieldon/components/condition.py` | 3 | done |
 | `src/Core/Components/Glob.php` | `src/shieldon/components/glob.py` | 2 | done |
 | `src/Core/Components/InvalidComponent.php` | `src/shieldon/components/invalid_component.py` | 3 | done |
-| `src/Core/Contracts/AlertSender.php` | `src/shieldon/contracts/alert_sender.py` | 6 | todo |
-| `src/Core/Contracts/AlertWriter.php` | `src/shieldon/contracts/alert_writer.py` | 6 | todo |
+| `src/Core/Contracts/AlertSender.php` | `src/shieldon/contracts/alert_sender.py` | 6 | done |
+| `src/Core/Contracts/AlertWriter.php` | `src/shieldon/contracts/alert_writer.py` | 6 | done |
 | `src/Core/Contracts/AppRoutes.php` | `src/shieldon/contracts/app_routes.py` | 1 | done |
 | `src/Core/Contracts/Clock.php` | `src/shieldon/contracts/clock.py` | 1 | done |
 | `src/Core/Contracts/ComponentRepository.php` | `src/shieldon/contracts/component_repository.py` | 3 | done |
@@ -484,7 +507,7 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `src/Core/Contracts/RuleRepository.php` | `src/shieldon/contracts/rule_repository.py` | 1 | done |
 | `src/Core/Contracts/SecretBox.php` | `src/shieldon/contracts/secret_box.py` | 4 | todo |
 | `src/Core/Contracts/SettingsRepository.php` | `src/shieldon/contracts/settings_repository.py` | 1 | done |
-| `src/Core/Contracts/WebhookPoster.php` | `src/shieldon/contracts/webhook_poster.py` | 6 | todo |
+| `src/Core/Contracts/WebhookPoster.php` | `src/shieldon/contracts/webhook_poster.py` | 6 | done |
 | `src/Core/Dispatch/EventDispatcher.php` | `src/shieldon/dispatch/event_dispatcher.py` | 1 | done |
 | `src/Core/Dns/CachedResolver.php` | `src/shieldon/dns/cached_resolver.py` | 1 | done |
 | `src/Core/Dns/ForwardConfirmation.php` | `src/shieldon/dns/forward_confirmation.py` | 1 | done |
@@ -662,12 +685,12 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `tests/Core/Actions/ResolveChallengeTest.php` | `tests/actions/test_resolve_challenge.py` | 5 | done |
 | `tests/Core/Actions/SyncEdgeTest.php` | `tests/actions/test_sync_edge.py` | 7 | todo |
 | `tests/Core/Actions/UpdateSettingsTest.php` | `tests/actions/test_update_settings.py` | 4 | todo |
-| `tests/Core/Alerts/AlertComposerTest.php` | `tests/alerts/test_alert_composer.py` | 6 | todo |
-| `tests/Core/Alerts/AlertTest.php` | `tests/alerts/test_alert.py` | 6 | todo |
+| `tests/Core/Alerts/AlertComposerTest.php` | `tests/alerts/test_alert_composer.py` | 6 | done |
+| `tests/Core/Alerts/AlertTest.php` | `tests/alerts/test_alert.py` | 6 | done |
 | `tests/Core/Alerts/AlertThrottleTest.php` | `tests/alerts/test_alert_throttle.py` | 4 | done |
-| `tests/Core/Alerts/DeferredAlertsTest.php` | `tests/alerts/test_deferred_alerts.py` | 6 | todo |
-| `tests/Core/Alerts/SendBanAlertsTest.php` | `tests/alerts/test_send_ban_alerts.py` | 6 | todo |
-| `tests/Core/Alerts/SendersTest.php` | `tests/alerts/test_senders.py` | 6 | todo |
+| `tests/Core/Alerts/DeferredAlertsTest.php` | `tests/alerts/test_deferred_alerts.py` | 6 | done |
+| `tests/Core/Alerts/SendBanAlertsTest.php` | `tests/alerts/test_send_ban_alerts.py` | 6 | done |
+| `tests/Core/Alerts/SendersTest.php` | `tests/alerts/test_senders.py` | 6 | done |
 | `tests/Core/Alerts/TruncateTest.php` | `tests/alerts/test_truncate.py` | 4 | done |
 | `tests/Core/Auth/TotpTest.php` | `tests/auth/test_totp.py` | 1 | done |
 | `tests/Core/Branding/LogoTest.php` | `tests/branding/test_logo.py` | 1 | done |
@@ -707,7 +730,7 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `tests/Core/Fakes/Pipelines.php` | `tests/fakes/pipelines.py` | 3 | done |
 | `tests/Core/Fakes/ReadCountingRules.php` | `tests/fakes/read_counting_rules.py` | 4 | todo |
 | `tests/Core/Fakes/RecordingDispatcher.php` | `tests/fakes/recording_dispatcher.py` | 1 | done |
-| `tests/Core/Fakes/RecordingSender.php` | `tests/fakes/recording_sender.py` | 6 | todo |
+| `tests/Core/Fakes/RecordingSender.php` | `tests/fakes/recording_sender.py` | 6 | done |
 | `tests/Core/Fakes/ReversingSecretBox.php` | `tests/fakes/reversing_secret_box.py` | 4 | todo |
 | `tests/Core/Fakes/ScriptedEdgeHttp.php` | `tests/fakes/scripted_edge_http.py` | 7 | todo |
 | `tests/Core/Fakes/TestDatabases.php` | `tests/fakes/databases.py` | 4 | done |
@@ -732,7 +755,7 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `tests/Core/Pipeline/PipelineLayoutTest.php` | `tests/pipeline/test_pipeline_layout.py` | 3 | done |
 | `tests/Core/Pipeline/PipelineTrialTest.php` | `tests/pipeline/test_pipeline_trial.py` | 3 | done |
 | `tests/Core/Pipeline/StageDescriptionTest.php` | `tests/pipeline/test_stage_description.py` | 4 | partial (every case but the settings prefixes, which need `SettingsSchema`) |
-| `tests/Core/PlainPhpAlertsTest.php` | `tests/test_plain_python_alerts.py` | 6 | todo |
+| `tests/Core/PlainPhpAlertsTest.php` | `tests/test_plain_python_alerts.py` | 6 | done |
 | `tests/Core/PlainPhpEdgeTest.php` | `tests/test_plain_python_edge.py` | 7 | todo |
 | `tests/Core/PlainPhpSetupTest.php` | `tests/test_plain_python_setup.py` | 5 | done |
 | `tests/Core/Probes/ProbeCatalogueTest.php` | `tests/probes/test_probe_catalogue.py` | 2 | done |

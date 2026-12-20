@@ -36,3 +36,15 @@ release.
 - Architecture rules: contracts are Protocols, events are `@final` frozen
   dataclasses, alert, dispatch and edge classes are `@final` and import no
   network module.
+- Stages 2 to 5: detection (inspection, rules, probes, honeypot), the
+  components, the inspection pipeline and `Firewall`, storage, logs and
+  panel queries, and the CAPTCHA drivers with the block page.
+- Stage 6, alerts (`shieldon.alerts`): `Alert`, `AlertComposer` (English
+  messages, your own messages or a callable for translations, plural
+  forms, a time zone that defaults to UTC without a time zone database),
+  `AlertChannels`, `AlertThrottle`, `SendBanAlerts` (throttled and
+  unthrottled), `DeferredAlerts`, the Slack, Discord and Telegram senders,
+  `UrllibWebhookPoster` on any `HttpClient` (`UrllibClient` reading at most
+  256 KiB by default), `AlertFailed` errors that never quote a webhook URL
+  or token, and the `AlertSender`, `AlertWriter` and `WebhookPoster`
+  contracts.
