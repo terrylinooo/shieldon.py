@@ -1,0 +1,103 @@
+[project]
+name = "shieldon"
+version = "3.0.0.dev0"
+description = "Web application firewall for Python: a port of Shieldon 3.x Core."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Terry Lin", email = "contact@terryl.in" }]
+requires-python = ">=3.12"
+dependencies = []
+keywords = [
+    "firewall",
+    "web-application-firewall",
+    "anti-scraping",
+    "rate-limiting",
+    "web-security",
+    "captcha",
+    "ip-blocking",
+    "asgi",
+    "wsgi",
+]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Internet :: WWW/HTTP",
+    "Topic :: Security",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://github.com/terrylinooo/shieldon"
+Source = "https://github.com/terrylinooo/shieldon"
+Issues = "https://github.com/terrylinooo/shieldon/issues"
+
+[dependency-groups]
+dev = [
+    "mypy>=1.13",
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/shieldon"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/shieldon", "tests", "scripts", "LICENSE", "README.md", "CHANGELOG.md", "PORTING.md"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F", "I", "B", "UP", "N", "S", "C4", "SIM", "RUF", "PT", "T20", "PL", "TID", "ANN",
+]
+ignore = [
+    "PLR0913", # constructor-heavy value objects mirror the PHP signatures
+    "PLR2004", # magic values are protocol constants (status codes, lengths)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004", "ANN401"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+files = ["src", "tests", "scripts"]
+mypy_path = "src"
+warn_unreachable = true
+explicit_package_bases = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config", "--import-mode=importlib"]
+pythonpath = ["."]
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+source = ["shieldon"]
+branch = false
+
+[tool.coverage.report]
+fail_under = 100
+# Report files in a subpackage that forgot its __init__.py (a namespace
+# package) too, so untested code there cannot pass the gate unseen.
+include_namespace_packages = true
+show_missing = true
+skip_covered = true

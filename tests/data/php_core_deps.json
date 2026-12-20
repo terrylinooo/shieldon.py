@@ -1,0 +1,2154 @@
+{
+ "src/Core/Access/Permissions.php": [
+  "src/Core/Enums/AccessAction.php",
+  "src/Core/Enums/AccessResource.php"
+ ],
+ "src/Core/Actions/AllowIp.php": [
+  "src/Core/Actions/BanIp.php",
+  "src/Core/Contracts/Clock.php",
+  "src/Core/Contracts/RuleRepository.php",
+  "src/Core/Events/IpAllowed.php",
+  "src/Core/Rules/Rule.php"
+ ],
+ "src/Core/Actions/ArrangePipeline.php": [
+  "src/Core/Actions/UpdateSettings.php",
+  "src/Core/Pipeline/OrderFinding.php",
+  "src/Core/Pipeline/OrderJudge.php",
+  "src/Core/Pipeline/PipelineLayout.php",
+  "src/Core/Pipeline/PipelineRefused.php"
+ ],
+ "src/Core/Actions/BanIp.php": [
+  "src/Core/Contracts/Clock.php",
+  "src/Core/Contracts/RuleRepository.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Events/IpBanned.php",
+  "src/Core/Rules/Rule.php"
+ ],
+ "src/Core/Actions/KeepOffEdge.php": [
+  "src/Core/Actions/UpdateSettings.php",
+  "src/Core/Edge/EdgeEntry.php"
+ ],
+ "src/Core/Actions/PruneExpired.php": [
+  "src/Core/Contracts/Clock.php",
+  "src/Core/Contracts/LogRepository.php",
+  "src/Core/Contracts/RuleRepository.php",
+  "src/Core/Events/ExpiredPruned.php"
+ ],
+ "src/Core/Actions/ResetCounters.php": [
+  "src/Core/Events/CountersReset.php",
+  "src/Core/Inspection/InspectionPipeline.php",
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "src/Core/Actions/ResolveChallenge.php": [
+  "src/Core/Captcha/CaptchaInterface.php",
+  "src/Core/Contracts/RuleRepository.php",
+  "src/Core/Enums/ChallengeOutcome.php",
+  "src/Core/Enums/RuleType.php",
+  "src/Core/Events/CaptchaPassed.php",
+  "src/Core/Inspection/InspectionPipeline.php",
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "src/Core/Actions/RevokeAllow.php": [
+  "src/Core/Contracts/RuleRepository.php",
+  "src/Core/Enums/RuleType.php",
+  "src/Core/Events/AllowRevoked.php",
+  "src/Core/Net/IpAddress.php",
+  "src/Core/Rules/Rule.php"
+ ],
+ "src/Core/Actions/SyncEdge.php": [
+  "src/Core/Contracts/Clock.php",
+  "src/Core/Contracts/EdgeStateRepository.php",
+  "src/Core/Edge/EdgeSync.php",
+  "src/Core/Edge/EdgeSyncResult.php",
+  "src/Core/Events/EdgeSynced.php"
+ ],
+ "src/Core/Actions/UnbanIp.php": [
+  "src/Core/Contracts/RuleRepository.php",
+  "src/Core/Enums/RuleType.php",
+  "src/Core/Events/IpUnbanned.php",
+  "src/Core/Net/IpAddress.php",
+  "src/Core/Rules/Rule.php"
+ ],
+ "src/Core/Actions/UpdateSettings.php": [
+  "src/Core/Contracts/SecretBox.php",
+  "src/Core/Contracts/SettingsRepository.php",
+  "src/Core/Enums/SettingType.php",
+  "src/Core/Events/SettingsUpdated.php",
+  "src/Core/Settings/InvalidSetting.php",
+  "src/Core/Settings/Settings.php",
+  "src/Core/Settings/SettingsSchema.php"
+ ],
+ "src/Core/Alerts/Alert.php": [
+  "src/Core/Enums/AlertKind.php"
+ ],
+ "src/Core/Alerts/AlertChannels.php": [
+  "src/Core/Alerts/Alert.php",
+  "src/Core/Alerts/AlertLog.php",
+  "src/Core/Alerts/DiscordWebhookSender.php",
+  "src/Core/Alerts/InvalidAlertSetting.php",
+  "src/Core/Alerts/SendBanAlerts.php",
+  "src/Core/Alerts/SlackWebhookSender.php",
+  "src/Core/Alerts/TelegramBotSender.php",
+  "src/Core/Contracts/AlertSender.php",
+  "src/Core/Contracts/WebhookPoster.php"
+ ],
+ "src/Core/Alerts/AlertComposer.php": [
+  "src/Core/Alerts/Alert.php",
+  "src/Core/Alerts/InvalidAlertSetting.php",
+  "src/Core/Alerts/Suppressed.php",
+  "src/Core/Contracts/AlertWriter.php",
+  "src/Core/Enums/AlertKind.php",
+  "src/Core/Events/BanEscalated.php",
+  "src/Core/Events/IpBanned.php"
+ ],
+ "src/Core/Alerts/AlertFailed.php": [
+  "src/Core/Alerts/Truncate.php"
+ ],
+ "src/Core/Alerts/AlertLog.php": [
+  "src/Core/Alerts/AlertFailed.php",
+  "src/Core/Alerts/InvalidAlertSetting.php"
+ ],
+ "src/Core/Alerts/AlertThrottle.php": [
+  "src/Core/Alerts/InvalidAlertSetting.php",
+  "src/Core/Alerts/Suppressed.php",
+  "src/Core/Alerts/ThrottleDecision.php",
+  "src/Core/Contracts/Clock.php",
+  "src/Core/Contracts/CounterStore.php",
+  "src/Core/Enums/AlertKind.php"
+ ],
+ "src/Core/Alerts/DeferredAlerts.php": [
+  "src/Core/Alerts/SendBanAlerts.php",
+  "src/Core/Events/BanEscalated.php",
+  "src/Core/Events/IpBanned.php"
+ ],
+ "src/Core/Alerts/DiscordWebhookSender.php": [
+  "src/Core/Alerts/Alert.php",
+  "src/Core/Alerts/InvalidAlertSetting.php",
+  "src/Core/Alerts/Secret.php",
+  "src/Core/Alerts/Truncate.php",
+  "src/Core/Alerts/WebhookUrl.php",
+  "src/Core/Contracts/AlertSender.php",
+  "src/Core/Contracts/WebhookPoster.php"
+ ],
+ "src/Core/Alerts/InvalidAlertSetting.php": [],
+ "src/Core/Alerts/Psr18WebhookPoster.php": [
+  "src/Core/Alerts/AlertFailed.php",
+  "src/Core/Contracts/WebhookPoster.php"
+ ],
+ "src/Core/Alerts/Secret.php": [],
+ "src/Core/Alerts/SendBanAlerts.php": [
+  "src/Core/Alerts/Alert.php",
+  "src/Core/Alerts/AlertChannels.php",
+  "src/Core/Alerts/AlertComposer.php",
+  "src/Core/Alerts/AlertLog.php",
+  "src/Core/Alerts/AlertThrottle.php",
+  "src/Core/Alerts/InvalidAlertSetting.php",
+  "src/Core/Alerts/ThrottleDecision.php",
+  "src/Core/Contracts/AlertWriter.php",
+  "src/Core/Enums/AlertKind.php",
+  "src/Core/Events/BanEscalated.php",
+  "src/Core/Events/IpBanned.php"
+ ],
+ "src/Core/Alerts/SlackWebhookSender.php": [
+  "src/Core/Alerts/Alert.php",
+  "src/Core/Alerts/InvalidAlertSetting.php",
+  "src/Core/Alerts/Secret.php",
+  "src/Core/Alerts/Truncate.php",
+  "src/Core/Alerts/WebhookUrl.php",
+  "src/Core/Contracts/AlertSender.php",
+  "src/Core/Contracts/WebhookPoster.php"
+ ],
+ "src/Core/Alerts/Suppressed.php": [
+  "src/Core/Enums/AlertKind.php"
+ ],
+ "src/Core/Alerts/TelegramBotSender.php": [
+  "src/Core/Alerts/Alert.php",
+  "src/Core/Alerts/InvalidAlertSetting.php",
+  "src/Core/Alerts/Secret.php",
+  "src/Core/Alerts/Truncate.php",
+  "src/Core/Alerts/WebhookUrl.php",
+  "src/Core/Contracts/AlertSender.php",
+  "src/Core/Contracts/WebhookPoster.php"
+ ],
+ "src/Core/Alerts/ThrottleDecision.php": [
+  "src/Core/Alerts/Suppressed.php"
+ ],
+ "src/Core/Alerts/Truncate.php": [],
+ "src/Core/Alerts/WebhookUrl.php": [
+  "src/Core/Alerts/InvalidAlertSetting.php"
+ ],
+ "src/Core/Auth/Base32.php": [],
+ "src/Core/Auth/RecoveryCodes.php": [],
+ "src/Core/Auth/Totp.php": [
+  "src/Core/Auth/Base32.php"
+ ],
+ "src/Core/Branding/InvalidLogo.php": [
+  "src/Core/Enums/LogoProblem.php"
+ ],
+ "src/Core/Branding/Logo.php": [
+  "src/Core/Branding/InvalidLogo.php",
+  "src/Core/Enums/LogoFormat.php",
+  "src/Core/Enums/LogoProblem.php"
+ ],
+ "src/Core/Captcha/CaptchaInterface.php": [
+  "src/Core/Captcha/FormOptions.php",
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "src/Core/Captcha/FormOptions.php": [],
+ "src/Core/Captcha/HasStyles.php": [],
+ "src/Core/Captcha/Html.php": [
+  "src/Core/Captcha/FormOptions.php",
+  "src/Core/Captcha/scripts/challenge-form.js",
+  "src/Core/Captcha/scripts/inline.js"
+ ],
+ "src/Core/Captcha/ImageCaptcha.php": [
+  "src/Core/Captcha/CaptchaInterface.php",
+  "src/Core/Captcha/FormOptions.php",
+  "src/Core/Captcha/Html.php",
+  "src/Core/Contracts/Clock.php",
+  "src/Core/Contracts/CounterStore.php",
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "src/Core/Captcha/ProofOfWorkCaptcha.php": [
+  "src/Core/Captcha/CaptchaInterface.php",
+  "src/Core/Captcha/FormOptions.php",
+  "src/Core/Captcha/Html.php",
+  "src/Core/Captcha/scripts/proof-of-work.js",
+  "src/Core/Contracts/Clock.php",
+  "src/Core/Contracts/CounterStore.php",
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "src/Core/Captcha/Psr18FormPoster.php": [
+  "src/Core/Contracts/FormPoster.php"
+ ],
+ "src/Core/Captcha/ReCaptcha.php": [
+  "src/Core/Captcha/CaptchaInterface.php",
+  "src/Core/Captcha/FormOptions.php",
+  "src/Core/Captcha/Html.php",
+  "src/Core/Captcha/SiteVerification.php",
+  "src/Core/Contracts/FormPoster.php",
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "src/Core/Captcha/ReCaptchaV3.php": [
+  "src/Core/Captcha/CaptchaInterface.php",
+  "src/Core/Captcha/FormOptions.php",
+  "src/Core/Captcha/Html.php",
+  "src/Core/Captcha/ReCaptcha.php",
+  "src/Core/Captcha/SiteVerification.php",
+  "src/Core/Contracts/FormPoster.php",
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "src/Core/Captcha/SiteVerification.php": [
+  "src/Core/Contracts/FormPoster.php",
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "src/Core/Captcha/SliderCaptcha.php": [
+  "src/Core/Captcha/CaptchaInterface.php",
+  "src/Core/Captcha/FormOptions.php",
+  "src/Core/Captcha/HasStyles.php",
+  "src/Core/Captcha/Html.php",
+  "src/Core/Captcha/scripts/slider.js",
+  "src/Core/Captcha/styles/slider.css",
+  "src/Core/Contracts/Clock.php",
+  "src/Core/Contracts/CounterStore.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Net/IpAddress.php"
+ ],
+ "src/Core/Captcha/Turnstile.php": [
+  "src/Core/Captcha/CaptchaInterface.php",
+  "src/Core/Captcha/FormOptions.php",
+  "src/Core/Captcha/Html.php",
+  "src/Core/Captcha/SiteVerification.php",
+  "src/Core/Contracts/FormPoster.php",
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "src/Core/Captcha/scripts/challenge-form.js": [],
+ "src/Core/Captcha/scripts/inline.js": [],
+ "src/Core/Captcha/scripts/proof-of-work.js": [],
+ "src/Core/Captcha/scripts/slider.js": [],
+ "src/Core/Captcha/styles/slider.css": [],
+ "src/Core/Clock/FrozenClock.php": [
+  "src/Core/Contracts/Clock.php"
+ ],
+ "src/Core/Clock/SystemClock.php": [
+  "src/Core/Contracts/Clock.php"
+ ],
+ "src/Core/Clock/Timestamp.php": [],
+ "src/Core/Components/Component.php": [
+  "src/Core/Components/Condition.php",
+  "src/Core/Components/InvalidComponent.php",
+  "src/Core/Enums/ComponentAction.php",
+  "src/Core/Enums/ComponentMatch.php",
+  "src/Core/Enums/StageCost.php",
+  "src/Core/Enums/StageKind.php",
+  "src/Core/Inspection/StageDescription.php",
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "src/Core/Components/ComponentStage.php": [
+  "src/Core/Components/Component.php",
+  "src/Core/Enums/ComponentAction.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Inspection/Stage.php",
+  "src/Core/Inspection/Verdict.php",
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "src/Core/Components/Condition.php": [
+  "src/Core/Components/Glob.php",
+  "src/Core/Components/InvalidComponent.php",
+  "src/Core/Enums/ConditionField.php",
+  "src/Core/Enums/ConditionOperator.php",
+  "src/Core/Http/RequestPath.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Net/IpRange.php"
+ ],
+ "src/Core/Components/Glob.php": [],
+ "src/Core/Components/InvalidComponent.php": [],
+ "src/Core/Contracts/AlertSender.php": [
+  "src/Core/Alerts/Alert.php",
+  "src/Core/Alerts/AlertFailed.php"
+ ],
+ "src/Core/Contracts/AlertWriter.php": [
+  "src/Core/Alerts/Alert.php",
+  "src/Core/Alerts/Suppressed.php",
+  "src/Core/Events/BanEscalated.php",
+  "src/Core/Events/IpBanned.php"
+ ],
+ "src/Core/Contracts/AppRoutes.php": [
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "src/Core/Contracts/Clock.php": [],
+ "src/Core/Contracts/ComponentRepository.php": [
+  "src/Core/Components/Component.php",
+  "src/Core/Components/InvalidComponent.php"
+ ],
+ "src/Core/Contracts/CounterStore.php": [],
+ "src/Core/Contracts/EdgeBlocklist.php": [
+  "src/Core/Edge/EdgeEntry.php",
+  "src/Core/Edge/EdgeSet.php",
+  "src/Core/Edge/EdgeSyncFailed.php"
+ ],
+ "src/Core/Contracts/EdgeHttp.php": [
+  "src/Core/Edge/EdgeResponse.php",
+  "src/Core/Edge/EdgeSyncFailed.php"
+ ],
+ "src/Core/Contracts/EdgeStateRepository.php": [
+  "src/Core/Edge/EdgeSyncRecord.php",
+  "src/Core/Edge/EdgeSyncResult.php"
+ ],
+ "src/Core/Contracts/FormPoster.php": [],
+ "src/Core/Contracts/HostnameResolver.php": [],
+ "src/Core/Contracts/LogRepository.php": [
+  "src/Core/Logs/LogEntry.php",
+  "src/Core/Logs/LogQuery.php"
+ ],
+ "src/Core/Contracts/RuleRepository.php": [
+  "src/Core/Enums/RuleType.php",
+  "src/Core/Rules/Rule.php"
+ ],
+ "src/Core/Contracts/SecretBox.php": [
+  "src/Core/Settings/UnreadableSecret.php"
+ ],
+ "src/Core/Contracts/SettingsRepository.php": [],
+ "src/Core/Contracts/WebhookPoster.php": [
+  "src/Core/Alerts/AlertFailed.php"
+ ],
+ "src/Core/Dispatch/EventDispatcher.php": [],
+ "src/Core/Dns/CachedResolver.php": [
+  "src/Core/Contracts/HostnameResolver.php",
+  "src/Core/Net/Hostname.php"
+ ],
+ "src/Core/Dns/ForwardConfirmation.php": [
+  "src/Core/Contracts/HostnameResolver.php",
+  "src/Core/Net/IpAddress.php"
+ ],
+ "src/Core/Dns/SystemResolver.php": [
+  "src/Core/Contracts/HostnameResolver.php",
+  "src/Core/Net/Hostname.php",
+  "src/Core/Net/IpAddress.php"
+ ],
+ "src/Core/Edge/AccessToken.php": [
+  "src/Core/Alerts/Secret.php",
+  "src/Core/Edge/EdgeResponse.php",
+  "src/Core/Edge/EdgeSyncFailed.php"
+ ],
+ "src/Core/Edge/AwsSigV4.php": [
+  "src/Core/Alerts/Secret.php",
+  "src/Core/Edge/InvalidEdgeSetting.php"
+ ],
+ "src/Core/Edge/AwsWafIpSets.php": [
+  "src/Core/Alerts/Secret.php",
+  "src/Core/Clock/SystemClock.php",
+  "src/Core/Contracts/Clock.php",
+  "src/Core/Contracts/EdgeBlocklist.php",
+  "src/Core/Contracts/EdgeHttp.php",
+  "src/Core/Edge/AwsSigV4.php",
+  "src/Core/Edge/EdgeEntry.php",
+  "src/Core/Edge/EdgeJson.php",
+  "src/Core/Edge/EdgeResponse.php",
+  "src/Core/Edge/EdgeSet.php",
+  "src/Core/Edge/EdgeSyncFailed.php",
+  "src/Core/Edge/InvalidEdgeSetting.php",
+  "src/Core/Enums/AwsWafScope.php",
+  "src/Core/Enums/IpFamily.php"
+ ],
+ "src/Core/Edge/AzureClientCredentials.php": [
+  "src/Core/Alerts/Secret.php",
+  "src/Core/Contracts/Clock.php",
+  "src/Core/Contracts/EdgeHttp.php",
+  "src/Core/Edge/AccessToken.php",
+  "src/Core/Edge/AzureWafPolicy.php",
+  "src/Core/Edge/EdgeSyncFailed.php",
+  "src/Core/Edge/InvalidEdgeSetting.php"
+ ],
+ "src/Core/Edge/AzureWafPolicy.php": [
+  "src/Core/Clock/SystemClock.php",
+  "src/Core/Contracts/Clock.php",
+  "src/Core/Contracts/EdgeBlocklist.php",
+  "src/Core/Contracts/EdgeHttp.php",
+  "src/Core/Edge/AzureClientCredentials.php",
+  "src/Core/Edge/EdgeEntry.php",
+  "src/Core/Edge/EdgeJson.php",
+  "src/Core/Edge/EdgeResponse.php",
+  "src/Core/Edge/EdgeSet.php",
+  "src/Core/Edge/EdgeSyncFailed.php",
+  "src/Core/Edge/InvalidEdgeSetting.php",
+  "src/Core/Enums/AzureMatchVariable.php",
+  "src/Core/Enums/AzureWafPolicyType.php",
+  "src/Core/Enums/IpFamily.php"
+ ],
+ "src/Core/Edge/CloudflareIpList.php": [
+  "src/Core/Alerts/Secret.php",
+  "src/Core/Contracts/EdgeBlocklist.php",
+  "src/Core/Contracts/EdgeHttp.php",
+  "src/Core/Edge/EdgeEntry.php",
+  "src/Core/Edge/EdgeJson.php",
+  "src/Core/Edge/EdgeSet.php",
+  "src/Core/Edge/EdgeSyncFailed.php",
+  "src/Core/Edge/InvalidEdgeSetting.php"
+ ],
+ "src/Core/Edge/DesiredBlocklist.php": [
+  "src/Core/Contracts/EdgeBlocklist.php",
+  "src/Core/Contracts/RuleRepository.php",
+  "src/Core/Edge/DesiredSet.php",
+  "src/Core/Edge/EdgeEntry.php",
+  "src/Core/Edge/EdgeSafety.php",
+  "src/Core/Edge/InvalidEdgeSetting.php",
+  "src/Core/Enums/EdgeExclusion.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/RuleType.php",
+  "src/Core/Rules/Rule.php"
+ ],
+ "src/Core/Edge/DesiredSet.php": [
+  "src/Core/Edge/EdgeEntry.php"
+ ],
+ "src/Core/Edge/EdgeEntry.php": [
+  "src/Core/Clock/Timestamp.php",
+  "src/Core/Enums/IpFamily.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Net/IpRange.php",
+  "src/Core/Rules/Rule.php"
+ ],
+ "src/Core/Edge/EdgeJson.php": [],
+ "src/Core/Edge/EdgeLog.php": [
+  "src/Core/Edge/EdgeSyncFailed.php",
+  "src/Core/Edge/InvalidEdgeSetting.php"
+ ],
+ "src/Core/Edge/EdgeProviders.php": [
+  "src/Core/Contracts/EdgeBlocklist.php",
+  "src/Core/Contracts/EdgeHttp.php",
+  "src/Core/Edge/AwsWafIpSets.php",
+  "src/Core/Edge/AzureClientCredentials.php",
+  "src/Core/Edge/AzureWafPolicy.php",
+  "src/Core/Edge/CloudflareIpList.php",
+  "src/Core/Edge/EdgeLog.php",
+  "src/Core/Edge/GoogleAddressGroups.php",
+  "src/Core/Edge/GoogleServiceAccount.php",
+  "src/Core/Edge/InvalidEdgeSetting.php",
+  "src/Core/Enums/AwsWafScope.php",
+  "src/Core/Enums/AzureMatchVariable.php",
+  "src/Core/Enums/AzureWafPolicyType.php"
+ ],
+ "src/Core/Edge/EdgeResponse.php": [],
+ "src/Core/Edge/EdgeSafety.php": [
+  "src/Core/Edge/EdgeEntry.php",
+  "src/Core/Edge/InvalidEdgeSetting.php",
+  "src/Core/Enums/EdgeExclusion.php",
+  "src/Core/Net/IpRange.php"
+ ],
+ "src/Core/Edge/EdgeSet.php": [
+  "src/Core/Edge/EdgeEntry.php"
+ ],
+ "src/Core/Edge/EdgeSync.php": [
+  "src/Core/Contracts/EdgeBlocklist.php",
+  "src/Core/Edge/DesiredBlocklist.php",
+  "src/Core/Edge/EdgeEntry.php",
+  "src/Core/Edge/EdgeLog.php",
+  "src/Core/Edge/EdgeSet.php",
+  "src/Core/Edge/EdgeSyncResult.php",
+  "src/Core/Edge/InvalidEdgeSetting.php"
+ ],
+ "src/Core/Edge/EdgeSyncFailed.php": [
+  "src/Core/Alerts/Truncate.php"
+ ],
+ "src/Core/Edge/EdgeSyncRecord.php": [
+  "src/Core/Clock/Timestamp.php",
+  "src/Core/Edge/EdgeSyncResult.php"
+ ],
+ "src/Core/Edge/EdgeSyncResult.php": [
+  "src/Core/Edge/EdgeEntry.php"
+ ],
+ "src/Core/Edge/GoogleAddressGroups.php": [
+  "src/Core/Clock/SystemClock.php",
+  "src/Core/Contracts/Clock.php",
+  "src/Core/Contracts/EdgeBlocklist.php",
+  "src/Core/Contracts/EdgeHttp.php",
+  "src/Core/Edge/EdgeEntry.php",
+  "src/Core/Edge/EdgeJson.php",
+  "src/Core/Edge/EdgeSet.php",
+  "src/Core/Edge/EdgeSyncFailed.php",
+  "src/Core/Edge/GoogleServiceAccount.php",
+  "src/Core/Edge/InvalidEdgeSetting.php",
+  "src/Core/Enums/IpFamily.php"
+ ],
+ "src/Core/Edge/GoogleServiceAccount.php": [
+  "src/Core/Alerts/Secret.php",
+  "src/Core/Contracts/Clock.php",
+  "src/Core/Contracts/EdgeHttp.php",
+  "src/Core/Edge/AccessToken.php",
+  "src/Core/Edge/EdgeJson.php",
+  "src/Core/Edge/EdgeSyncFailed.php",
+  "src/Core/Edge/GoogleAddressGroups.php",
+  "src/Core/Edge/InvalidEdgeSetting.php"
+ ],
+ "src/Core/Edge/InvalidEdgeSetting.php": [],
+ "src/Core/Edge/Psr18EdgeHttp.php": [
+  "src/Core/Contracts/EdgeHttp.php",
+  "src/Core/Edge/EdgeResponse.php",
+  "src/Core/Edge/EdgeSyncFailed.php"
+ ],
+ "src/Core/Enums/AccessAction.php": [],
+ "src/Core/Enums/AccessResource.php": [
+  "src/Core/Enums/AccessAction.php"
+ ],
+ "src/Core/Enums/Action.php": [],
+ "src/Core/Enums/AlertKind.php": [
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/RuleType.php",
+  "src/Core/Events/BanEscalated.php",
+  "src/Core/Events/IpBanned.php"
+ ],
+ "src/Core/Enums/AwsWafScope.php": [],
+ "src/Core/Enums/AzureMatchVariable.php": [],
+ "src/Core/Enums/AzureWafPolicyType.php": [],
+ "src/Core/Enums/ChallengeOutcome.php": [],
+ "src/Core/Enums/ComponentAction.php": [
+  "src/Core/Enums/Action.php"
+ ],
+ "src/Core/Enums/ComponentMatch.php": [],
+ "src/Core/Enums/ConditionField.php": [
+  "src/Core/Enums/ConditionOperator.php"
+ ],
+ "src/Core/Enums/ConditionOperator.php": [],
+ "src/Core/Enums/Dialect.php": [],
+ "src/Core/Enums/EdgeExclusion.php": [],
+ "src/Core/Enums/FindingSeverity.php": [],
+ "src/Core/Enums/IpFamily.php": [],
+ "src/Core/Enums/LogoFormat.php": [],
+ "src/Core/Enums/LogoProblem.php": [],
+ "src/Core/Enums/OrderProblem.php": [
+  "src/Core/Enums/FindingSeverity.php"
+ ],
+ "src/Core/Enums/Reason.php": [],
+ "src/Core/Enums/Role.php": [
+  "src/Core/Access/Permissions.php",
+  "src/Core/Enums/AccessAction.php",
+  "src/Core/Enums/AccessResource.php"
+ ],
+ "src/Core/Enums/RuleType.php": [],
+ "src/Core/Enums/SettingType.php": [],
+ "src/Core/Enums/StageCost.php": [],
+ "src/Core/Enums/StageKind.php": [],
+ "src/Core/Enums/StageSource.php": [],
+ "src/Core/Enums/TrialOutcome.php": [],
+ "src/Core/Enums/TrustedEdge.php": [],
+ "src/Core/Events/AllowRevoked.php": [
+  "src/Core/Rules/Rule.php"
+ ],
+ "src/Core/Events/BanEscalated.php": [
+  "src/Core/Enums/Reason.php",
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "src/Core/Events/CaptchaPassed.php": [
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "src/Core/Events/CountersReset.php": [],
+ "src/Core/Events/EdgeSynced.php": [
+  "src/Core/Edge/EdgeSyncResult.php"
+ ],
+ "src/Core/Events/ExpiredPruned.php": [],
+ "src/Core/Events/IpAllowed.php": [
+  "src/Core/Rules/Rule.php"
+ ],
+ "src/Core/Events/IpBanned.php": [
+  "src/Core/Rules/Rule.php"
+ ],
+ "src/Core/Events/IpUnbanned.php": [
+  "src/Core/Rules/Rule.php"
+ ],
+ "src/Core/Events/SettingsUpdated.php": [],
+ "src/Core/Events/VisitorBlocked.php": [
+  "src/Core/Inspection/Verdict.php",
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "src/Core/Firewall.php": [
+  "src/Core/Clock/SystemClock.php",
+  "src/Core/Contracts/Clock.php",
+  "src/Core/Events/BanEscalated.php",
+  "src/Core/Events/IpBanned.php",
+  "src/Core/Events/VisitorBlocked.php",
+  "src/Core/Inspection/InspectionPipeline.php",
+  "src/Core/Inspection/Rules/RuleListRule.php",
+  "src/Core/Inspection/Stage.php",
+  "src/Core/Inspection/Verdict.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Rules/RequestedBans.php",
+  "src/Core/Rules/TemporaryBans.php"
+ ],
+ "src/Core/Honeypot/InvalidTrapFile.php": [],
+ "src/Core/Honeypot/Trap.php": [
+  "src/Core/Honeypot/InvalidTrapFile.php"
+ ],
+ "src/Core/Honeypot/TrapFile.php": [
+  "src/Core/Honeypot/InvalidTrapFile.php",
+  "src/Core/Honeypot/TrapSet.php"
+ ],
+ "src/Core/Honeypot/TrapGenerator.php": [
+  "src/Core/Honeypot/Trap.php",
+  "src/Core/Honeypot/TrapSet.php"
+ ],
+ "src/Core/Honeypot/TrapSet.php": [
+  "src/Core/Honeypot/InvalidTrapFile.php",
+  "src/Core/Honeypot/Trap.php",
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "src/Core/Http/EdgeRanges.php": [
+  "src/Core/Edge/EdgeSafety.php",
+  "src/Core/Enums/TrustedEdge.php",
+  "src/Core/Http/EdgeRanges/aws.php",
+  "src/Core/Http/EdgeRanges/azure.php",
+  "src/Core/Http/EdgeRanges/cloudflare.php",
+  "src/Core/Http/EdgeRanges/google.php",
+  "src/Core/Http/ProxyRanges.php",
+  "src/Core/Net/IpRange.php"
+ ],
+ "src/Core/Http/EdgeRanges/aws.php": [],
+ "src/Core/Http/EdgeRanges/azure.php": [],
+ "src/Core/Http/EdgeRanges/cloudflare.php": [],
+ "src/Core/Http/EdgeRanges/google.php": [],
+ "src/Core/Http/ProxyRanges.php": [
+  "src/Core/Enums/TrustedEdge.php"
+ ],
+ "src/Core/Http/RequestPath.php": [],
+ "src/Core/Http/VisitorFactory.php": [
+  "src/Core/Enums/TrustedEdge.php",
+  "src/Core/Http/EdgeRanges.php",
+  "src/Core/Http/ProxyRanges.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Net/IpSet.php"
+ ],
+ "src/Core/Inspection/BanRequest.php": [
+  "src/Core/Actions/BanIp.php"
+ ],
+ "src/Core/Inspection/DescribedStage.php": [
+  "src/Core/Inspection/Stage.php",
+  "src/Core/Inspection/StageDescription.php"
+ ],
+ "src/Core/Inspection/Filters/CookieFilter.php": [
+  "src/Core/Contracts/Clock.php",
+  "src/Core/Contracts/CounterStore.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/StageCost.php",
+  "src/Core/Enums/StageKind.php",
+  "src/Core/Inspection/DescribedStage.php",
+  "src/Core/Inspection/Filters/Window.php",
+  "src/Core/Inspection/Resettable.php",
+  "src/Core/Inspection/StageDescription.php",
+  "src/Core/Inspection/Verdict.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Net/IpAddress.php"
+ ],
+ "src/Core/Inspection/Filters/FrequencyFilter.php": [
+  "src/Core/Contracts/Clock.php",
+  "src/Core/Contracts/CounterStore.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/StageCost.php",
+  "src/Core/Enums/StageKind.php",
+  "src/Core/Inspection/DescribedStage.php",
+  "src/Core/Inspection/Filters/Window.php",
+  "src/Core/Inspection/Resettable.php",
+  "src/Core/Inspection/StageDescription.php",
+  "src/Core/Inspection/Verdict.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Net/IpAddress.php"
+ ],
+ "src/Core/Inspection/Filters/MultiSessionFilter.php": [
+  "src/Core/Contracts/CounterStore.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/StageCost.php",
+  "src/Core/Enums/StageKind.php",
+  "src/Core/Inspection/DescribedStage.php",
+  "src/Core/Inspection/Resettable.php",
+  "src/Core/Inspection/StageDescription.php",
+  "src/Core/Inspection/Verdict.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Net/IpAddress.php"
+ ],
+ "src/Core/Inspection/Filters/RefererFilter.php": [
+  "src/Core/Contracts/Clock.php",
+  "src/Core/Contracts/CounterStore.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/StageCost.php",
+  "src/Core/Enums/StageKind.php",
+  "src/Core/Inspection/DescribedStage.php",
+  "src/Core/Inspection/Filters/Window.php",
+  "src/Core/Inspection/Resettable.php",
+  "src/Core/Inspection/StageDescription.php",
+  "src/Core/Inspection/Verdict.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Net/IpAddress.php"
+ ],
+ "src/Core/Inspection/Filters/SessionLimitFilter.php": [
+  "src/Core/Contracts/CounterStore.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/StageCost.php",
+  "src/Core/Enums/StageKind.php",
+  "src/Core/Inspection/DescribedStage.php",
+  "src/Core/Inspection/StageDescription.php",
+  "src/Core/Inspection/Verdict.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Net/IpAddress.php"
+ ],
+ "src/Core/Inspection/Filters/Window.php": [
+  "src/Core/Contracts/Clock.php",
+  "src/Core/Contracts/CounterStore.php"
+ ],
+ "src/Core/Inspection/InspectionPipeline.php": [
+  "src/Core/Inspection/Resettable.php",
+  "src/Core/Inspection/Stage.php",
+  "src/Core/Inspection/Verdict.php",
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "src/Core/Inspection/Resettable.php": [
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "src/Core/Inspection/Rules/Fragments.php": [],
+ "src/Core/Inspection/Rules/HeaderRule.php": [
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/StageCost.php",
+  "src/Core/Enums/StageKind.php",
+  "src/Core/Inspection/DescribedStage.php",
+  "src/Core/Inspection/Rules/Fragments.php",
+  "src/Core/Inspection/StageDescription.php",
+  "src/Core/Inspection/Verdict.php",
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "src/Core/Inspection/Rules/HoneypotRule.php": [
+  "src/Core/Actions/BanIp.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/StageCost.php",
+  "src/Core/Enums/StageKind.php",
+  "src/Core/Honeypot/TrapFile.php",
+  "src/Core/Honeypot/TrapSet.php",
+  "src/Core/Inspection/BanRequest.php",
+  "src/Core/Inspection/DescribedStage.php",
+  "src/Core/Inspection/StageDescription.php",
+  "src/Core/Inspection/Tripwire.php",
+  "src/Core/Inspection/Verdict.php",
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "src/Core/Inspection/Rules/IpRule.php": [
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/StageCost.php",
+  "src/Core/Enums/StageKind.php",
+  "src/Core/Inspection/DescribedStage.php",
+  "src/Core/Inspection/StageDescription.php",
+  "src/Core/Inspection/Verdict.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Net/IpSet.php"
+ ],
+ "src/Core/Inspection/Rules/ProbeRule.php": [
+  "src/Core/Contracts/AppRoutes.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/StageCost.php",
+  "src/Core/Enums/StageKind.php",
+  "src/Core/Inspection/BanRequest.php",
+  "src/Core/Inspection/DescribedStage.php",
+  "src/Core/Inspection/StageDescription.php",
+  "src/Core/Inspection/Tripwire.php",
+  "src/Core/Inspection/Verdict.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Probes/ProbeCatalogue.php"
+ ],
+ "src/Core/Inspection/Rules/RdnsRule.php": [
+  "src/Core/Contracts/HostnameResolver.php",
+  "src/Core/Dns/ForwardConfirmation.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/StageCost.php",
+  "src/Core/Enums/StageKind.php",
+  "src/Core/Inspection/DescribedStage.php",
+  "src/Core/Inspection/Rules/Fragments.php",
+  "src/Core/Inspection/StageDescription.php",
+  "src/Core/Inspection/Verdict.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Net/Hostname.php"
+ ],
+ "src/Core/Inspection/Rules/RuleListRule.php": [
+  "src/Core/Contracts/Clock.php",
+  "src/Core/Contracts/RuleRepository.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/RuleType.php",
+  "src/Core/Enums/StageCost.php",
+  "src/Core/Enums/StageKind.php",
+  "src/Core/Inspection/DescribedStage.php",
+  "src/Core/Inspection/StageDescription.php",
+  "src/Core/Inspection/Verdict.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Rules/Escalation.php",
+  "src/Core/Rules/Rule.php"
+ ],
+ "src/Core/Inspection/Rules/TrustedBot.php": [
+  "src/Core/Inspection/Rules/Fragments.php",
+  "src/Core/Net/Hostname.php"
+ ],
+ "src/Core/Inspection/Rules/TrustedBotRule.php": [
+  "src/Core/Contracts/Clock.php",
+  "src/Core/Contracts/CounterStore.php",
+  "src/Core/Contracts/HostnameResolver.php",
+  "src/Core/Dns/ForwardConfirmation.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/StageCost.php",
+  "src/Core/Enums/StageKind.php",
+  "src/Core/Inspection/DescribedStage.php",
+  "src/Core/Inspection/Filters/Window.php",
+  "src/Core/Inspection/Rules/TrustedBot.php",
+  "src/Core/Inspection/StageDescription.php",
+  "src/Core/Inspection/Verdict.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Net/IpAddress.php"
+ ],
+ "src/Core/Inspection/Rules/UserAgentRule.php": [
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/StageCost.php",
+  "src/Core/Enums/StageKind.php",
+  "src/Core/Inspection/DescribedStage.php",
+  "src/Core/Inspection/Rules/Fragments.php",
+  "src/Core/Inspection/StageDescription.php",
+  "src/Core/Inspection/Verdict.php",
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "src/Core/Inspection/Stage.php": [
+  "src/Core/Inspection/Verdict.php",
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "src/Core/Inspection/StageDescription.php": [
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/StageCost.php",
+  "src/Core/Enums/StageKind.php",
+  "src/Core/Inspection/Stage.php"
+ ],
+ "src/Core/Inspection/Tripwire.php": [
+  "src/Core/Enums/Reason.php",
+  "src/Core/Inspection/BanRequest.php",
+  "src/Core/Inspection/Rules/TrustedBot.php",
+  "src/Core/Inspection/Verdict.php",
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "src/Core/Inspection/Verdict.php": [
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Inspection/BanRequest.php"
+ ],
+ "src/Core/Inspection/Visitor.php": [
+  "src/Core/Http/RequestPath.php",
+  "src/Core/Net/IpAddress.php"
+ ],
+ "src/Core/Logs/LogEntry.php": [
+  "src/Core/Clock/Timestamp.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Inspection/Verdict.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Net/IpAddress.php"
+ ],
+ "src/Core/Logs/LogQuery.php": [
+  "src/Core/Clock/Timestamp.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Logs/LogEntry.php",
+  "src/Core/Net/IpAddress.php",
+  "src/Core/Storage/Paging.php"
+ ],
+ "src/Core/Net/Hostname.php": [],
+ "src/Core/Net/IpAddress.php": [
+  "src/Core/Net/IpRange.php"
+ ],
+ "src/Core/Net/IpRange.php": [
+  "src/Core/Net/IpAddress.php"
+ ],
+ "src/Core/Net/IpSet.php": [
+  "src/Core/Net/IpAddress.php",
+  "src/Core/Net/IpRange.php"
+ ],
+ "src/Core/Pipeline/BuiltinStages.php": [
+  "src/Core/Inspection/DescribedStage.php",
+  "src/Core/Inspection/Filters/CookieFilter.php",
+  "src/Core/Inspection/Filters/FrequencyFilter.php",
+  "src/Core/Inspection/Filters/MultiSessionFilter.php",
+  "src/Core/Inspection/Filters/RefererFilter.php",
+  "src/Core/Inspection/Filters/SessionLimitFilter.php",
+  "src/Core/Inspection/Rules/HeaderRule.php",
+  "src/Core/Inspection/Rules/HoneypotRule.php",
+  "src/Core/Inspection/Rules/IpRule.php",
+  "src/Core/Inspection/Rules/ProbeRule.php",
+  "src/Core/Inspection/Rules/RdnsRule.php",
+  "src/Core/Inspection/Rules/RuleListRule.php",
+  "src/Core/Inspection/Rules/TrustedBotRule.php",
+  "src/Core/Inspection/Rules/UserAgentRule.php"
+ ],
+ "src/Core/Pipeline/OrderFinding.php": [
+  "src/Core/Enums/FindingSeverity.php",
+  "src/Core/Enums/OrderProblem.php"
+ ],
+ "src/Core/Pipeline/OrderJudge.php": [
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/OrderProblem.php",
+  "src/Core/Enums/StageCost.php",
+  "src/Core/Enums/StageKind.php",
+  "src/Core/Enums/StageSource.php",
+  "src/Core/Pipeline/BuiltinStages.php",
+  "src/Core/Pipeline/OrderFinding.php",
+  "src/Core/Pipeline/PipelineEntry.php",
+  "src/Core/Pipeline/PipelineLayout.php"
+ ],
+ "src/Core/Pipeline/PipelineEntry.php": [
+  "src/Core/Components/Component.php",
+  "src/Core/Enums/StageSource.php",
+  "src/Core/Inspection/StageDescription.php"
+ ],
+ "src/Core/Pipeline/PipelineLayout.php": [
+  "src/Core/Enums/StageKind.php",
+  "src/Core/Pipeline/PipelineEntry.php"
+ ],
+ "src/Core/Pipeline/PipelineRefused.php": [
+  "src/Core/Pipeline/OrderFinding.php"
+ ],
+ "src/Core/Pipeline/PipelineTrial.php": [
+  "src/Core/Enums/StageCost.php",
+  "src/Core/Enums/TrialOutcome.php",
+  "src/Core/Inspection/Stage.php",
+  "src/Core/Inspection/Verdict.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Pipeline/PipelineEntry.php",
+  "src/Core/Pipeline/PipelineLayout.php",
+  "src/Core/Pipeline/TrialStep.php"
+ ],
+ "src/Core/Pipeline/TrialStep.php": [
+  "src/Core/Enums/TrialOutcome.php",
+  "src/Core/Inspection/Verdict.php"
+ ],
+ "src/Core/Probes/DefaultCatalogue.php": [],
+ "src/Core/Probes/InvalidProbePattern.php": [],
+ "src/Core/Probes/ProbeCatalogue.php": [
+  "src/Core/Probes/InvalidProbePattern.php",
+  "src/Core/Probes/ProbeMatch.php",
+  "src/Core/Probes/ProbePattern.php"
+ ],
+ "src/Core/Probes/ProbeMatch.php": [],
+ "src/Core/Probes/ProbePattern.php": [
+  "src/Core/Components/Glob.php",
+  "src/Core/Probes/InvalidProbePattern.php"
+ ],
+ "src/Core/Probes/StaticAppRoutes.php": [
+  "src/Core/Contracts/AppRoutes.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Probes/InvalidProbePattern.php",
+  "src/Core/Probes/ProbeCatalogue.php"
+ ],
+ "src/Core/Queries/DailyCount.php": [],
+ "src/Core/Queries/Dashboard.php": [
+  "src/Core/Contracts/Clock.php",
+  "src/Core/Contracts/LogRepository.php",
+  "src/Core/Contracts/RuleRepository.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/RuleType.php",
+  "src/Core/Logs/LogQuery.php",
+  "src/Core/Queries/DailyCount.php",
+  "src/Core/Queries/DashboardStats.php"
+ ],
+ "src/Core/Queries/DashboardStats.php": [
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/RuleType.php",
+  "src/Core/Queries/DailyCount.php"
+ ],
+ "src/Core/Rules/Escalation.php": [],
+ "src/Core/Rules/RequestedBans.php": [
+  "src/Core/Contracts/Clock.php",
+  "src/Core/Contracts/CounterStore.php",
+  "src/Core/Contracts/RuleRepository.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/RuleType.php",
+  "src/Core/Inspection/BanRequest.php",
+  "src/Core/Inspection/Rules/RuleListRule.php",
+  "src/Core/Inspection/Verdict.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Net/IpAddress.php",
+  "src/Core/Net/IpRange.php",
+  "src/Core/Rules/Rule.php"
+ ],
+ "src/Core/Rules/Rule.php": [
+  "src/Core/Clock/Timestamp.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/RuleType.php",
+  "src/Core/Net/IpAddress.php"
+ ],
+ "src/Core/Rules/TemporaryBans.php": [
+  "src/Core/Contracts/Clock.php",
+  "src/Core/Contracts/RuleRepository.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Inspection/Rules/RuleListRule.php",
+  "src/Core/Inspection/Verdict.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Rules/Rule.php"
+ ],
+ "src/Core/Settings/InvalidSetting.php": [],
+ "src/Core/Settings/Setting.php": [
+  "src/Core/Enums/SettingType.php",
+  "src/Core/Net/IpRange.php",
+  "src/Core/Settings/InvalidSetting.php",
+  "src/Core/Storage/SettingValues.php"
+ ],
+ "src/Core/Settings/Settings.php": [
+  "src/Core/Alerts/Secret.php",
+  "src/Core/Contracts/SecretBox.php",
+  "src/Core/Settings/Setting.php",
+  "src/Core/Settings/SettingsSchema.php",
+  "src/Core/Settings/UnreadableSecret.php"
+ ],
+ "src/Core/Settings/SettingsSchema.php": [
+  "src/Core/Actions/BanIp.php",
+  "src/Core/Actions/PruneExpired.php",
+  "src/Core/Enums/SettingType.php",
+  "src/Core/Inspection/BanRequest.php",
+  "src/Core/Inspection/StageDescription.php",
+  "src/Core/Probes/ProbeCatalogue.php",
+  "src/Core/Probes/ProbePattern.php",
+  "src/Core/Settings/InvalidSetting.php",
+  "src/Core/Settings/Setting.php"
+ ],
+ "src/Core/Settings/UnreadableSecret.php": [
+  "src/Core/Settings/Setting.php"
+ ],
+ "src/Core/Storage/EdgeStateValues.php": [
+  "src/Core/Net/IpAddress.php"
+ ],
+ "src/Core/Storage/InMemoryCounterStore.php": [
+  "src/Core/Clock/SystemClock.php",
+  "src/Core/Contracts/Clock.php",
+  "src/Core/Contracts/CounterStore.php",
+  "src/Core/Storage/Pool.php"
+ ],
+ "src/Core/Storage/InMemoryEdgeStateRepository.php": [
+  "src/Core/Contracts/EdgeStateRepository.php",
+  "src/Core/Edge/EdgeSyncRecord.php",
+  "src/Core/Edge/EdgeSyncResult.php",
+  "src/Core/Storage/EdgeStateValues.php"
+ ],
+ "src/Core/Storage/InMemoryLogRepository.php": [
+  "src/Core/Contracts/LogRepository.php",
+  "src/Core/Logs/LogEntry.php",
+  "src/Core/Logs/LogQuery.php"
+ ],
+ "src/Core/Storage/InMemoryRuleRepository.php": [
+  "src/Core/Clock/SystemClock.php",
+  "src/Core/Contracts/Clock.php",
+  "src/Core/Contracts/RuleRepository.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/RuleType.php",
+  "src/Core/Rules/Rule.php",
+  "src/Core/Storage/Paging.php"
+ ],
+ "src/Core/Storage/InMemorySettingsRepository.php": [
+  "src/Core/Contracts/SettingsRepository.php",
+  "src/Core/Storage/SettingValues.php"
+ ],
+ "src/Core/Storage/Paging.php": [],
+ "src/Core/Storage/Pdo/Database.php": [
+  "src/Core/Enums/Dialect.php"
+ ],
+ "src/Core/Storage/Pdo/PdoCounterStore.php": [
+  "src/Core/Clock/SystemClock.php",
+  "src/Core/Contracts/Clock.php",
+  "src/Core/Contracts/CounterStore.php",
+  "src/Core/Enums/Dialect.php",
+  "src/Core/Storage/Pdo/Database.php"
+ ],
+ "src/Core/Storage/Pdo/PdoEdgeStateRepository.php": [
+  "src/Core/Clock/Timestamp.php",
+  "src/Core/Contracts/EdgeStateRepository.php",
+  "src/Core/Edge/EdgeSyncRecord.php",
+  "src/Core/Edge/EdgeSyncResult.php",
+  "src/Core/Storage/EdgeStateValues.php",
+  "src/Core/Storage/Pdo/Database.php"
+ ],
+ "src/Core/Storage/Pdo/PdoLogRepository.php": [
+  "src/Core/Clock/Timestamp.php",
+  "src/Core/Contracts/LogRepository.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Logs/LogEntry.php",
+  "src/Core/Logs/LogQuery.php",
+  "src/Core/Storage/Pdo/Database.php"
+ ],
+ "src/Core/Storage/Pdo/PdoRuleRepository.php": [
+  "src/Core/Clock/SystemClock.php",
+  "src/Core/Clock/Timestamp.php",
+  "src/Core/Contracts/Clock.php",
+  "src/Core/Contracts/RuleRepository.php",
+  "src/Core/Enums/Dialect.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/RuleType.php",
+  "src/Core/Rules/Rule.php",
+  "src/Core/Storage/Paging.php",
+  "src/Core/Storage/Pdo/Database.php",
+  "src/Core/Storage/Pdo/RuleSql.php"
+ ],
+ "src/Core/Storage/Pdo/PdoSchema.php": [
+  "src/Core/Enums/Dialect.php",
+  "src/Core/Storage/Pdo/Database.php"
+ ],
+ "src/Core/Storage/Pdo/PdoSettingsRepository.php": [
+  "src/Core/Contracts/SettingsRepository.php",
+  "src/Core/Storage/Pdo/Database.php",
+  "src/Core/Storage/SettingValues.php"
+ ],
+ "src/Core/Storage/Pdo/RuleSql.php": [
+  "src/Core/Enums/RuleType.php"
+ ],
+ "src/Core/Storage/Pool.php": [],
+ "src/Core/Storage/SettingValues.php": [],
+ "src/Core/Storage/SimpleCache/SimpleCacheCounterStore.php": [
+  "src/Core/Clock/SystemClock.php",
+  "src/Core/Contracts/Clock.php",
+  "src/Core/Contracts/CounterStore.php",
+  "src/Core/Storage/Pool.php"
+ ],
+ "tests/Contracts/CounterStoreContract.php": [
+  "src/Core/Alerts/AlertThrottle.php",
+  "src/Core/Enums/AlertKind.php"
+ ],
+ "tests/Contracts/EdgeStateRepositoryContract.php": [
+  "src/Core/Clock/Timestamp.php",
+  "src/Core/Edge/EdgeSyncRecord.php",
+  "src/Core/Edge/EdgeSyncResult.php"
+ ],
+ "tests/Contracts/LogRepositoryContract.php": [
+  "src/Core/Clock/Timestamp.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Logs/LogEntry.php",
+  "src/Core/Logs/LogQuery.php"
+ ],
+ "tests/Contracts/RuleRepositoryContract.php": [
+  "src/Core/Clock/Timestamp.php",
+  "src/Core/Edge/DesiredBlocklist.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/RuleType.php",
+  "src/Core/Rules/Rule.php"
+ ],
+ "tests/Contracts/SettingsRepositoryContract.php": [],
+ "tests/Core/Access/PermissionsTest.php": [
+  "src/Core/Access/Permissions.php",
+  "src/Core/Enums/AccessAction.php",
+  "src/Core/Enums/AccessResource.php",
+  "src/Core/Enums/Role.php"
+ ],
+ "tests/Core/Actions/AllowIpTest.php": [
+  "src/Core/Actions/AllowIp.php",
+  "src/Core/Actions/RevokeAllow.php",
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/RuleType.php",
+  "src/Core/Events/AllowRevoked.php",
+  "src/Core/Events/IpAllowed.php",
+  "src/Core/Firewall.php",
+  "src/Core/Inspection/InspectionPipeline.php",
+  "src/Core/Inspection/Rules/IpRule.php",
+  "src/Core/Inspection/Rules/RuleListRule.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Rules/Rule.php",
+  "src/Core/Storage/InMemoryRuleRepository.php",
+  "tests/Core/Fakes/RecordingDispatcher.php"
+ ],
+ "tests/Core/Actions/ArrangePipelineTest.php": [
+  "src/Core/Actions/ArrangePipeline.php",
+  "src/Core/Actions/UpdateSettings.php",
+  "src/Core/Enums/OrderProblem.php",
+  "src/Core/Events/SettingsUpdated.php",
+  "src/Core/Inspection/Filters/FrequencyFilter.php",
+  "src/Core/Inspection/Rules/IpRule.php",
+  "src/Core/Inspection/Rules/RuleListRule.php",
+  "src/Core/Pipeline/PipelineRefused.php",
+  "src/Core/Settings/SettingsSchema.php",
+  "src/Core/Storage/InMemorySettingsRepository.php",
+  "tests/Core/Fakes/Pipelines.php",
+  "tests/Core/Fakes/RecordingDispatcher.php"
+ ],
+ "tests/Core/Actions/BanIpTest.php": [
+  "src/Core/Actions/BanIp.php",
+  "src/Core/Actions/UnbanIp.php",
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/RuleType.php",
+  "src/Core/Events/IpBanned.php",
+  "src/Core/Events/IpUnbanned.php",
+  "src/Core/Firewall.php",
+  "src/Core/Inspection/InspectionPipeline.php",
+  "src/Core/Inspection/Rules/RuleListRule.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Rules/Rule.php",
+  "src/Core/Storage/InMemoryRuleRepository.php",
+  "tests/Core/Fakes/RecordingDispatcher.php"
+ ],
+ "tests/Core/Actions/KeepOffEdgeTest.php": [
+  "src/Core/Actions/KeepOffEdge.php",
+  "src/Core/Actions/UpdateSettings.php",
+  "src/Core/Events/SettingsUpdated.php",
+  "src/Core/Settings/SettingsSchema.php",
+  "src/Core/Storage/InMemorySettingsRepository.php",
+  "tests/Core/Fakes/RecordingDispatcher.php"
+ ],
+ "tests/Core/Actions/PruneExpiredTest.php": [
+  "src/Core/Actions/PruneExpired.php",
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Events/ExpiredPruned.php",
+  "src/Core/Logs/LogEntry.php",
+  "src/Core/Logs/LogQuery.php",
+  "src/Core/Rules/Rule.php",
+  "src/Core/Storage/InMemoryLogRepository.php",
+  "src/Core/Storage/InMemoryRuleRepository.php",
+  "tests/Core/Fakes/RecordingDispatcher.php"
+ ],
+ "tests/Core/Actions/ResetCountersTest.php": [
+  "src/Core/Actions/ResetCounters.php",
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Events/CountersReset.php",
+  "src/Core/Firewall.php",
+  "src/Core/Inspection/Filters/FrequencyFilter.php",
+  "src/Core/Inspection/Filters/MultiSessionFilter.php",
+  "src/Core/Inspection/InspectionPipeline.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Storage/InMemoryCounterStore.php",
+  "tests/Core/Fakes/RecordingDispatcher.php"
+ ],
+ "tests/Core/Actions/ResolveChallengeTest.php": [
+  "src/Core/Actions/ResolveChallenge.php",
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/ChallengeOutcome.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/RuleType.php",
+  "src/Core/Events/CaptchaPassed.php",
+  "src/Core/Firewall.php",
+  "src/Core/Inspection/Filters/FrequencyFilter.php",
+  "src/Core/Inspection/InspectionPipeline.php",
+  "src/Core/Inspection/Rules/RuleListRule.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Rules/Rule.php",
+  "src/Core/Rules/TemporaryBans.php",
+  "src/Core/Storage/InMemoryCounterStore.php",
+  "src/Core/Storage/InMemoryRuleRepository.php",
+  "tests/Core/Fakes/FakeCaptcha.php",
+  "tests/Core/Fakes/RecordingDispatcher.php"
+ ],
+ "tests/Core/Actions/SyncEdgeTest.php": [
+  "src/Core/Actions/SyncEdge.php",
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Edge/DesiredBlocklist.php",
+  "src/Core/Edge/EdgeSync.php",
+  "src/Core/Edge/EdgeSyncFailed.php",
+  "src/Core/Edge/EdgeSyncResult.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Events/EdgeSynced.php",
+  "src/Core/Rules/Rule.php",
+  "src/Core/Storage/InMemoryEdgeStateRepository.php",
+  "src/Core/Storage/InMemoryRuleRepository.php",
+  "tests/Core/Fakes/FakeEdge.php",
+  "tests/Core/Fakes/RecordingDispatcher.php"
+ ],
+ "tests/Core/Actions/UpdateSettingsTest.php": [
+  "src/Core/Actions/UpdateSettings.php",
+  "src/Core/Events/SettingsUpdated.php",
+  "src/Core/Settings/InvalidSetting.php",
+  "src/Core/Settings/Settings.php",
+  "src/Core/Settings/SettingsSchema.php",
+  "src/Core/Storage/InMemorySettingsRepository.php",
+  "tests/Core/Fakes/RecordingDispatcher.php",
+  "tests/Core/Fakes/ReversingSecretBox.php"
+ ],
+ "tests/Core/Alerts/AlertComposerTest.php": [
+  "src/Core/Alerts/AlertComposer.php",
+  "src/Core/Alerts/InvalidAlertSetting.php",
+  "src/Core/Alerts/Suppressed.php",
+  "src/Core/Clock/Timestamp.php",
+  "src/Core/Enums/AlertKind.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Events/BanEscalated.php",
+  "src/Core/Events/IpBanned.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Rules/Rule.php"
+ ],
+ "tests/Core/Alerts/AlertTest.php": [
+  "src/Core/Alerts/Alert.php",
+  "src/Core/Enums/AlertKind.php"
+ ],
+ "tests/Core/Alerts/AlertThrottleTest.php": [
+  "src/Core/Alerts/AlertThrottle.php",
+  "src/Core/Alerts/InvalidAlertSetting.php",
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Enums/AlertKind.php",
+  "src/Core/Storage/InMemoryCounterStore.php"
+ ],
+ "tests/Core/Alerts/DeferredAlertsTest.php": [
+  "src/Core/Alerts/AlertChannels.php",
+  "src/Core/Alerts/DeferredAlerts.php",
+  "src/Core/Alerts/SendBanAlerts.php",
+  "src/Core/Clock/Timestamp.php",
+  "src/Core/Dispatch/EventDispatcher.php",
+  "src/Core/Enums/AlertKind.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Events/BanEscalated.php",
+  "src/Core/Events/IpBanned.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Rules/Rule.php",
+  "tests/Core/Fakes/RecordingSender.php"
+ ],
+ "tests/Core/Alerts/SendBanAlertsTest.php": [
+  "src/Core/Alerts/Alert.php",
+  "src/Core/Alerts/AlertChannels.php",
+  "src/Core/Alerts/AlertComposer.php",
+  "src/Core/Alerts/AlertFailed.php",
+  "src/Core/Alerts/AlertLog.php",
+  "src/Core/Alerts/AlertThrottle.php",
+  "src/Core/Alerts/DiscordWebhookSender.php",
+  "src/Core/Alerts/InvalidAlertSetting.php",
+  "src/Core/Alerts/SendBanAlerts.php",
+  "src/Core/Alerts/SlackWebhookSender.php",
+  "src/Core/Alerts/Suppressed.php",
+  "src/Core/Alerts/TelegramBotSender.php",
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Clock/Timestamp.php",
+  "src/Core/Contracts/AlertWriter.php",
+  "src/Core/Contracts/CounterStore.php",
+  "src/Core/Contracts/WebhookPoster.php",
+  "src/Core/Enums/AlertKind.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Events/BanEscalated.php",
+  "src/Core/Events/IpBanned.php",
+  "src/Core/Events/IpUnbanned.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Rules/Rule.php",
+  "src/Core/Storage/InMemoryCounterStore.php",
+  "tests/Core/Fakes/RecordingSender.php"
+ ],
+ "tests/Core/Alerts/SendersTest.php": [
+  "src/Core/Alerts/Alert.php",
+  "src/Core/Alerts/AlertFailed.php",
+  "src/Core/Alerts/DiscordWebhookSender.php",
+  "src/Core/Alerts/InvalidAlertSetting.php",
+  "src/Core/Alerts/Psr18WebhookPoster.php",
+  "src/Core/Alerts/Secret.php",
+  "src/Core/Alerts/SlackWebhookSender.php",
+  "src/Core/Alerts/TelegramBotSender.php",
+  "src/Core/Contracts/WebhookPoster.php",
+  "src/Core/Enums/AlertKind.php",
+  "tests/Core/Fakes/FakeHttpClient.php"
+ ],
+ "tests/Core/Alerts/TruncateTest.php": [
+  "src/Core/Alerts/Truncate.php"
+ ],
+ "tests/Core/Auth/TotpTest.php": [
+  "src/Core/Auth/Base32.php",
+  "src/Core/Auth/RecoveryCodes.php",
+  "src/Core/Auth/Totp.php"
+ ],
+ "tests/Core/Branding/LogoTest.php": [
+  "src/Core/Branding/InvalidLogo.php",
+  "src/Core/Branding/Logo.php",
+  "src/Core/Enums/LogoFormat.php",
+  "src/Core/Enums/LogoProblem.php",
+  "tests/Core/Fakes/LogoFiles.php"
+ ],
+ "tests/Core/Captcha/HtmlTest.php": [
+  "src/Core/Captcha/Html.php",
+  "src/Core/Captcha/scripts/challenge-form.js"
+ ],
+ "tests/Core/Captcha/ImageCaptchaTest.php": [
+  "src/Core/Captcha/FormOptions.php",
+  "src/Core/Captcha/ImageCaptcha.php",
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Storage/InMemoryCounterStore.php"
+ ],
+ "tests/Core/Captcha/ProofOfWorkCaptchaTest.php": [
+  "src/Core/Captcha/FormOptions.php",
+  "src/Core/Captcha/ProofOfWorkCaptcha.php",
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Storage/InMemoryCounterStore.php"
+ ],
+ "tests/Core/Captcha/Psr18FormPosterTest.php": [
+  "src/Core/Captcha/Psr18FormPoster.php"
+ ],
+ "tests/Core/Captcha/ReCaptchaTest.php": [
+  "src/Core/Captcha/FormOptions.php",
+  "src/Core/Captcha/ReCaptcha.php",
+  "src/Core/Captcha/ReCaptchaV3.php",
+  "src/Core/Captcha/Turnstile.php",
+  "src/Core/Inspection/Visitor.php",
+  "tests/Core/Fakes/FakeFormPoster.php"
+ ],
+ "tests/Core/Captcha/SliderCaptchaTest.php": [
+  "src/Core/Captcha/FormOptions.php",
+  "src/Core/Captcha/HasStyles.php",
+  "src/Core/Captcha/SliderCaptcha.php",
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Contracts/CounterStore.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Storage/InMemoryCounterStore.php"
+ ],
+ "tests/Core/Clock/FrozenClockTest.php": [
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Clock/SystemClock.php"
+ ],
+ "tests/Core/Components/ComponentTest.php": [
+  "src/Core/Components/Component.php",
+  "src/Core/Components/ComponentStage.php",
+  "src/Core/Components/Condition.php",
+  "src/Core/Components/Glob.php",
+  "src/Core/Components/InvalidComponent.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/ComponentAction.php",
+  "src/Core/Enums/ComponentMatch.php",
+  "src/Core/Enums/ConditionField.php",
+  "src/Core/Enums/ConditionOperator.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/StageCost.php",
+  "src/Core/Enums/StageKind.php",
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "tests/Core/CoverageEdgesTest.php": [
+  "src/Core/Captcha/FormOptions.php",
+  "src/Core/Captcha/SliderCaptcha.php",
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Components/Glob.php",
+  "src/Core/Enums/StageCost.php",
+  "src/Core/Honeypot/InvalidTrapFile.php",
+  "src/Core/Honeypot/TrapSet.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Storage/InMemoryCounterStore.php"
+ ],
+ "tests/Core/Dispatch/EventDispatcherTest.php": [
+  "src/Core/Dispatch/EventDispatcher.php"
+ ],
+ "tests/Core/Dns/CachedResolverTest.php": [
+  "src/Core/Dns/CachedResolver.php",
+  "tests/Core/Fakes/ArrayCache.php",
+  "tests/Core/Fakes/FakeResolver.php"
+ ],
+ "tests/Core/Dns/SystemResolverTest.php": [
+  "src/Core/Dns/SystemResolver.php"
+ ],
+ "tests/Core/Edge/AwsSigV4Test.php": [
+  "src/Core/Edge/AwsSigV4.php",
+  "src/Core/Edge/InvalidEdgeSetting.php"
+ ],
+ "tests/Core/Edge/AwsWafIpSetsTest.php": [
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Contracts/EdgeHttp.php",
+  "src/Core/Edge/AwsWafIpSets.php",
+  "src/Core/Edge/DesiredBlocklist.php",
+  "src/Core/Edge/EdgeEntry.php",
+  "src/Core/Edge/EdgeResponse.php",
+  "src/Core/Edge/EdgeSet.php",
+  "src/Core/Edge/EdgeSync.php",
+  "src/Core/Edge/EdgeSyncFailed.php",
+  "src/Core/Edge/InvalidEdgeSetting.php",
+  "src/Core/Enums/AwsWafScope.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Rules/Rule.php",
+  "src/Core/Storage/InMemoryRuleRepository.php",
+  "tests/Core/Fakes/FakeAwsWaf.php",
+  "tests/Core/Fakes/ScriptedEdgeHttp.php"
+ ],
+ "tests/Core/Edge/AzureWafPolicyTest.php": [
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Contracts/EdgeHttp.php",
+  "src/Core/Edge/AzureClientCredentials.php",
+  "src/Core/Edge/AzureWafPolicy.php",
+  "src/Core/Edge/DesiredBlocklist.php",
+  "src/Core/Edge/EdgeEntry.php",
+  "src/Core/Edge/EdgeResponse.php",
+  "src/Core/Edge/EdgeSet.php",
+  "src/Core/Edge/EdgeSync.php",
+  "src/Core/Edge/EdgeSyncFailed.php",
+  "src/Core/Edge/InvalidEdgeSetting.php",
+  "src/Core/Enums/AzureMatchVariable.php",
+  "src/Core/Enums/AzureWafPolicyType.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Rules/Rule.php",
+  "src/Core/Storage/InMemoryRuleRepository.php",
+  "tests/Core/Fakes/FakeAzure.php",
+  "tests/Core/Fakes/ScriptedEdgeHttp.php"
+ ],
+ "tests/Core/Edge/CloudflareIpListTest.php": [
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Contracts/EdgeHttp.php",
+  "src/Core/Edge/CloudflareIpList.php",
+  "src/Core/Edge/DesiredBlocklist.php",
+  "src/Core/Edge/EdgeEntry.php",
+  "src/Core/Edge/EdgeResponse.php",
+  "src/Core/Edge/EdgeSet.php",
+  "src/Core/Edge/EdgeSync.php",
+  "src/Core/Edge/EdgeSyncFailed.php",
+  "src/Core/Edge/InvalidEdgeSetting.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Rules/Rule.php",
+  "src/Core/Storage/InMemoryRuleRepository.php",
+  "tests/Core/Fakes/FakeCloudflare.php",
+  "tests/Core/Fakes/ScriptedEdgeHttp.php"
+ ],
+ "tests/Core/Edge/DesiredBlocklistTest.php": [
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Contracts/RuleRepository.php",
+  "src/Core/Edge/DesiredBlocklist.php",
+  "src/Core/Edge/EdgeEntry.php",
+  "src/Core/Edge/EdgeSafety.php",
+  "src/Core/Edge/InvalidEdgeSetting.php",
+  "src/Core/Enums/EdgeExclusion.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/RuleType.php",
+  "src/Core/Rules/Rule.php",
+  "src/Core/Storage/InMemoryRuleRepository.php",
+  "tests/Core/Fakes/FakeEdge.php",
+  "tests/Core/Fakes/ReadCountingRules.php"
+ ],
+ "tests/Core/Edge/EdgeProvidersTest.php": [
+  "src/Core/Edge/AwsWafIpSets.php",
+  "src/Core/Edge/AzureWafPolicy.php",
+  "src/Core/Edge/CloudflareIpList.php",
+  "src/Core/Edge/EdgeEntry.php",
+  "src/Core/Edge/EdgeProviders.php",
+  "src/Core/Edge/GoogleAddressGroups.php",
+  "src/Core/Edge/InvalidEdgeSetting.php",
+  "tests/Core/Fakes/FakeAwsWaf.php",
+  "tests/Core/Fakes/FakeAzure.php",
+  "tests/Core/Fakes/FakeCloudflare.php",
+  "tests/Core/Fakes/FakeGoogleCloud.php"
+ ],
+ "tests/Core/Edge/EdgeSyncTest.php": [
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Contracts/RuleRepository.php",
+  "src/Core/Edge/DesiredBlocklist.php",
+  "src/Core/Edge/EdgeEntry.php",
+  "src/Core/Edge/EdgeSafety.php",
+  "src/Core/Edge/EdgeSync.php",
+  "src/Core/Edge/EdgeSyncFailed.php",
+  "src/Core/Edge/EdgeSyncResult.php",
+  "src/Core/Edge/InvalidEdgeSetting.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/RuleType.php",
+  "src/Core/Rules/Rule.php",
+  "src/Core/Storage/InMemoryRuleRepository.php",
+  "tests/Core/Fakes/FakeEdge.php"
+ ],
+ "tests/Core/Edge/EdgeValuesTest.php": [
+  "src/Core/Edge/EdgeEntry.php",
+  "src/Core/Edge/EdgeLog.php",
+  "src/Core/Edge/EdgeResponse.php",
+  "src/Core/Edge/EdgeSet.php",
+  "src/Core/Edge/EdgeSyncFailed.php",
+  "src/Core/Edge/InvalidEdgeSetting.php",
+  "src/Core/Enums/IpFamily.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Rules/Rule.php"
+ ],
+ "tests/Core/Edge/GoogleAddressGroupsTest.php": [
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Contracts/EdgeHttp.php",
+  "src/Core/Edge/DesiredBlocklist.php",
+  "src/Core/Edge/EdgeEntry.php",
+  "src/Core/Edge/EdgeResponse.php",
+  "src/Core/Edge/EdgeSet.php",
+  "src/Core/Edge/EdgeSync.php",
+  "src/Core/Edge/EdgeSyncFailed.php",
+  "src/Core/Edge/GoogleAddressGroups.php",
+  "src/Core/Edge/GoogleServiceAccount.php",
+  "src/Core/Edge/InvalidEdgeSetting.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Rules/Rule.php",
+  "src/Core/Storage/InMemoryRuleRepository.php",
+  "tests/Core/Fakes/FakeGoogleCloud.php",
+  "tests/Core/Fakes/ScriptedEdgeHttp.php"
+ ],
+ "tests/Core/Edge/Psr18EdgeHttpTest.php": [
+  "src/Core/Edge/EdgeSyncFailed.php",
+  "src/Core/Edge/Psr18EdgeHttp.php",
+  "tests/Core/Fakes/FakeHttpClient.php"
+ ],
+ "tests/Core/Fakes/ArrayCache.php": [],
+ "tests/Core/Fakes/FakeAwsWaf.php": [
+  "src/Core/Contracts/EdgeHttp.php",
+  "src/Core/Edge/EdgeResponse.php"
+ ],
+ "tests/Core/Fakes/FakeAzure.php": [
+  "src/Core/Contracts/EdgeHttp.php",
+  "src/Core/Edge/EdgeResponse.php"
+ ],
+ "tests/Core/Fakes/FakeCaptcha.php": [
+  "src/Core/Captcha/CaptchaInterface.php",
+  "src/Core/Captcha/FormOptions.php",
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "tests/Core/Fakes/FakeCloudflare.php": [
+  "src/Core/Contracts/EdgeHttp.php",
+  "src/Core/Edge/EdgeResponse.php"
+ ],
+ "tests/Core/Fakes/FakeEdge.php": [
+  "src/Core/Contracts/EdgeBlocklist.php",
+  "src/Core/Edge/EdgeEntry.php",
+  "src/Core/Edge/EdgeSet.php"
+ ],
+ "tests/Core/Fakes/FakeFormPoster.php": [
+  "src/Core/Contracts/FormPoster.php"
+ ],
+ "tests/Core/Fakes/FakeGoogleCloud.php": [
+  "src/Core/Contracts/EdgeHttp.php",
+  "src/Core/Edge/EdgeResponse.php"
+ ],
+ "tests/Core/Fakes/FakeHttpClient.php": [],
+ "tests/Core/Fakes/FakeResolver.php": [
+  "src/Core/Contracts/HostnameResolver.php"
+ ],
+ "tests/Core/Fakes/LogoFiles.php": [],
+ "tests/Core/Fakes/Pipelines.php": [
+  "src/Core/Components/Component.php",
+  "src/Core/Components/Condition.php",
+  "src/Core/Enums/ComponentAction.php",
+  "src/Core/Enums/ComponentMatch.php",
+  "src/Core/Enums/ConditionField.php",
+  "src/Core/Enums/ConditionOperator.php",
+  "src/Core/Enums/StageSource.php",
+  "src/Core/Inspection/DescribedStage.php",
+  "src/Core/Inspection/StageDescription.php",
+  "src/Core/Pipeline/BuiltinStages.php",
+  "src/Core/Pipeline/PipelineEntry.php",
+  "src/Core/Pipeline/PipelineLayout.php"
+ ],
+ "tests/Core/Fakes/ReadCountingRules.php": [
+  "src/Core/Contracts/RuleRepository.php",
+  "src/Core/Enums/RuleType.php",
+  "src/Core/Rules/Rule.php"
+ ],
+ "tests/Core/Fakes/RecordingDispatcher.php": [],
+ "tests/Core/Fakes/RecordingSender.php": [
+  "src/Core/Alerts/Alert.php",
+  "src/Core/Contracts/AlertSender.php"
+ ],
+ "tests/Core/Fakes/ReversingSecretBox.php": [
+  "src/Core/Contracts/SecretBox.php",
+  "src/Core/Settings/UnreadableSecret.php"
+ ],
+ "tests/Core/Fakes/ScriptedEdgeHttp.php": [
+  "src/Core/Contracts/EdgeHttp.php",
+  "src/Core/Edge/EdgeResponse.php"
+ ],
+ "tests/Core/Fakes/TestDatabases.php": [
+  "src/Core/Storage/Pdo/Database.php",
+  "src/Core/Storage/Pdo/PdoSchema.php"
+ ],
+ "tests/Core/Filters/CookieFilterTest.php": [
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Inspection/Filters/CookieFilter.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Storage/InMemoryCounterStore.php"
+ ],
+ "tests/Core/Filters/FrequencyFilterTest.php": [
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Inspection/Filters/FrequencyFilter.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Storage/InMemoryCounterStore.php"
+ ],
+ "tests/Core/Filters/MultiSessionFilterTest.php": [
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Inspection/Filters/MultiSessionFilter.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Storage/InMemoryCounterStore.php"
+ ],
+ "tests/Core/Filters/RefererFilterTest.php": [
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Inspection/Filters/RefererFilter.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Storage/InMemoryCounterStore.php"
+ ],
+ "tests/Core/Filters/SessionLimitFilterTest.php": [
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Inspection/Filters/SessionLimitFilter.php",
+  "src/Core/Inspection/Verdict.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Storage/InMemoryCounterStore.php"
+ ],
+ "tests/Core/FirewallTest.php": [
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Events/BanEscalated.php",
+  "src/Core/Events/IpBanned.php",
+  "src/Core/Events/VisitorBlocked.php",
+  "src/Core/Firewall.php",
+  "src/Core/Inspection/InspectionPipeline.php",
+  "src/Core/Inspection/Resettable.php",
+  "src/Core/Inspection/Rules/RuleListRule.php",
+  "src/Core/Inspection/Stage.php",
+  "src/Core/Inspection/Verdict.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Rules/Escalation.php",
+  "src/Core/Rules/Rule.php",
+  "src/Core/Rules/TemporaryBans.php",
+  "src/Core/Storage/InMemoryRuleRepository.php"
+ ],
+ "tests/Core/Honeypot/TrapFileTest.php": [
+  "src/Core/Honeypot/Trap.php",
+  "src/Core/Honeypot/TrapFile.php",
+  "src/Core/Honeypot/TrapSet.php"
+ ],
+ "tests/Core/Honeypot/TrapGeneratorTest.php": [
+  "src/Core/Honeypot/Trap.php",
+  "src/Core/Honeypot/TrapGenerator.php",
+  "src/Core/Honeypot/TrapSet.php"
+ ],
+ "tests/Core/Honeypot/TrapSetTest.php": [
+  "src/Core/Honeypot/InvalidTrapFile.php",
+  "src/Core/Honeypot/Trap.php",
+  "src/Core/Honeypot/TrapSet.php",
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "tests/Core/Http/EdgeRangesTest.php": [
+  "src/Core/Enums/TrustedEdge.php",
+  "src/Core/Http/EdgeRanges.php",
+  "src/Core/Http/ProxyRanges.php",
+  "src/Core/Http/VisitorFactory.php"
+ ],
+ "tests/Core/Http/RequestPathTest.php": [
+  "src/Core/Http/RequestPath.php",
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "tests/Core/Http/VisitorFactoryTest.php": [
+  "src/Core/Http/VisitorFactory.php"
+ ],
+ "tests/Core/Logs/LogEntryTest.php": [
+  "src/Core/Clock/Timestamp.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Inspection/Verdict.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Logs/LogEntry.php",
+  "src/Core/Logs/LogQuery.php"
+ ],
+ "tests/Core/Net/HostnameTest.php": [
+  "src/Core/Net/Hostname.php"
+ ],
+ "tests/Core/Net/IpAddressTest.php": [
+  "src/Core/Net/IpAddress.php"
+ ],
+ "tests/Core/Net/IpRangeTest.php": [
+  "src/Core/Net/IpRange.php"
+ ],
+ "tests/Core/Net/IpSetTest.php": [
+  "src/Core/Net/IpAddress.php",
+  "src/Core/Net/IpRange.php",
+  "src/Core/Net/IpSet.php"
+ ],
+ "tests/Core/Pipeline/OrderJudgeTest.php": [
+  "src/Core/Components/Component.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/ComponentAction.php",
+  "src/Core/Enums/FindingSeverity.php",
+  "src/Core/Enums/OrderProblem.php",
+  "src/Core/Enums/StageCost.php",
+  "src/Core/Enums/StageKind.php",
+  "src/Core/Inspection/Filters/CookieFilter.php",
+  "src/Core/Inspection/Filters/FrequencyFilter.php",
+  "src/Core/Inspection/Filters/SessionLimitFilter.php",
+  "src/Core/Inspection/Rules/HeaderRule.php",
+  "src/Core/Inspection/Rules/HoneypotRule.php",
+  "src/Core/Inspection/Rules/IpRule.php",
+  "src/Core/Inspection/Rules/RdnsRule.php",
+  "src/Core/Inspection/Rules/RuleListRule.php",
+  "src/Core/Inspection/Rules/TrustedBotRule.php",
+  "src/Core/Inspection/Rules/UserAgentRule.php",
+  "src/Core/Inspection/StageDescription.php",
+  "src/Core/Pipeline/OrderFinding.php",
+  "src/Core/Pipeline/OrderJudge.php",
+  "tests/Core/Fakes/Pipelines.php"
+ ],
+ "tests/Core/Pipeline/PipelineLayoutTest.php": [
+  "src/Core/Enums/ComponentAction.php",
+  "src/Core/Enums/StageKind.php",
+  "src/Core/Enums/StageSource.php",
+  "src/Core/Inspection/Filters/FrequencyFilter.php",
+  "src/Core/Inspection/Filters/SessionLimitFilter.php",
+  "src/Core/Inspection/Rules/HeaderRule.php",
+  "src/Core/Inspection/Rules/IpRule.php",
+  "src/Core/Inspection/Rules/RuleListRule.php",
+  "src/Core/Inspection/Rules/TrustedBotRule.php",
+  "src/Core/Inspection/Rules/UserAgentRule.php",
+  "src/Core/Inspection/StageDescription.php",
+  "src/Core/Pipeline/PipelineEntry.php",
+  "src/Core/Pipeline/PipelineLayout.php",
+  "tests/Core/Fakes/Pipelines.php"
+ ],
+ "tests/Core/Pipeline/PipelineTrialTest.php": [
+  "src/Core/Components/ComponentStage.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/ComponentAction.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/TrialOutcome.php",
+  "src/Core/Honeypot/Trap.php",
+  "src/Core/Honeypot/TrapSet.php",
+  "src/Core/Inspection/Filters/FrequencyFilter.php",
+  "src/Core/Inspection/Rules/HoneypotRule.php",
+  "src/Core/Inspection/Rules/IpRule.php",
+  "src/Core/Inspection/Rules/RuleListRule.php",
+  "src/Core/Inspection/Rules/UserAgentRule.php",
+  "src/Core/Inspection/Stage.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Pipeline/PipelineEntry.php",
+  "src/Core/Pipeline/PipelineTrial.php",
+  "src/Core/Pipeline/TrialStep.php",
+  "tests/Core/Fakes/Pipelines.php"
+ ],
+ "tests/Core/Pipeline/StageDescriptionTest.php": [
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/StageKind.php",
+  "src/Core/Inspection/DescribedStage.php",
+  "src/Core/Inspection/StageDescription.php",
+  "src/Core/Pipeline/BuiltinStages.php",
+  "src/Core/Settings/SettingsSchema.php"
+ ],
+ "tests/Core/PlainPhpAlertsTest.php": [
+  "src/Core/Actions/BanIp.php",
+  "src/Core/Alerts/AlertChannels.php",
+  "src/Core/Alerts/AlertComposer.php",
+  "src/Core/Alerts/AlertThrottle.php",
+  "src/Core/Alerts/Psr18WebhookPoster.php",
+  "src/Core/Alerts/SendBanAlerts.php",
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Dispatch/EventDispatcher.php",
+  "src/Core/Enums/AlertKind.php",
+  "src/Core/Firewall.php",
+  "src/Core/Http/VisitorFactory.php",
+  "src/Core/Inspection/Filters/FrequencyFilter.php",
+  "src/Core/Inspection/InspectionPipeline.php",
+  "src/Core/Inspection/Rules/RuleListRule.php",
+  "src/Core/Rules/TemporaryBans.php",
+  "src/Core/Storage/Pdo/Database.php",
+  "src/Core/Storage/Pdo/PdoCounterStore.php",
+  "src/Core/Storage/Pdo/PdoRuleRepository.php",
+  "src/Core/Storage/Pdo/PdoSchema.php",
+  "tests/Core/Fakes/FakeHttpClient.php"
+ ],
+ "tests/Core/PlainPhpEdgeTest.php": [
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Rules/Rule.php",
+  "src/Core/Storage/Pdo/Database.php",
+  "src/Core/Storage/Pdo/PdoRuleRepository.php",
+  "src/Core/Storage/Pdo/PdoSchema.php",
+  "tests/Core/Fakes/FakeCloudflare.php"
+ ],
+ "tests/Core/PlainPhpSetupTest.php": [
+  "src/Core/Actions/ResolveChallenge.php",
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/RuleType.php",
+  "src/Core/Firewall.php",
+  "src/Core/Http/VisitorFactory.php",
+  "src/Core/Inspection/Filters/FrequencyFilter.php",
+  "src/Core/Inspection/InspectionPipeline.php",
+  "src/Core/Inspection/Rules/IpRule.php",
+  "src/Core/Inspection/Rules/RuleListRule.php",
+  "src/Core/Inspection/Rules/UserAgentRule.php",
+  "src/Core/Rules/TemporaryBans.php",
+  "src/Core/Storage/Pdo/Database.php",
+  "src/Core/Storage/Pdo/PdoCounterStore.php",
+  "src/Core/Storage/Pdo/PdoRuleRepository.php",
+  "src/Core/Storage/Pdo/PdoSchema.php",
+  "tests/Core/Fakes/FakeCaptcha.php"
+ ],
+ "tests/Core/Probes/ProbeCatalogueTest.php": [
+  "src/Core/Http/RequestPath.php",
+  "src/Core/Probes/DefaultCatalogue.php",
+  "src/Core/Probes/InvalidProbePattern.php",
+  "src/Core/Probes/ProbeCatalogue.php",
+  "src/Core/Probes/ProbeMatch.php"
+ ],
+ "tests/Core/Probes/ProbePatternTest.php": [
+  "src/Core/Probes/InvalidProbePattern.php",
+  "src/Core/Probes/ProbeCatalogue.php",
+  "src/Core/Probes/ProbePattern.php"
+ ],
+ "tests/Core/Probes/StaticAppRoutesTest.php": [
+  "src/Core/Inspection/Rules/ProbeRule.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Probes/DefaultCatalogue.php",
+  "src/Core/Probes/InvalidProbePattern.php",
+  "src/Core/Probes/ProbeCatalogue.php",
+  "src/Core/Probes/StaticAppRoutes.php"
+ ],
+ "tests/Core/Queries/DashboardTest.php": [
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Logs/LogEntry.php",
+  "src/Core/Queries/DailyCount.php",
+  "src/Core/Queries/Dashboard.php",
+  "src/Core/Rules/Rule.php",
+  "src/Core/Storage/InMemoryLogRepository.php",
+  "src/Core/Storage/InMemoryRuleRepository.php"
+ ],
+ "tests/Core/ReleaseTest.php": [
+  "src/Core/Firewall.php"
+ ],
+ "tests/Core/Rules/HeaderRuleTest.php": [
+  "src/Core/Enums/Reason.php",
+  "src/Core/Inspection/Rules/HeaderRule.php",
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "tests/Core/Rules/HoneypotRuleTest.php": [
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/StageCost.php",
+  "src/Core/Enums/StageKind.php",
+  "src/Core/Honeypot/Trap.php",
+  "src/Core/Honeypot/TrapFile.php",
+  "src/Core/Honeypot/TrapSet.php",
+  "src/Core/Inspection/BanRequest.php",
+  "src/Core/Inspection/Rules/HoneypotRule.php",
+  "src/Core/Inspection/Rules/TrustedBot.php",
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "tests/Core/Rules/IpRuleTest.php": [
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Inspection/Rules/IpRule.php",
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "tests/Core/Rules/ProbeRuleTest.php": [
+  "src/Core/Contracts/AppRoutes.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/StageCost.php",
+  "src/Core/Enums/StageKind.php",
+  "src/Core/Inspection/BanRequest.php",
+  "src/Core/Inspection/Rules/ProbeRule.php",
+  "src/Core/Inspection/Rules/TrustedBot.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Probes/ProbeCatalogue.php"
+ ],
+ "tests/Core/Rules/RdnsRuleTest.php": [
+  "src/Core/Enums/Reason.php",
+  "src/Core/Inspection/Rules/RdnsRule.php",
+  "src/Core/Inspection/Visitor.php",
+  "tests/Core/Fakes/FakeResolver.php"
+ ],
+ "tests/Core/Rules/RequestedBansTest.php": [
+  "src/Core/Actions/BanIp.php",
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/AlertKind.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/RuleType.php",
+  "src/Core/Events/IpBanned.php",
+  "src/Core/Events/VisitorBlocked.php",
+  "src/Core/Firewall.php",
+  "src/Core/Honeypot/Trap.php",
+  "src/Core/Honeypot/TrapSet.php",
+  "src/Core/Inspection/BanRequest.php",
+  "src/Core/Inspection/InspectionPipeline.php",
+  "src/Core/Inspection/Rules/HoneypotRule.php",
+  "src/Core/Inspection/Rules/IpRule.php",
+  "src/Core/Inspection/Rules/RuleListRule.php",
+  "src/Core/Inspection/Rules/TrustedBot.php",
+  "src/Core/Inspection/Verdict.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Rules/RequestedBans.php",
+  "src/Core/Rules/Rule.php",
+  "src/Core/Storage/InMemoryCounterStore.php",
+  "src/Core/Storage/InMemoryRuleRepository.php",
+  "tests/Core/Fakes/RecordingDispatcher.php"
+ ],
+ "tests/Core/Rules/RuleListRuleTest.php": [
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Clock/Timestamp.php",
+  "src/Core/Contracts/RuleRepository.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/RuleType.php",
+  "src/Core/Inspection/Rules/RuleListRule.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Rules/Escalation.php",
+  "src/Core/Rules/Rule.php",
+  "src/Core/Storage/InMemoryRuleRepository.php"
+ ],
+ "tests/Core/Rules/RuleTest.php": [
+  "src/Core/Clock/Timestamp.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/RuleType.php",
+  "src/Core/Rules/Escalation.php",
+  "src/Core/Rules/Rule.php"
+ ],
+ "tests/Core/Rules/TemporaryBansTest.php": [
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Contracts/RuleRepository.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Enums/RuleType.php",
+  "src/Core/Firewall.php",
+  "src/Core/Inspection/Filters/FrequencyFilter.php",
+  "src/Core/Inspection/InspectionPipeline.php",
+  "src/Core/Inspection/Rules/RuleListRule.php",
+  "src/Core/Inspection/Verdict.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Rules/Escalation.php",
+  "src/Core/Rules/Rule.php",
+  "src/Core/Rules/TemporaryBans.php",
+  "src/Core/Storage/InMemoryCounterStore.php",
+  "src/Core/Storage/InMemoryRuleRepository.php"
+ ],
+ "tests/Core/Rules/TripwireTest.php": [
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Inspection/BanRequest.php",
+  "src/Core/Inspection/Rules/TrustedBot.php",
+  "src/Core/Inspection/Tripwire.php",
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "tests/Core/Rules/TrustedBotRuleTest.php": [
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Enums/Action.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Inspection/Rules/TrustedBot.php",
+  "src/Core/Inspection/Rules/TrustedBotRule.php",
+  "src/Core/Inspection/Visitor.php",
+  "src/Core/Storage/InMemoryCounterStore.php",
+  "tests/Core/Fakes/FakeResolver.php"
+ ],
+ "tests/Core/Rules/UserAgentRuleTest.php": [
+  "src/Core/Enums/Reason.php",
+  "src/Core/Inspection/Rules/UserAgentRule.php",
+  "src/Core/Inspection/Visitor.php"
+ ],
+ "tests/Core/Settings/SettingsTest.php": [
+  "src/Core/Contracts/SecretBox.php",
+  "src/Core/Enums/SettingType.php",
+  "src/Core/Settings/InvalidSetting.php",
+  "src/Core/Settings/Setting.php",
+  "src/Core/Settings/Settings.php",
+  "src/Core/Settings/SettingsSchema.php",
+  "src/Core/Settings/UnreadableSecret.php",
+  "tests/Core/Fakes/ReversingSecretBox.php"
+ ],
+ "tests/Core/Storage/DatabaseTest.php": [
+  "src/Core/Enums/Dialect.php",
+  "src/Core/Storage/Pdo/Database.php",
+  "src/Core/Storage/Pdo/PdoSchema.php"
+ ],
+ "tests/Core/Storage/EdgeStateValuesTest.php": [
+  "src/Core/Clock/Timestamp.php",
+  "src/Core/Edge/EdgeSyncRecord.php",
+  "src/Core/Edge/EdgeSyncResult.php",
+  "src/Core/Storage/EdgeStateValues.php"
+ ],
+ "tests/Core/Storage/InMemoryCounterStoreTest.php": [
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Storage/InMemoryCounterStore.php",
+  "tests/Contracts/CounterStoreContract.php"
+ ],
+ "tests/Core/Storage/InMemoryStoresTest.php": [
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Storage/InMemoryEdgeStateRepository.php",
+  "src/Core/Storage/InMemoryLogRepository.php",
+  "src/Core/Storage/InMemoryRuleRepository.php",
+  "src/Core/Storage/InMemorySettingsRepository.php",
+  "tests/Contracts/EdgeStateRepositoryContract.php",
+  "tests/Contracts/LogRepositoryContract.php",
+  "tests/Contracts/RuleRepositoryContract.php",
+  "tests/Contracts/SettingsRepositoryContract.php"
+ ],
+ "tests/Core/Storage/PdoStoresTest.php": [
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Enums/Reason.php",
+  "src/Core/Rules/Rule.php",
+  "src/Core/Storage/Pdo/Database.php",
+  "src/Core/Storage/Pdo/PdoCounterStore.php",
+  "src/Core/Storage/Pdo/PdoEdgeStateRepository.php",
+  "src/Core/Storage/Pdo/PdoLogRepository.php",
+  "src/Core/Storage/Pdo/PdoRuleRepository.php",
+  "src/Core/Storage/Pdo/PdoSchema.php",
+  "src/Core/Storage/Pdo/PdoSettingsRepository.php",
+  "tests/Contracts/CounterStoreContract.php",
+  "tests/Contracts/EdgeStateRepositoryContract.php",
+  "tests/Contracts/LogRepositoryContract.php",
+  "tests/Contracts/RuleRepositoryContract.php",
+  "tests/Contracts/SettingsRepositoryContract.php",
+  "tests/Core/Fakes/TestDatabases.php"
+ ],
+ "tests/Core/Storage/SimpleCacheCounterStoreTest.php": [
+  "src/Core/Clock/FrozenClock.php",
+  "src/Core/Storage/SimpleCache/SimpleCacheCounterStore.php",
+  "tests/Contracts/CounterStoreContract.php",
+  "tests/Core/Fakes/ArrayCache.php"
+ ],
+ "tests/Core/VisitorTest.php": [
+  "src/Core/Inspection/Visitor.php"
+ ]
+}
