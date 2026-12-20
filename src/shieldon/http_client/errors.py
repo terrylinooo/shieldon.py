@@ -15,5 +15,14 @@ class NetworkError(HttpClientError):
     """
 
 
+class ResponseTooLarge(NetworkError):
+    """The response was longer than the client reads; ``limit`` is that length in bytes."""
+
+    def __init__(self, limit: int) -> None:
+        """``limit``: the most bytes the client reads."""
+        super().__init__(f"The HTTP response is larger than {limit} bytes.")
+        self.limit = limit
+
+
 class RequestError(HttpClientError):
     """The request itself is unusable: a bad URL or scheme (``RequestExceptionInterface``)."""

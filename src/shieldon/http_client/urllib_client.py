@@ -7,7 +7,7 @@ from email.message import Message
 from typing import IO, Final, final
 from urllib.parse import urlsplit
 
-from shieldon.http_client.errors import NetworkError, RequestError
+from shieldon.http_client.errors import NetworkError, RequestError, ResponseTooLarge
 from shieldon.http_client.message import HttpRequest, HttpResponse
 
 
@@ -32,11 +32,12 @@ class UrllibClient:
 
     Every status comes back as a response (urllib's ``HTTPError`` is turned
     back into one) and redirects are not followed. No response raises
-    ``NetworkError`` (no connection, a timeout, a response larger than
-    ``max_response_bytes``) or ``RequestError`` (a URL urllib refuses, or a
-    scheme other than http and https, so a configured URL can never read a
-    local file). Messages name the failure, never the URL, which may hold a
-    token. Proxies come from the environment, as for any urllib opener.
+    ``NetworkError`` (no connection, a timeout; ``ResponseTooLarge``, a
+    subclass, for a response larger than ``max_response_bytes``) or
+    ``RequestError`` (a URL urllib refuses, or a scheme other than http and
+    https, so a configured URL can never read a local file). Messages name
+    the failure, never the URL, which may hold a token. Proxies come from
+    the environment, as for any urllib opener.
 
     ``timeout`` bounds each socket operation (connecting, and each read), as
     urllib's own timeout does, not the request as a whole: an endpoint that
@@ -119,8 +120,7 @@ class UrllibClient:
         data = body.read(self._max_response_bytes + 1)
 
         if len(data) > self._max_response_bytes:
-            msg = f"The HTTP response is larger than {self._max_response_bytes} bytes."
-            raise NetworkError(msg)
+            raise ResponseTooLarge(self._max_response_bytes)
 
         # http.client's read(amt) returns what came before the peer hung up,
         # where read() would raise IncompleteRead: compare with the length.

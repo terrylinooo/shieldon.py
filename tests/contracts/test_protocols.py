@@ -5,14 +5,22 @@ from collections.abc import Sequence
 from typing import Protocol
 
 import pytest
+from tests.fakes import fake_aws_waf, fake_azure, fake_cloudflare, fake_google_cloud
 from tests.fakes.array_cache import ArrayCache
+from tests.fakes.fake_aws_waf import FakeAwsWaf
+from tests.fakes.fake_azure import FakeAzure
 from tests.fakes.fake_captcha import FakeCaptcha
+from tests.fakes.fake_cloudflare import FakeCloudflare
+from tests.fakes.fake_edge import FakeEdge
 from tests.fakes.fake_form_poster import FakeFormPoster
+from tests.fakes.fake_google_cloud import FakeGoogleCloud
 from tests.fakes.fake_http_client import FakeHttpClient
 from tests.fakes.fake_resolver import FakeResolver
+from tests.fakes.read_counting_rules import ReadCountingRules
 from tests.fakes.recording_dispatcher import RecordingDispatcher
 from tests.fakes.recording_sender import RecordingSender
 from tests.fakes.scripted_connection import ScriptedConnection
+from tests.fakes.scripted_edge_http import ScriptedEdgeHttp
 
 from shieldon.alerts.alert_composer import AlertComposer
 from shieldon.alerts.discord_webhook_sender import DiscordWebhookSender
@@ -37,6 +45,7 @@ from shieldon.contracts.clock import Clock
 from shieldon.contracts.component_repository import ComponentRepository
 from shieldon.contracts.counter_store import CounterStore
 from shieldon.contracts.edge_blocklist import EdgeBlocklist
+from shieldon.contracts.edge_http import EdgeHttp
 from shieldon.contracts.edge_state_repository import EdgeStateRepository
 from shieldon.contracts.event_dispatcher import EventDispatcherInterface, StoppableEventInterface
 from shieldon.contracts.form_poster import FormPoster
@@ -50,6 +59,14 @@ from shieldon.contracts.webhook_poster import WebhookPoster
 from shieldon.dispatch.event_dispatcher import EventDispatcher
 from shieldon.dns.cached_resolver import CachedResolver
 from shieldon.dns.system_resolver import SystemResolver
+from shieldon.edge.aws_waf_ip_sets import AwsWafIpSets
+from shieldon.edge.azure_client_credentials import AzureClientCredentials
+from shieldon.edge.azure_waf_policy import AzureWafPolicy
+from shieldon.edge.cloudflare_ip_list import CloudflareIpList
+from shieldon.edge.edge_response import EdgeResponse
+from shieldon.edge.google_address_groups import GoogleAddressGroups
+from shieldon.edge.google_service_account import GoogleServiceAccount
+from shieldon.edge.urllib_edge_http import UrllibEdgeHttp
 from shieldon.http_client.urllib_client import UrllibClient
 from shieldon.storage.cache.cache_counter_store import CacheCounterStore
 from shieldon.storage.in_memory_counter_store import InMemoryCounterStore
@@ -73,6 +90,7 @@ CONTRACTS: list[type] = [
     ComponentRepository,
     CounterStore,
     EdgeBlocklist,
+    EdgeHttp,
     EdgeStateRepository,
     EventDispatcherInterface,
     StoppableEventInterface,
@@ -174,3 +192,45 @@ def test_the_alert_senders_writers_and_posters_meet_their_contracts() -> None:
     writers: list[AlertWriter] = [AlertComposer()]
 
     assert [len(kind) for kind in (posters, senders, writers)] == [2, 4, 1]
+
+
+def test_the_edge_drivers_and_edge_http_meet_their_contracts() -> None:
+    # mypy checks these assignments; at run time they only have to build.
+    https: list[EdgeHttp] = [
+        UrllibEdgeHttp(FakeHttpClient()),
+        UrllibEdgeHttp(),
+        ScriptedEdgeHttp(lambda method, url: EdgeResponse(200)),
+        FakeCloudflare(),
+        FakeAwsWaf(),
+        FakeGoogleCloud(),
+        FakeAzure(),
+    ]
+    http = https[0]
+    edges: list[EdgeBlocklist] = [
+        FakeEdge(),
+        CloudflareIpList(http, fake_cloudflare.ACCOUNT, fake_cloudflare.LIST, "token"),
+        AwsWafIpSets(
+            http,
+            fake_aws_waf.KEY,
+            fake_aws_waf.SECRET,
+            "us-east-1",
+            ipv4_set_name="a",
+            ipv4_set_id=fake_aws_waf.V4_ID,
+        ),
+        GoogleAddressGroups(
+            http,
+            GoogleServiceAccount(fake_google_cloud.service_account_key()),
+            "shieldon-v4",
+        ),
+        AzureWafPolicy(
+            http,
+            AzureClientCredentials(fake_azure.TENANT, fake_azure.CLIENT, fake_azure.SECRET),
+            fake_azure.SUBSCRIPTION,
+            "rg",
+            "p",
+        ),
+    ]
+    rules: RuleRepository = ReadCountingRules(InMemoryRuleRepository())
+
+    assert [len(kind) for kind in (https, edges)] == [7, 5]
+    assert rules.count() == 0

@@ -11,7 +11,12 @@ from typing import ClassVar
 import pytest
 
 from shieldon.captcha.urllib_form_poster import UrllibFormPoster
-from shieldon.http_client.errors import HttpClientError, NetworkError, RequestError
+from shieldon.http_client.errors import (
+    HttpClientError,
+    NetworkError,
+    RequestError,
+    ResponseTooLarge,
+)
 from shieldon.http_client.message import HttpRequest
 from shieldon.http_client.urllib_client import UrllibClient
 
@@ -148,8 +153,11 @@ def test_does_not_follow_redirects(server: str) -> None:
 def test_refuses_a_response_larger_than_its_limit(server: str) -> None:
     client = UrllibClient(max_response_bytes=1024)
 
-    with pytest.raises(NetworkError, match="larger than 1024 bytes"):
+    with pytest.raises(ResponseTooLarge, match="larger than 1024 bytes") as raised:
         client.send(HttpRequest("GET", f"{server}/large"))
+
+    assert isinstance(raised.value, NetworkError)
+    assert raised.value.limit == 1024
 
     assert UrllibClient(max_response_bytes=2048).send(HttpRequest("GET", f"{server}/large")).body
 

@@ -1,11 +1,20 @@
-"""EdgeEntry, EdgeSafety, InvalidEdgeSetting (stage 1) and EdgeSet, EdgeSyncFailed,
-EdgeSyncResult (stage 4) ahead of their PHP tests (stage 7)."""
+"""EdgeValuesTest.php: the edge module's values, failures and log.
 
+EdgeEntry, EdgeSet, EdgeResponse, EdgeSyncFailed, EdgeLog; the EdgeSafety
+cases of DesiredBlocklistTest.php that need no rules; and Python-only cases
+of EdgeJson and EdgeSyncResult.
+"""
+
+import json
+import logging
 from datetime import UTC, datetime
 
 import pytest
 
 from shieldon.edge.edge_entry import EdgeEntry
+from shieldon.edge.edge_json import EdgeJson
+from shieldon.edge.edge_log import LOGGER, EdgeLog
+from shieldon.edge.edge_response import EdgeResponse
 from shieldon.edge.edge_safety import EdgeSafety
 from shieldon.edge.edge_set import EdgeSet
 from shieldon.edge.edge_sync_failed import EdgeSyncFailed
@@ -49,35 +58,6 @@ def test_builds_an_entry_from_a_stored_ban_to_the_second() -> None:
 
 
 @pytest.mark.parametrize(
-    ("never_block", "allowed", "key", "message"),
-    [
-        pytest.param(
-            ["1.2.3"],
-            [],
-            "never_block",
-            'Every entry of never_block must be an IP address or CIDR range, "1.2.3" given.',
-            id="typo",
-        ),
-        pytest.param(
-            [],
-            [42],
-            "allowed",
-            "Every entry of allowed must be an IP address or CIDR range, int given.",
-            id="not a string",
-        ),
-    ],
-)
-def test_refuses_never_block_and_allowed_entries_that_are_not_addresses(
-    never_block: list[object], allowed: list[object], key: str, message: str
-) -> None:
-    with pytest.raises(InvalidEdgeSetting) as raised:
-        EdgeSafety(never_block, allowed)
-
-    assert raised.value.key == key
-    assert str(raised.value) == message
-
-
-@pytest.mark.parametrize(
     ("entry", "exclusion"),
     [
         pytest.param("10.1.2.3", EdgeExclusion.RESERVED, id="private"),
@@ -107,9 +87,6 @@ def test_says_why_an_entry_must_not_be_pushed(entry: str, exclusion: EdgeExclusi
 def test_names_the_setting_at_fault_or_none() -> None:
     assert InvalidEdgeSetting("bad provider").key is None
     assert isinstance(InvalidEdgeSetting("x", "max_entries"), ValueError)
-
-
-# -- Stage 4: EdgeSet, EdgeSyncFailed and EdgeSyncResult, ahead of EdgeValuesTest.php
 
 
 def test_keeps_entries_with_their_ids_versions_and_duplicates_and_changes_them_in_batches() -> None:
@@ -230,3 +207,105 @@ def test_summarises_a_sync_in_one_line() -> None:
         "aws", "AWS WAF", True, [entry], [entry, entry], unchanged=4
     ).summary() == ("aws (AWS WAF): dry run, would add 1 and remove 2, 4 unchanged")
     assert EdgeSyncResult("aws", "AWS WAF", False).succeeded()
+
+
+def test_reads_a_provider_answer() -> None:
+    response = EdgeResponse(201, '{"success":true}', {"etag": 'W/"1"'})
+
+    assert response.is_successful()
+    assert response.json() == {"success": True}
+    assert response.header("ETag") == 'W/"1"'
+    assert response.header("Missing") is None
+    assert not EdgeResponse(199).is_successful()
+    assert not EdgeResponse(300).is_successful()
+    assert EdgeResponse(200, "not json").json() is None
+    assert EdgeResponse(200, '"text"').json() is None
+
+
+def test_describes_only_its_own_exceptions_in_full() -> None:
+    anonymous = type("", (RuntimeError,), {})
+
+    assert EdgeLog.describe(EdgeSyncFailed.unreachable("Cloudflare")) == (
+        "Cloudflare could not be reached."
+    )
+    assert EdgeLog.describe(InvalidEdgeSetting("Bad cap.", "max_entries")) == "Bad cap."
+    assert EdgeLog.describe(RuntimeError("https://user:pass@db/")) == "RuntimeError"
+    assert EdgeLog.describe(anonymous("secret")) == "an exception"
+    assert InvalidEdgeSetting("x", "max_entries").key == "max_entries"
+
+
+def test_reports_to_a_closure_or_to_the_error_log_and_survives_a_closure_that_fails(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    seen: list[tuple[str, str]] = []
+    EdgeLog.report(
+        lambda e, source: seen.append((str(e), source)),
+        InvalidEdgeSetting("Bad id."),
+        "cloudflare",
+        "set up cloudflare",
+    )
+
+    assert seen == [("Bad id.", "cloudflare")]
+
+    def fails(e: Exception, source: str) -> None:
+        msg = "secret"
+        raise RuntimeError(msg)
+
+    caplog.set_level(logging.ERROR, LOGGER.name)
+    EdgeLog.report(None, RuntimeError("secret"), "cloudflare", "set up cloudflare")
+    EdgeLog.report(fails, RuntimeError("secret"), "cloudflare", "set up cloudflare")
+    written = "\n".join(r.getMessage() for r in caplog.records if r.name == LOGGER.name)
+
+    assert "Shieldon could not set up cloudflare: RuntimeError" in written
+    assert "Shieldon could not set up cloudflare, and the report closure failed too." in written
+    assert "secret" not in written
+
+
+# -- Python-only cases ---------------------------------------------------------
+
+
+def test_keeps_the_headers_of_an_answer_read_only_and_compares_answers_by_value() -> None:
+    headers = {"etag": "1"}
+    response = EdgeResponse(200, "", headers)
+    headers["etag"] = "2"
+
+    assert response.header("etag") == "1"
+    assert response == EdgeResponse(200, "", {"etag": "1"})
+
+    with pytest.raises(TypeError):
+        hash(response)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        pytest.param("NaN", id="NaN"),
+        pytest.param('{"a": Infinity}', id="Infinity"),
+        pytest.param("[" * 512 + "]" * 512, id="512 deep"),
+        pytest.param(b'{"a": "\xff"}'.decode("utf-8", "surrogateescape"), id="not UTF-8"),
+    ],
+)
+def test_refuses_json_php_refuses(body: str) -> None:
+    assert EdgeResponse(200, body).json() is None
+
+
+def test_takes_json_php_takes() -> None:
+    assert EdgeResponse(200, "[" * 511 + "]" * 511).json() is not None
+    assert EdgeResponse(200, "[1, 2]").json() == [1, 2]
+
+
+def test_reads_lists_and_objects_as_php_arrays() -> None:
+    assert EdgeJson.strings(["a", "b"]) == ["a", "b"]
+    assert EdgeJson.strings({"0": "a", "1": "b"}) == ["a", "b"]
+    assert EdgeJson.strings({}) == []
+    assert EdgeJson.strings({"1": "a"}) is None
+    assert EdgeJson.strings(["a", 1]) is None
+    assert EdgeJson.strings("a") is None
+    assert EdgeJson.values({"a": 1}) == [1]
+    assert EdgeJson.values([1]) == [1]
+    assert EdgeJson.values("x") == []
+    assert EdgeJson.get([1], "a") is None
+    assert EdgeJson.dig({"a": {"b": 1}}, "a", "b") == 1
+    assert EdgeJson.dig({"a": [1]}, "a", "b") is None
+    assert EdgeJson.encode({"url": "https://x/é"}) == '{"url":"https://x/\\u00e9"}'
+    assert json.loads(EdgeJson.encode({"a": [1, None]})) == {"a": [1, None]}

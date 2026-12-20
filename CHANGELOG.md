@@ -48,3 +48,15 @@ release.
   256 KiB by default), `AlertFailed` errors that never quote a webhook URL
   or token, and the `AlertSender`, `AlertWriter` and `WebhookPoster`
   contracts.
+- Stage 7, edge firewalls (`shieldon.edge`): `EdgeSync` reconciling the
+  site's permanent bans with Cloudflare Lists (`CloudflareIpList`), AWS WAF
+  IP sets (`AwsWafIpSets`, with its own SigV4 signer `AwsSigV4`), Google
+  Cloud Armor address groups (`GoogleAddressGroups`, `GoogleServiceAccount`
+  signing its JWT with a pure-Python RS256 signer, or a `signer` you give
+  it) and Azure WAF custom rules (`AzureWafPolicy`,
+  `AzureClientCredentials`); `EdgeProviders` building them from settings,
+  the `SyncEdge` action and `EdgeSynced` event, `UrllibEdgeHttp` on any
+  `HttpClient` (`UrllibClient` reading at most 16 MiB by default, a longer
+  answer raising the new `ResponseTooLarge`), `EdgeSyncFailed` and
+  `InvalidEdgeSetting` errors that never quote a key or token, and the
+  `EdgeHttp` contract.

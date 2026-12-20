@@ -242,9 +242,9 @@ on `BuiltinStages.CLASSES` but the check of each settings prefix against
 `SettingsSchema`, which arrives in stage 4), `tests/test_coverage_edges.py`
 (the `CoverageEdgesTest` cases whose code is ported; the slider cache case
 arrived with the CAPTCHAs in stage 5); stage 4: `tests/edge/test_desired_blocklist.py`
-(the `DesiredBlocklistTest` cases that need no `FakeEdge`, on a local edge
-that only normalises), `tests/edge/test_edge_values.py` (`EdgeSet`,
-`EdgeSyncFailed`, `EdgeSyncResult.summary()`),
+and `tests/edge/test_edge_values.py` (`EdgeSet`, `EdgeSyncFailed`,
+`EdgeSyncResult.summary()`), which became the ports of
+`DesiredBlocklistTest` and `EdgeValuesTest` in stage 7,
 `tests/storage/test_setting_values.py`, and the stores added to
 `tests/contracts/test_protocols.py`; stage 5: `tests/http_client/` (the
 urllib client against a loopback server, and `HttpRequest` / `HttpResponse`),
@@ -270,6 +270,11 @@ file's stage.
 | `src/shieldon/http_client/urllib_client.py` | 5 | the default `HttpClient` on `urllib.request` (PHP has none: the user brings a PSR-18 client) |
 | `src/shieldon/captcha/_signing.py`, `src/shieldon/captcha/_encoding.py` | 5 | internal helpers the drivers share, kept out of the public API: the token HMAC (`mac()`, inlined `hash_hmac()` calls in PHP) and PHP's `rawurlencode()` / `http_build_query(..., PHP_QUERY_RFC1738)` |
 | `src/shieldon/imaging/canvas.py`, `png.py`, `quantize.py`, `font.py` | 5 | what the CAPTCHAs used GD for, in the standard library: an RGB / RGBA raster (pixels, rectangles, translucent spans, thick lines, bilinear resampling), a PNG encoder (true colour and palette) and decoder (every colour type, bit depth and Adam7), median-cut reduction to 256 colours (`imagetruecolortopalette()`), and a 5x7 bitmap font for the image CAPTCHA |
+| `src/shieldon/edge/_url.py` | 7 | PHP's `rawurlencode()`, `rawurldecode()` and `http_build_query(..., PHP_QUERY_RFC3986)` on UTF-8 bytes, for the SigV4 canonical request and the OAuth forms |
+| `src/shieldon/edge/_wait.py` | 7 | the `Pause` callable type (`Callable[[int], object]`, milliseconds) and its default `sleep_millis()` (`time.sleep()`), PHP's `usleep()` closure |
+| `src/shieldon/edge/_rsa.py` | 7 | RSASSA-PKCS1-v1_5 with SHA-256 from an unencrypted PEM key (PKCS #8 or PKCS #1), in pure Python: what `GoogleServiceAccount` asked of `openssl_sign()`; see the deviation below |
+| `tests/data/google_test_key.pem`, `google_test_key_pkcs1.pem`, `google_test_key.modulus` | 7 | a 2048-bit RSA key made by OpenSSL for the tests only, in both PEM forms, and its modulus as OpenSSL prints it; `FakeGoogleCloud` checks each JWT against that modulus, and `tests/edge/test_rsa.py` against signatures OpenSSL made |
+| `tests/edge/test_rsa.py` | 7 | the signer against OpenSSL's signatures, and every malformed or inconsistent key it refuses |
 | `src/shieldon/middleware/wsgi.py`, `src/shieldon/middleware/asgi.py` | 8 | the framework integration layer, the Python counterpart of `src/Laravel` |
 
 ## Deviations from PHP
@@ -389,6 +394,21 @@ Every intentional behavioural or structural difference is listed here.
 | `SendBanAlerts` construction | private constructor; `throttled()` / `unthrottled()` with `AlertWriter $writer = new AlertComposer` | a public `__init__` taking every argument (prefer the named constructors, which say whether a flood is held back); `writer=None` (tested with `is None`, so a falsy writer is kept) builds an `AlertComposer()` per call; one string for `kinds` is refused with `TypeError` "The alert kinds must be a list of kinds, not one string." | a default argument is built once per process in Python; a `str` is iterable and would read as one kind per letter |
 | `SendBanAlerts::listeners()`, `DeferredAlerts::listeners()` | class-name strings to `[$this]` | the event classes to `[self]`, as `EventDispatcher` takes them | Python has class objects |
 | `DeferredAlerts` | a list per PHP request; sent from `register_shutdown_function()` after `fastcgi_finish_request()` | the list guarded by a `threading.Lock` (`send()` takes and empties it at once); built per request and sent after the response (WSGI: once the response iterable is closed; ASGI: a background task) | a Python server keeps objects across requests and threads |
+| `Psr18EdgeHttp` | a PSR-18 client and PSR-17 factories; the answer read from the PSR-7 stream, chunk by chunk, at most `MAX_BODY` (16 MiB), "cannot be read" when the stream fails | `UrllibEdgeHttp(client=None)`: any `HttpClient`, by default `UrllibClient(timeout=10, max_response_bytes=MAX_BODY)`; the body arrives whole as bytes, so the stream cases ("reads a stream a few bytes at a time", "an answer it cannot read") run against a loopback server sending a chunked answer and a cut-off one, which the client reports as a network error; a body longer than `MAX_BODY` is refused as in PHP ("gave an unexpected answer: an answer longer than 16777216 bytes."), from the default client too: `UrllibClient` stops reading past its limit and raises `ResponseTooLarge` (a `NetworkError` subclass, Python only), which `UrllibEdgeHttp` reports with that limit instead of as a network error | an `HttpClient` hands over bytes, not a stream |
+| `Psr18EdgeHttp` request checks | the PSR-17 factory refuses a URI or header it cannot build | `invalid_request` for a URL whose port `urlsplit()` refuses, a header name that is not an RFC 7230 token or a value with a character other than HTAB, SP, visible ASCII and U+0080 and above (what Guzzle's PSR-7 accepts, its bytes from 0x80 read as characters), before the client is called | the same requests are refused, without PSR-17 |
+| `EdgeResponse` | `final readonly class` (status, body, headers) | a frozen dataclass; `body` a `str` (the bytes decoded as UTF-8 with `surrogateescape`, so no byte is lost), `headers` a read-only mapping with lower-case names; compared by value and unhashable | `json.loads()` reads text; a body that is not UTF-8 is refused by `EdgeJson.decode()` as `json_decode()` refuses it |
+| `EdgeJson` | `json_decode($body)` (objects as `stdClass`), `json_encode()` with `JSON_UNESCAPED_SLASHES` / `JSON_THROW_ON_ERROR` | `json.loads()` refusing NaN / Infinity, more than 512 levels and text that is not UTF-8; objects are `dict`s, lists `list`s; `items()` / `strings()` read a `dict` keyed "0", "1", ... as PHP reads such an array (`array_is_list()`); `encode()` is `json.dumps()` compact with `allow_nan=False`, which writes what `json_encode()` with `JSON_UNESCAPED_SLASHES` writes ("/" kept, non-ASCII as `\uXXXX`); a lone surrogate (text that was not UTF-8) is escaped where PHP throws | a `str` cannot hold invalid UTF-8 bytes; the drivers only encode their own JSON and the addresses they hold |
+| Edge error log | `error_log()` (`EdgeLog::report()`) | ERROR records on the `shieldon.edge` logger (`edge.edge_log.LOGGER`), PHP's wording | as the alerts |
+| What the edge code catches | every `Throwable` (a provider, a factory, the rule store, the report closure) | every `Exception`; `BaseException`s such as `KeyboardInterrupt` and `SystemExit` pass through | as the alerts |
+| `EdgeSync` names | PHP array keys: a numeric string ("123") becomes an integer key, refused with "must not be empty or a number" | a name must be a non-empty `str`; a string PHP would key as an integer (`0`, `-5`, `123`, within 64 bits) is refused with the same message, "01", "+1" and longer numbers are taken | the same names pass and fail |
+| `GoogleServiceAccount` signature | `openssl_sign(..., OPENSSL_ALGO_SHA256)` with the key OpenSSL reads (any PEM form it takes, encrypted keys with a passphrase) | `edge._rsa`: RSASSA-PKCS1-v1_5 SHA-256 in pure Python from an unencrypted PKCS #8 or PKCS #1 PEM key (Google's service-account keys are unencrypted PKCS #8); the key is checked for consistency (at least 512 bits, n = pq, e·d ≡ 1, the CRT values); signing uses the CRT on a message blinded with a fresh factor from `secrets`, and the signature is verified before it is returned; about 10 ms per JWT | the standard library has no RSA; the signatures equal OpenSSL's (deterministic PKCS #1 v1.5), checked against OpenSSL in the tests |
+| `GoogleServiceAccount` signer | none: OpenSSL signs with the key file's private key | an optional keyword-only `signer: Callable[[bytes], bytes]` (Python only) that takes the JWT's signing input and returns its RS256 signature (the `cryptography` package, a KMS or HSM key, IAM's signBlob); with it the key file's `private_key` is neither required nor read, and its signature is sent as returned; without it, the built-in `edge._rsa` signer | the built-in signer is pure Python; the other I/O seams can be injected, so signing can be too |
+| Access token lifetime | `expires_in` taken as given | `expires_in` capped at 100 years | a `datetime` cannot hold an arbitrarily far expiry; no token lives that long |
+| `AzureWafPolicy` type parameter | `AzureWafPolicyType $type` | `policy_type` | `type` shadows the built-in |
+| Edge waits | `usleep()` closure, `?Closure $pause` | `pause: Callable[[int], object] \| None` in milliseconds, `time.sleep()` by default | same seam |
+| Secrets in edge drivers (`AwsSigV4`, `AwsWafIpSets`, `CloudflareIpList`, `GoogleServiceAccount`, `AzureClientCredentials`, `AccessToken`) | `#[SensitiveParameter]`, `Secret` against `var_dump()`, `__serialize()` throwing | kept in `Secret`s, whose `repr()` is "[redacted]" and which refuse to be pickled (so every driver holding one does); `RsaPrivateKey` likewise | Python has no `SensitiveParameter`; tracebacks show no locals by default |
+| `PlainPhpEdgeTest` | `eval()`s the example of `docs/3.x/without-laravel.md` | `tests/test_plain_python_edge.py` holds the same script as a function, with the client swapped for one answering as Cloudflare | the Python port ships no docs page to read the example from yet |
+| `Actions/KeepOffEdge` and its test | stage 7 | still `todo`: it needs `Actions/UpdateSettings` and `Settings/*`, which are `todo` in stage 4; it lands with them | the checklist allows `done` only on `done` dependencies |
 
 ## Architecture rules
 
@@ -441,7 +461,7 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `src/Core/Actions/ResetCounters.php` | `src/shieldon/actions/reset_counters.py` | 4 | todo |
 | `src/Core/Actions/ResolveChallenge.php` | `src/shieldon/actions/resolve_challenge.py` | 5 | done |
 | `src/Core/Actions/RevokeAllow.php` | `src/shieldon/actions/revoke_allow.py` | 4 | todo |
-| `src/Core/Actions/SyncEdge.php` | `src/shieldon/actions/sync_edge.py` | 7 | todo |
+| `src/Core/Actions/SyncEdge.php` | `src/shieldon/actions/sync_edge.py` | 7 | done |
 | `src/Core/Actions/UnbanIp.php` | `src/shieldon/actions/unban_ip.py` | 4 | todo |
 | `src/Core/Actions/UpdateSettings.php` | `src/shieldon/actions/update_settings.py` | 4 | todo |
 | `src/Core/Alerts/Alert.php` | `src/shieldon/alerts/alert.py` | 6 | done |
@@ -499,7 +519,7 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `src/Core/Contracts/ComponentRepository.php` | `src/shieldon/contracts/component_repository.py` | 3 | done |
 | `src/Core/Contracts/CounterStore.php` | `src/shieldon/contracts/counter_store.py` | 1 | done |
 | `src/Core/Contracts/EdgeBlocklist.php` | `src/shieldon/contracts/edge_blocklist.py` | 4 | done |
-| `src/Core/Contracts/EdgeHttp.php` | `src/shieldon/contracts/edge_http.py` | 7 | todo |
+| `src/Core/Contracts/EdgeHttp.php` | `src/shieldon/contracts/edge_http.py` | 7 | done |
 | `src/Core/Contracts/EdgeStateRepository.php` | `src/shieldon/contracts/edge_state_repository.py` | 4 | done |
 | `src/Core/Contracts/FormPoster.php` | `src/shieldon/contracts/form_poster.py` | 1 | done |
 | `src/Core/Contracts/HostnameResolver.php` | `src/shieldon/contracts/hostname_resolver.py` | 1 | done |
@@ -512,29 +532,29 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `src/Core/Dns/CachedResolver.php` | `src/shieldon/dns/cached_resolver.py` | 1 | done |
 | `src/Core/Dns/ForwardConfirmation.php` | `src/shieldon/dns/forward_confirmation.py` | 1 | done |
 | `src/Core/Dns/SystemResolver.php` | `src/shieldon/dns/system_resolver.py` | 1 | done |
-| `src/Core/Edge/AccessToken.php` | `src/shieldon/edge/access_token.py` | 7 | todo |
-| `src/Core/Edge/AwsSigV4.php` | `src/shieldon/edge/aws_sig_v4.py` | 7 | todo |
-| `src/Core/Edge/AwsWafIpSets.php` | `src/shieldon/edge/aws_waf_ip_sets.py` | 7 | todo |
-| `src/Core/Edge/AzureClientCredentials.php` | `src/shieldon/edge/azure_client_credentials.py` | 7 | todo |
-| `src/Core/Edge/AzureWafPolicy.php` | `src/shieldon/edge/azure_waf_policy.py` | 7 | todo |
-| `src/Core/Edge/CloudflareIpList.php` | `src/shieldon/edge/cloudflare_ip_list.py` | 7 | todo |
+| `src/Core/Edge/AccessToken.php` | `src/shieldon/edge/access_token.py` | 7 | done |
+| `src/Core/Edge/AwsSigV4.php` | `src/shieldon/edge/aws_sig_v4.py` | 7 | done |
+| `src/Core/Edge/AwsWafIpSets.php` | `src/shieldon/edge/aws_waf_ip_sets.py` | 7 | done |
+| `src/Core/Edge/AzureClientCredentials.php` | `src/shieldon/edge/azure_client_credentials.py` | 7 | done |
+| `src/Core/Edge/AzureWafPolicy.php` | `src/shieldon/edge/azure_waf_policy.py` | 7 | done |
+| `src/Core/Edge/CloudflareIpList.php` | `src/shieldon/edge/cloudflare_ip_list.py` | 7 | done |
 | `src/Core/Edge/DesiredBlocklist.php` | `src/shieldon/edge/desired_blocklist.py` | 4 | done |
 | `src/Core/Edge/DesiredSet.php` | `src/shieldon/edge/desired_set.py` | 4 | done |
 | `src/Core/Edge/EdgeEntry.php` | `src/shieldon/edge/edge_entry.py` | 1 | done |
-| `src/Core/Edge/EdgeJson.php` | `src/shieldon/edge/edge_json.py` | 7 | todo |
-| `src/Core/Edge/EdgeLog.php` | `src/shieldon/edge/edge_log.py` | 7 | todo |
-| `src/Core/Edge/EdgeProviders.php` | `src/shieldon/edge/edge_providers.py` | 7 | todo |
-| `src/Core/Edge/EdgeResponse.php` | `src/shieldon/edge/edge_response.py` | 7 | todo |
+| `src/Core/Edge/EdgeJson.php` | `src/shieldon/edge/edge_json.py` | 7 | done |
+| `src/Core/Edge/EdgeLog.php` | `src/shieldon/edge/edge_log.py` | 7 | done |
+| `src/Core/Edge/EdgeProviders.php` | `src/shieldon/edge/edge_providers.py` | 7 | done |
+| `src/Core/Edge/EdgeResponse.php` | `src/shieldon/edge/edge_response.py` | 7 | done |
 | `src/Core/Edge/EdgeSafety.php` | `src/shieldon/edge/edge_safety.py` | 1 | done |
 | `src/Core/Edge/EdgeSet.php` | `src/shieldon/edge/edge_set.py` | 4 | done |
-| `src/Core/Edge/EdgeSync.php` | `src/shieldon/edge/edge_sync.py` | 7 | todo |
+| `src/Core/Edge/EdgeSync.php` | `src/shieldon/edge/edge_sync.py` | 7 | done |
 | `src/Core/Edge/EdgeSyncFailed.php` | `src/shieldon/edge/edge_sync_failed.py` | 4 | done |
 | `src/Core/Edge/EdgeSyncRecord.php` | `src/shieldon/edge/edge_sync_record.py` | 4 | done |
 | `src/Core/Edge/EdgeSyncResult.php` | `src/shieldon/edge/edge_sync_result.py` | 4 | done |
-| `src/Core/Edge/GoogleAddressGroups.php` | `src/shieldon/edge/google_address_groups.py` | 7 | todo |
-| `src/Core/Edge/GoogleServiceAccount.php` | `src/shieldon/edge/google_service_account.py` | 7 | todo |
+| `src/Core/Edge/GoogleAddressGroups.php` | `src/shieldon/edge/google_address_groups.py` | 7 | done |
+| `src/Core/Edge/GoogleServiceAccount.php` | `src/shieldon/edge/google_service_account.py` | 7 | done |
 | `src/Core/Edge/InvalidEdgeSetting.php` | `src/shieldon/edge/invalid_edge_setting.py` | 1 | done |
-| `src/Core/Edge/Psr18EdgeHttp.php` | `src/shieldon/edge/urllib_edge_http.py` | 7 | todo |
+| `src/Core/Edge/Psr18EdgeHttp.php` | `src/shieldon/edge/urllib_edge_http.py` | 7 | done |
 | `src/Core/Enums/AccessAction.php` | `src/shieldon/enums/access_action.py` | 1 | done |
 | `src/Core/Enums/AccessResource.php` | `src/shieldon/enums/access_resource.py` | 1 | done |
 | `src/Core/Enums/Action.php` | `src/shieldon/enums/action.py` | 1 | done |
@@ -567,7 +587,7 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `src/Core/Events/BanEscalated.php` | `src/shieldon/events/ban_escalated.py` | 1 | done |
 | `src/Core/Events/CaptchaPassed.php` | `src/shieldon/events/captcha_passed.py` | 1 | done |
 | `src/Core/Events/CountersReset.php` | `src/shieldon/events/counters_reset.py` | 1 | done |
-| `src/Core/Events/EdgeSynced.php` | `src/shieldon/events/edge_synced.py` | 7 | todo |
+| `src/Core/Events/EdgeSynced.php` | `src/shieldon/events/edge_synced.py` | 7 | done |
 | `src/Core/Events/ExpiredPruned.php` | `src/shieldon/events/expired_pruned.py` | 1 | done |
 | `src/Core/Events/IpAllowed.php` | `src/shieldon/events/ip_allowed.py` | 1 | done |
 | `src/Core/Events/IpBanned.php` | `src/shieldon/events/ip_banned.py` | 1 | done |
@@ -683,7 +703,7 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `tests/Core/Actions/PruneExpiredTest.php` | `tests/actions/test_prune_expired.py` | 4 | todo |
 | `tests/Core/Actions/ResetCountersTest.php` | `tests/actions/test_reset_counters.py` | 4 | todo |
 | `tests/Core/Actions/ResolveChallengeTest.php` | `tests/actions/test_resolve_challenge.py` | 5 | done |
-| `tests/Core/Actions/SyncEdgeTest.php` | `tests/actions/test_sync_edge.py` | 7 | todo |
+| `tests/Core/Actions/SyncEdgeTest.php` | `tests/actions/test_sync_edge.py` | 7 | done |
 | `tests/Core/Actions/UpdateSettingsTest.php` | `tests/actions/test_update_settings.py` | 4 | todo |
 | `tests/Core/Alerts/AlertComposerTest.php` | `tests/alerts/test_alert_composer.py` | 6 | done |
 | `tests/Core/Alerts/AlertTest.php` | `tests/alerts/test_alert.py` | 6 | done |
@@ -706,33 +726,33 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `tests/Core/Dispatch/EventDispatcherTest.php` | `tests/dispatch/test_event_dispatcher.py` | 1 | done |
 | `tests/Core/Dns/CachedResolverTest.php` | `tests/dns/test_cached_resolver.py` | 1 | done |
 | `tests/Core/Dns/SystemResolverTest.php` | `tests/dns/test_system_resolver.py` | 1 | done |
-| `tests/Core/Edge/AwsSigV4Test.php` | `tests/edge/test_aws_sig_v4.py` | 7 | todo |
-| `tests/Core/Edge/AwsWafIpSetsTest.php` | `tests/edge/test_aws_waf_ip_sets.py` | 7 | todo |
-| `tests/Core/Edge/AzureWafPolicyTest.php` | `tests/edge/test_azure_waf_policy.py` | 7 | todo |
-| `tests/Core/Edge/CloudflareIpListTest.php` | `tests/edge/test_cloudflare_ip_list.py` | 7 | todo |
-| `tests/Core/Edge/DesiredBlocklistTest.php` | `tests/edge/test_desired_blocklist.py` | 7 | todo |
-| `tests/Core/Edge/EdgeProvidersTest.php` | `tests/edge/test_edge_providers.py` | 7 | todo |
-| `tests/Core/Edge/EdgeSyncTest.php` | `tests/edge/test_edge_sync.py` | 7 | todo |
-| `tests/Core/Edge/EdgeValuesTest.php` | `tests/edge/test_edge_values.py` | 7 | todo |
-| `tests/Core/Edge/GoogleAddressGroupsTest.php` | `tests/edge/test_google_address_groups.py` | 7 | todo |
-| `tests/Core/Edge/Psr18EdgeHttpTest.php` | `tests/edge/test_urllib_edge_http.py` | 7 | todo |
+| `tests/Core/Edge/AwsSigV4Test.php` | `tests/edge/test_aws_sig_v4.py` | 7 | done |
+| `tests/Core/Edge/AwsWafIpSetsTest.php` | `tests/edge/test_aws_waf_ip_sets.py` | 7 | done |
+| `tests/Core/Edge/AzureWafPolicyTest.php` | `tests/edge/test_azure_waf_policy.py` | 7 | done |
+| `tests/Core/Edge/CloudflareIpListTest.php` | `tests/edge/test_cloudflare_ip_list.py` | 7 | done |
+| `tests/Core/Edge/DesiredBlocklistTest.php` | `tests/edge/test_desired_blocklist.py` | 7 | done |
+| `tests/Core/Edge/EdgeProvidersTest.php` | `tests/edge/test_edge_providers.py` | 7 | done |
+| `tests/Core/Edge/EdgeSyncTest.php` | `tests/edge/test_edge_sync.py` | 7 | done |
+| `tests/Core/Edge/EdgeValuesTest.php` | `tests/edge/test_edge_values.py` | 7 | done |
+| `tests/Core/Edge/GoogleAddressGroupsTest.php` | `tests/edge/test_google_address_groups.py` | 7 | done |
+| `tests/Core/Edge/Psr18EdgeHttpTest.php` | `tests/edge/test_urllib_edge_http.py` | 7 | done |
 | `tests/Core/Fakes/ArrayCache.php` | `tests/fakes/array_cache.py` | 1 | done |
-| `tests/Core/Fakes/FakeAwsWaf.php` | `tests/fakes/fake_aws_waf.py` | 7 | todo |
-| `tests/Core/Fakes/FakeAzure.php` | `tests/fakes/fake_azure.py` | 7 | todo |
+| `tests/Core/Fakes/FakeAwsWaf.php` | `tests/fakes/fake_aws_waf.py` | 7 | done |
+| `tests/Core/Fakes/FakeAzure.php` | `tests/fakes/fake_azure.py` | 7 | done |
 | `tests/Core/Fakes/FakeCaptcha.php` | `tests/fakes/fake_captcha.py` | 5 | done |
-| `tests/Core/Fakes/FakeCloudflare.php` | `tests/fakes/fake_cloudflare.py` | 7 | todo |
-| `tests/Core/Fakes/FakeEdge.php` | `tests/fakes/fake_edge.py` | 7 | todo |
+| `tests/Core/Fakes/FakeCloudflare.php` | `tests/fakes/fake_cloudflare.py` | 7 | done |
+| `tests/Core/Fakes/FakeEdge.php` | `tests/fakes/fake_edge.py` | 7 | done |
 | `tests/Core/Fakes/FakeFormPoster.php` | `tests/fakes/fake_form_poster.py` | 5 | done |
-| `tests/Core/Fakes/FakeGoogleCloud.php` | `tests/fakes/fake_google_cloud.py` | 7 | todo |
+| `tests/Core/Fakes/FakeGoogleCloud.php` | `tests/fakes/fake_google_cloud.py` | 7 | done |
 | `tests/Core/Fakes/FakeHttpClient.php` | `tests/fakes/fake_http_client.py` | 5 | done |
 | `tests/Core/Fakes/FakeResolver.php` | `tests/fakes/fake_resolver.py` | 1 | done |
 | `tests/Core/Fakes/LogoFiles.php` | `tests/fakes/logo_files.py` | 1 | done |
 | `tests/Core/Fakes/Pipelines.php` | `tests/fakes/pipelines.py` | 3 | done |
-| `tests/Core/Fakes/ReadCountingRules.php` | `tests/fakes/read_counting_rules.py` | 4 | todo |
+| `tests/Core/Fakes/ReadCountingRules.php` | `tests/fakes/read_counting_rules.py` | 4 | done |
 | `tests/Core/Fakes/RecordingDispatcher.php` | `tests/fakes/recording_dispatcher.py` | 1 | done |
 | `tests/Core/Fakes/RecordingSender.php` | `tests/fakes/recording_sender.py` | 6 | done |
 | `tests/Core/Fakes/ReversingSecretBox.php` | `tests/fakes/reversing_secret_box.py` | 4 | todo |
-| `tests/Core/Fakes/ScriptedEdgeHttp.php` | `tests/fakes/scripted_edge_http.py` | 7 | todo |
+| `tests/Core/Fakes/ScriptedEdgeHttp.php` | `tests/fakes/scripted_edge_http.py` | 7 | done |
 | `tests/Core/Fakes/TestDatabases.php` | `tests/fakes/databases.py` | 4 | done |
 | `tests/Core/Filters/CookieFilterTest.php` | `tests/filters/test_cookie_filter.py` | 2 | done |
 | `tests/Core/Filters/FrequencyFilterTest.php` | `tests/filters/test_frequency_filter.py` | 2 | done |
@@ -756,7 +776,7 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `tests/Core/Pipeline/PipelineTrialTest.php` | `tests/pipeline/test_pipeline_trial.py` | 3 | done |
 | `tests/Core/Pipeline/StageDescriptionTest.php` | `tests/pipeline/test_stage_description.py` | 4 | partial (every case but the settings prefixes, which need `SettingsSchema`) |
 | `tests/Core/PlainPhpAlertsTest.php` | `tests/test_plain_python_alerts.py` | 6 | done |
-| `tests/Core/PlainPhpEdgeTest.php` | `tests/test_plain_python_edge.py` | 7 | todo |
+| `tests/Core/PlainPhpEdgeTest.php` | `tests/test_plain_python_edge.py` | 7 | done |
 | `tests/Core/PlainPhpSetupTest.php` | `tests/test_plain_python_setup.py` | 5 | done |
 | `tests/Core/Probes/ProbeCatalogueTest.php` | `tests/probes/test_probe_catalogue.py` | 2 | done |
 | `tests/Core/Probes/ProbePatternTest.php` | `tests/probes/test_probe_pattern.py` | 2 | done |
