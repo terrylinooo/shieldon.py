@@ -1,10 +1,10 @@
-"""Package version.
+"""The package version, as declared in pyproject.toml.
 
-A placeholder module for stage 0: it gives the coverage gate something to
-measure until the first ported module lands.
+Major and minor numbers follow the PHP Shieldon 3.x release whose behaviour
+the port matches; the patch number is this package's own.
 """
 
-_VERSION = "3.0.0.dev0"
+_VERSION = "3.0.0"
 
 
 def version() -> str:

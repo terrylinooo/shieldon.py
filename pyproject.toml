@@ -1,6 +1,6 @@
 [project]
 name = "shieldon"
-version = "3.0.0.dev0"
+version = "3.0.0"
 description = "Web application firewall for Python: a port of Shieldon 3.x Core."
 readme = "README.md"
 license = "MIT"
@@ -20,7 +20,7 @@ keywords = [
     "wsgi",
 ]
 classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
+    "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
@@ -34,9 +34,11 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/terrylinooo/shieldon"
-Source = "https://github.com/terrylinooo/shieldon"
-Issues = "https://github.com/terrylinooo/shieldon/issues"
+Homepage = "https://github.com/terrylinooo/shieldon.py"
+Documentation = "https://github.com/terrylinooo/shieldon.py/tree/main/docs"
+Source = "https://github.com/terrylinooo/shieldon.py"
+Issues = "https://github.com/terrylinooo/shieldon.py/issues"
+Changelog = "https://github.com/terrylinooo/shieldon.py/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = [
@@ -54,7 +56,17 @@ build-backend = "hatchling.build"
 packages = ["src/shieldon"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src/shieldon", "tests", "scripts", "LICENSE", "README.md", "CHANGELOG.md", "PORTING.md"]
+include = [
+    "src/shieldon",
+    "tests",
+    "scripts",
+    "docs",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md",
+    "PORTING.md",
+    "uv.lock",
+]
 
 [tool.ruff]
 line-length = 100

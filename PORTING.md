@@ -67,6 +67,8 @@ snapshot is current.
 | `IpSet::from()` (`from` is a keyword) | `IpSet.of()`; likewise `Fragments::from()` -> `Fragments.of()` |
 | `BanRequest::for()` (`for` is a keyword) | `BanRequest.for_seconds()` |
 | `Verdict::undecided()` (clashes with the `undecided` field) | `Verdict.undecided_allow()` |
+| `SettingsSchema::with()` (`with` is a keyword) | `SettingsSchema.with_settings()` |
+| `Settings::bool()`, `int()`, `nullableInt()` (as method names they would shadow the built-in types in the class body's annotations) | `Settings.boolean()`, `integer()`, `nullable_integer()`; `strings()` keeps its name |
 | `Paging::assert()` (`assert` is a keyword) | `Paging.check()` |
 | `EdgeSet::with()` (`with` is a keyword) | `EdgeSet.with_changes()` |
 | `DesiredBlocklist::for()` (`for` is a keyword) | `DesiredBlocklist.for_edge()` |
@@ -86,12 +88,17 @@ snapshot is current.
 | `tests/Contracts/*Contract.php` (shared repository contracts) | `tests/contracts/*_contract.py` (reusable test functions run against every store) |
 | `private function __construct()` on a value object | a constructor that runs the named constructor's checks (see Deviations) |
 
-Import paths: until the 0.x API settles, every class is imported from its
-module (`from shieldon.net.ip_set import IpSet`), one module per PHP file,
-and the subpackages' `__init__.py` files re-export nothing. Short
-package-level re-exports (`from shieldon.net import IpSet`) with `__all__`
-are added in stage 8, together with the middleware, once the whole public
-surface is known; the module paths stay importable after that.
+Import paths: every class is imported from its module
+(`from shieldon.net.ip_set import IpSet`), one module per PHP file, and the
+subpackages' `__init__.py` files re-export nothing. Decided in stage 8,
+with the whole public surface known: the module paths are the public API.
+Package-level re-exports would make importing any one class load its
+whole package (the SQL stores, the edge drivers, the PNG coder) and invite
+import cycles between packages that use each other's modules
+(`settings` and `actions`). The one exception is `shieldon.middleware`,
+the integration entry point, whose `__init__.py` re-exports `Guard`,
+`GuardResponse`, `Pages`, `DefaultPages`, `WsgiMiddleware` and
+`AsgiMiddleware` with `__all__` (its modules stay importable too).
 
 ### Errors and exceptions
 
@@ -206,7 +213,7 @@ later stage, so the column cannot drift from the graph.
 | 5 | Challenges: CAPTCHA interface and HTML, image CAPTCHA (stdlib PNG), slider, proof of work, reCAPTCHA v2/v3, Turnstile, HTTP client Protocol and urllib client, form poster, shipped JS/CSS as package data | `Captcha` | `Actions/ResolveChallenge` |
 | 6 | Alerts: composer, deferred alerts, Slack / Discord / Telegram senders, webhook poster (urllib) | `Alerts`, `Contracts/AlertSender.php`, `AlertWriter.php`, `WebhookPoster.php` | |
 | 7 | Edge sync: Cloudflare / AWS WAF (SigV4) / Azure / Google Cloud providers, edge HTTP (urllib), sync | `Edge`, `Contracts/EdgeHttp.php` | `Actions/SyncEdge`, `Actions/KeepOffEdge`, `Events/EdgeSynced` |
-| 8 | Remaining and integration: ASGI and WSGI middleware, release checks, coverage edge cases, README usage docs | `src/shieldon/middleware` (new) | |
+| 8 | Remaining and integration: what stage 4 left `todo` (`Settings`, the `SecretBox` contract, the actions that need them: `UpdateSettings`, `ArrangePipeline`, `KeepOffEdge`, and `AllowIp`, `RevokeAllow`, `UnbanIp`, `ResetCounters`, `PruneExpired` with their tests), ASGI and WSGI middleware, release checks, coverage edge cases, README and docs | `src/shieldon/middleware` (new) | the stage 4 and 7 rows above, whose Stage column stays the one the dependency graph gives |
 
 ### Contracts and events deferred from stage 1
 
@@ -231,7 +238,7 @@ stage whose code first needs it:
 A file ported before its PHP test file has interim Python tests for coverage
 (`tests/enums/test_enums.py`, `tests/events/test_events.py`,
 `tests/edge/test_edge_values.py`, `tests/contracts/test_protocols.py`;
-stage 2: `tests/actions/test_ban_ip.py`, `tests/components/test_glob.py`,
+stage 2: `tests/actions/test_ban_ip.py` (the port of `BanIpTest` since stage 8), `tests/components/test_glob.py`,
 `tests/storage/test_paging.py`, `tests/storage/test_in_memory_counter_store.py`
 (its own cases; the `CounterStore` and `RuleRepository` contract cases it and
 the former `test_in_memory_rule_repository.py` ran moved into
@@ -239,7 +246,7 @@ the former `test_in_memory_rule_repository.py` ran moved into
 `tests/inspection/test_inspection_pipeline.py`; stage 3:
 `tests/pipeline/test_stage_description.py` (every `StageDescriptionTest` case
 on `BuiltinStages.CLASSES` but the check of each settings prefix against
-`SettingsSchema`, which arrives in stage 4), `tests/test_coverage_edges.py`
+`SettingsSchema`, which arrived in stage 8), `tests/test_coverage_edges.py`
 (the `CoverageEdgesTest` cases whose code is ported; the slider cache case
 arrived with the CAPTCHAs in stage 5); stage 4: `tests/edge/test_desired_blocklist.py`
 and `tests/edge/test_edge_values.py` (`EdgeSet`, `EdgeSyncFailed`,
@@ -275,7 +282,12 @@ file's stage.
 | `src/shieldon/edge/_rsa.py` | 7 | RSASSA-PKCS1-v1_5 with SHA-256 from an unencrypted PEM key (PKCS #8 or PKCS #1), in pure Python: what `GoogleServiceAccount` asked of `openssl_sign()`; see the deviation below |
 | `tests/data/google_test_key.pem`, `google_test_key_pkcs1.pem`, `google_test_key.modulus` | 7 | a 2048-bit RSA key made by OpenSSL for the tests only, in both PEM forms, and its modulus as OpenSSL prints it; `FakeGoogleCloud` checks each JWT against that modulus, and `tests/edge/test_rsa.py` against signatures OpenSSL made |
 | `tests/edge/test_rsa.py` | 7 | the signer against OpenSSL's signatures, and every malformed or inconsistent key it refuses |
-| `src/shieldon/middleware/wsgi.py`, `src/shieldon/middleware/asgi.py` | 8 | the framework integration layer, the Python counterpart of `src/Laravel` |
+| `src/shieldon/middleware/wsgi.py`, `src/shieldon/middleware/asgi.py` | 8 | the framework integration layer, the Python counterpart of `src/Laravel`'s `FirewallMiddleware`: the WSGI (PEP 3333) and ASGI (ASGI 3) adapters |
+| `src/shieldon/middleware/guard.py` | 8 | `Guard` and `GuardResponse`: the protocol-free decision both adapters share (recognise the challenge form, inspect, check an answer with `ResolveChallenge`, answer with a page or a redirect), usable directly from a server that is neither WSGI nor ASGI; the `SessionId` and `GuardSource` types the adapters take |
+| `src/shieldon/http/_uri.py` | 8 | what `quote()` keeps of a path and a query, shared by `VisitorFactory` and the adapters |
+| `src/shieldon/middleware/pages.py` | 8 | the `Pages` Protocol and `DefaultPages`, the block and challenge pages (Laravel's Blade views) |
+| `tests/middleware/`, `tests/fakes/protected_site.py` | 8 | the middleware end to end (allowed, banned, the CAPTCHA solved, queued, WebSockets, the worker thread) on a site wired as the README shows |
+| `tests/test_release.py` (its second case), `docs/` | 8 | the documentation, and a check that every `shieldon` import and relative link in it resolves |
 
 ## Deviations from PHP
 
@@ -407,8 +419,21 @@ Every intentional behavioural or structural difference is listed here.
 | `AzureWafPolicy` type parameter | `AzureWafPolicyType $type` | `policy_type` | `type` shadows the built-in |
 | Edge waits | `usleep()` closure, `?Closure $pause` | `pause: Callable[[int], object] \| None` in milliseconds, `time.sleep()` by default | same seam |
 | Secrets in edge drivers (`AwsSigV4`, `AwsWafIpSets`, `CloudflareIpList`, `GoogleServiceAccount`, `AzureClientCredentials`, `AccessToken`) | `#[SensitiveParameter]`, `Secret` against `var_dump()`, `__serialize()` throwing | kept in `Secret`s, whose `repr()` is "[redacted]" and which refuse to be pickled (so every driver holding one does); `RsaPrivateKey` likewise | Python has no `SensitiveParameter`; tracebacks show no locals by default |
-| `PlainPhpEdgeTest` | `eval()`s the example of `docs/3.x/without-laravel.md` | `tests/test_plain_python_edge.py` holds the same script as a function, with the client swapped for one answering as Cloudflare | the Python port ships no docs page to read the example from yet |
-| `Actions/KeepOffEdge` and its test | stage 7 | still `todo`: it needs `Actions/UpdateSettings` and `Settings/*`, which are `todo` in stage 4; it lands with them | the checklist allows `done` only on `done` dependencies |
+| `PlainPhpEdgeTest` | `eval()`s the example of `docs/3.x/without-laravel.md` | `tests/test_plain_python_edge.py` holds the same script as a function, with the client swapped for one answering as Cloudflare; `docs/without-a-framework.md` shows it, and `tests/test_release.py` checks every import it makes | a docs page is not a module; executing Markdown would need a test-only extractor |
+| `Actions/KeepOffEdge` and its test | stage 7 | ported in stage 8, with `Actions/UpdateSettings` and `Settings/*` (stage 4 rows left `todo` then) | the checklist allows `done` only on `done` dependencies |
+| `Setting` patterns | a PCRE string (`'/^[a-z]...\z/'`) given to `preg_match()` | a compiled `re.Pattern` that is `search()`ed, so it anchors itself; the patterns Python keeps for `fullmatch()` (`ProbeCatalogue.GROUP_NAME`, `ProbePattern.SYNTAX`, `StageDescription.ANY_ID`) are wrapped in `\A(?:...)\Z`; `\S` (no `u` flag: any byte but ASCII white space) is written `[^\t\n\x0b\f\r ]`, and `\d` `[0-9]` | Python's `\S` and `\d` are Unicode-aware; the accepted values stay PHP's |
+| `Setting` lists (`Strings`, `IpRanges`, `Names`) | a PHP list (`array_is_list()`) | a `list` or a `tuple`; a dict is refused as PHP refuses a map | Python has two sequence types for what PHP keeps in one array |
+| `Setting` bools and ints | `filter_var(FILTER_VALIDATE_BOOL)` on a string; `is_int()` | the same words after PHP's `trim()`, case-insensitive (`1 true on yes` / `0 false off no` and the empty string); `bool` is refused as an int and an int as a bool (`type(x) is int`) | `bool` is a subclass of `int` in Python |
+| `Settings` lookups | dotted keys through nested PHP arrays, lists included (`a.0`) | dotted keys through nested mappings only | a Python configuration keeps sections in dicts; no setting of the schema sits in a list |
+| `Settings` values | PHP arrays are values: what `get()`, `section()` and `all()` return is a copy | `resolve()` copies the static configuration's dicts and lists, and `get()`, `section()`, `all()` and `strings()` return copies, so a caller cannot change the settings in force; other objects are shared as they are | Python dicts and lists are references |
+| `UnreadableSecret` | private constructor, `sealedElsewhere()` / `noBox()` named constructors, `$previous` | the same classmethods (`sealed_elsewhere()`, `no_box()`, `for_key()`), a public `__init__(message, key)` for them, `previous` as `__cause__` | Python has no private constructors |
+| `UpdateSettings` `$check` and `SettingsUpdated` | a `Closure(Settings, list<string>)`; the event holds two PHP lists | any callable `(Settings, list[str]) -> None`; the event holds two tuples, as every frozen event does | |
+| `ArrangePipeline` result | `array{PipelineLayout, list<OrderFinding>}` | a `(layout, findings)` tuple | |
+| `ReleaseTest` "suggests packages for classes that exist" | every class `composer.json` suggests exists | every `shieldon` import in the `python` blocks of `README.md` and `docs/*.md` (parsed with `ast`) and every link to a file of the repository resolves; the README (PyPI's project page) links only absolutely, and `[project.urls]` point at this repository | the package has no optional dependencies to suggest; the docs are where a user meets class names |
+| Middleware (Laravel's `FirewallMiddleware`, `ChallengeController`, `VerdictResponder`, `ReturnPath` and views) | a challenge route (`shieldon/challenge`) the middleware skips (`isChallengeForm()`), behind a `throttle` middleware; JSON answers for clients that expect JSON; translated Blade views with a contact URL; the session's CSRF token; `shieldon.inspected` / `shieldon.verdict` request attributes; `reinspected()` for a second look | the same flow without a router: the form posts to `Guard.challenge_path` (`/shieldon/challenge`) below the mount point, which the adapters recognise (POST, that path) and answer with `Guard.answer()` without inspecting it, so as in PHP an answer is never counted by the filters or the escalation nor logged as a blocked visit; the same statuses (403 challenge, 422 wrong answer, 303 back for a solved or a permanently banned visitor) and `ReturnPath` rules (a plain path from the root of at most 2,048 bytes, otherwise `/`); the body is read only for that POST, as a urlencoded form of at most 64 KiB; HTML answers only; English `DefaultPages` (the queue position, the reason only with `show_reason=True`, `</style` escaped as PHP does), replaceable through the `Pages` Protocol and `form_options`; no session or CSRF (the CAPTCHA tokens are single use and IP-bound); the verdict in `environ["shieldon.verdict"]` / `scope["state"]["shieldon.verdict"]`, whose presence also marks the request inspected; no `reinspected()` helper (`Firewall.inspect_with()` with that verdict does it); the adapters also take a function returning the Guard in force; refused WebSocket handshakes are closed before `accept` | Laravel is out of scope, and a framework-free middleware cannot add a route, a throttle or a session; a proxy rate limit takes the throttle's place, as `docs/captcha.md` says |
+| `VisitorFactory` peer without an address | PHP-FPM always sets REMOTE_ADDR | `trust_unix_socket=True` (off by default) trusts a peer with no address (REMOTE_ADDR empty or `unix:...`, ASGI `client` missing) as a proxy, and reads the forwarding header | nginx in front of gunicorn or uvicorn on a Unix socket is a common Python deployment, where the server sees no client address and every request would raise `ValueError` |
+| `Settings` constructor | private | a keyword-only `_token` that only `resolve()` holds; any other call raises `TypeError` | Python has no private constructors, and nothing is checked on the way in |
+| `Setting` `choices` | `list<string>` | a tuple; a single `str` raises `TypeError` | `tuple("abc")` would silently allow "a", "b" and "c" |
 
 ## Architecture rules
 
@@ -453,17 +478,17 @@ counterpart, with the reason). Stage is where the file is ported; see
 | PHP file | Python target | Stage | Status |
 | --- | --- | --- | --- |
 | `src/Core/Access/Permissions.php` | `src/shieldon/access/permissions.py` | 1 | done |
-| `src/Core/Actions/AllowIp.php` | `src/shieldon/actions/allow_ip.py` | 4 | todo |
-| `src/Core/Actions/ArrangePipeline.php` | `src/shieldon/actions/arrange_pipeline.py` | 4 | todo |
+| `src/Core/Actions/AllowIp.php` | `src/shieldon/actions/allow_ip.py` | 4 | done |
+| `src/Core/Actions/ArrangePipeline.php` | `src/shieldon/actions/arrange_pipeline.py` | 4 | done |
 | `src/Core/Actions/BanIp.php` | `src/shieldon/actions/ban_ip.py` | 2 | done |
-| `src/Core/Actions/KeepOffEdge.php` | `src/shieldon/actions/keep_off_edge.py` | 7 | todo |
-| `src/Core/Actions/PruneExpired.php` | `src/shieldon/actions/prune_expired.py` | 4 | todo |
-| `src/Core/Actions/ResetCounters.php` | `src/shieldon/actions/reset_counters.py` | 4 | todo |
+| `src/Core/Actions/KeepOffEdge.php` | `src/shieldon/actions/keep_off_edge.py` | 7 | done |
+| `src/Core/Actions/PruneExpired.php` | `src/shieldon/actions/prune_expired.py` | 4 | done |
+| `src/Core/Actions/ResetCounters.php` | `src/shieldon/actions/reset_counters.py` | 4 | done |
 | `src/Core/Actions/ResolveChallenge.php` | `src/shieldon/actions/resolve_challenge.py` | 5 | done |
-| `src/Core/Actions/RevokeAllow.php` | `src/shieldon/actions/revoke_allow.py` | 4 | todo |
+| `src/Core/Actions/RevokeAllow.php` | `src/shieldon/actions/revoke_allow.py` | 4 | done |
 | `src/Core/Actions/SyncEdge.php` | `src/shieldon/actions/sync_edge.py` | 7 | done |
-| `src/Core/Actions/UnbanIp.php` | `src/shieldon/actions/unban_ip.py` | 4 | todo |
-| `src/Core/Actions/UpdateSettings.php` | `src/shieldon/actions/update_settings.py` | 4 | todo |
+| `src/Core/Actions/UnbanIp.php` | `src/shieldon/actions/unban_ip.py` | 4 | done |
+| `src/Core/Actions/UpdateSettings.php` | `src/shieldon/actions/update_settings.py` | 4 | done |
 | `src/Core/Alerts/Alert.php` | `src/shieldon/alerts/alert.py` | 6 | done |
 | `src/Core/Alerts/AlertChannels.php` | `src/shieldon/alerts/alert_channels.py` | 6 | done |
 | `src/Core/Alerts/AlertComposer.php` | `src/shieldon/alerts/alert_composer.py` | 6 | done |
@@ -525,7 +550,7 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `src/Core/Contracts/HostnameResolver.php` | `src/shieldon/contracts/hostname_resolver.py` | 1 | done |
 | `src/Core/Contracts/LogRepository.php` | `src/shieldon/contracts/log_repository.py` | 4 | done |
 | `src/Core/Contracts/RuleRepository.php` | `src/shieldon/contracts/rule_repository.py` | 1 | done |
-| `src/Core/Contracts/SecretBox.php` | `src/shieldon/contracts/secret_box.py` | 4 | todo |
+| `src/Core/Contracts/SecretBox.php` | `src/shieldon/contracts/secret_box.py` | 4 | done |
 | `src/Core/Contracts/SettingsRepository.php` | `src/shieldon/contracts/settings_repository.py` | 1 | done |
 | `src/Core/Contracts/WebhookPoster.php` | `src/shieldon/contracts/webhook_poster.py` | 6 | done |
 | `src/Core/Dispatch/EventDispatcher.php` | `src/shieldon/dispatch/event_dispatcher.py` | 1 | done |
@@ -660,11 +685,11 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `src/Core/Rules/RequestedBans.php` | `src/shieldon/rules/requested_bans.py` | 3 | done |
 | `src/Core/Rules/Rule.php` | `src/shieldon/rules/rule.py` | 1 | done |
 | `src/Core/Rules/TemporaryBans.php` | `src/shieldon/rules/temporary_bans.py` | 3 | done |
-| `src/Core/Settings/InvalidSetting.php` | `src/shieldon/settings/invalid_setting.py` | 4 | todo |
-| `src/Core/Settings/Setting.php` | `src/shieldon/settings/setting.py` | 4 | todo |
-| `src/Core/Settings/Settings.php` | `src/shieldon/settings/settings.py` | 4 | todo |
-| `src/Core/Settings/SettingsSchema.php` | `src/shieldon/settings/settings_schema.py` | 4 | todo |
-| `src/Core/Settings/UnreadableSecret.php` | `src/shieldon/settings/unreadable_secret.py` | 4 | todo |
+| `src/Core/Settings/InvalidSetting.php` | `src/shieldon/settings/invalid_setting.py` | 4 | done |
+| `src/Core/Settings/Setting.php` | `src/shieldon/settings/setting.py` | 4 | done |
+| `src/Core/Settings/Settings.php` | `src/shieldon/settings/settings.py` | 4 | done |
+| `src/Core/Settings/SettingsSchema.php` | `src/shieldon/settings/settings_schema.py` | 4 | done |
+| `src/Core/Settings/UnreadableSecret.php` | `src/shieldon/settings/unreadable_secret.py` | 4 | done |
 | `src/Core/Storage/EdgeStateValues.php` | `src/shieldon/storage/edge_state_values.py` | 4 | done |
 | `src/Core/Storage/InMemoryCounterStore.php` | `src/shieldon/storage/in_memory_counter_store.py` | 2 | done |
 | `src/Core/Storage/InMemoryEdgeStateRepository.php` | `src/shieldon/storage/in_memory_edge_state_repository.py` | 4 | done |
@@ -688,7 +713,7 @@ counterpart, with the reason). Stage is where the file is ported; see
 
 | PHP file | Python target | Stage | Status |
 | --- | --- | --- | --- |
-| `tests/ArchTest.php` | `tests/test_architecture.py` | 0 | partial (see [Architecture rules](#architecture-rules)) |
+| `tests/ArchTest.php` | `tests/test_architecture.py` | 0 | done (rule by rule in [Architecture rules](#architecture-rules); the two Laravel-only and 2.x-only rules are `n/a`) |
 | `tests/Pest.php` | `pyproject.toml` `[tool.pytest.ini_options]` + `tests/conftest.py` when needed | 0 | n/a (Pest bootstrap: the contract files it requires are plain imports in Python) |
 | `tests/Contracts/CounterStoreContract.php` | `tests/contracts/counter_store_contract.py` | 4 | done |
 | `tests/Contracts/EdgeStateRepositoryContract.php` | `tests/contracts/edge_state_repository_contract.py` | 4 | done |
@@ -696,15 +721,15 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `tests/Contracts/RuleRepositoryContract.php` | `tests/contracts/rule_repository_contract.py` | 4 | done |
 | `tests/Contracts/SettingsRepositoryContract.php` | `tests/contracts/settings_repository_contract.py` | 4 | done |
 | `tests/Core/Access/PermissionsTest.php` | `tests/access/test_permissions.py` | 1 | done |
-| `tests/Core/Actions/AllowIpTest.php` | `tests/actions/test_allow_ip.py` | 4 | todo |
-| `tests/Core/Actions/ArrangePipelineTest.php` | `tests/actions/test_arrange_pipeline.py` | 4 | todo |
-| `tests/Core/Actions/BanIpTest.php` | `tests/actions/test_ban_ip.py` | 4 | todo |
-| `tests/Core/Actions/KeepOffEdgeTest.php` | `tests/actions/test_keep_off_edge.py` | 7 | todo |
-| `tests/Core/Actions/PruneExpiredTest.php` | `tests/actions/test_prune_expired.py` | 4 | todo |
-| `tests/Core/Actions/ResetCountersTest.php` | `tests/actions/test_reset_counters.py` | 4 | todo |
+| `tests/Core/Actions/AllowIpTest.php` | `tests/actions/test_allow_ip.py` | 4 | done |
+| `tests/Core/Actions/ArrangePipelineTest.php` | `tests/actions/test_arrange_pipeline.py` | 4 | done |
+| `tests/Core/Actions/BanIpTest.php` | `tests/actions/test_ban_ip.py` | 4 | done |
+| `tests/Core/Actions/KeepOffEdgeTest.php` | `tests/actions/test_keep_off_edge.py` | 7 | done |
+| `tests/Core/Actions/PruneExpiredTest.php` | `tests/actions/test_prune_expired.py` | 4 | done |
+| `tests/Core/Actions/ResetCountersTest.php` | `tests/actions/test_reset_counters.py` | 4 | done |
 | `tests/Core/Actions/ResolveChallengeTest.php` | `tests/actions/test_resolve_challenge.py` | 5 | done |
 | `tests/Core/Actions/SyncEdgeTest.php` | `tests/actions/test_sync_edge.py` | 7 | done |
-| `tests/Core/Actions/UpdateSettingsTest.php` | `tests/actions/test_update_settings.py` | 4 | todo |
+| `tests/Core/Actions/UpdateSettingsTest.php` | `tests/actions/test_update_settings.py` | 4 | done |
 | `tests/Core/Alerts/AlertComposerTest.php` | `tests/alerts/test_alert_composer.py` | 6 | done |
 | `tests/Core/Alerts/AlertTest.php` | `tests/alerts/test_alert.py` | 6 | done |
 | `tests/Core/Alerts/AlertThrottleTest.php` | `tests/alerts/test_alert_throttle.py` | 4 | done |
@@ -722,7 +747,7 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `tests/Core/Captcha/SliderCaptchaTest.php` | `tests/captcha/test_slider_captcha.py` | 5 | done |
 | `tests/Core/Clock/FrozenClockTest.php` | `tests/clock/test_frozen_clock.py` | 1 | done |
 | `tests/Core/Components/ComponentTest.php` | `tests/components/test_component.py` | 3 | done |
-| `tests/Core/CoverageEdgesTest.php` | `tests/test_coverage_edges.py` | 8 | partial (the `Glob`, `StageCost`, `TrapSet` and, since stage 5, `SliderCaptcha` disk cache cases; the rest wait for their stages) |
+| `tests/Core/CoverageEdgesTest.php` | `tests/test_coverage_edges.py` | 8 | done |
 | `tests/Core/Dispatch/EventDispatcherTest.php` | `tests/dispatch/test_event_dispatcher.py` | 1 | done |
 | `tests/Core/Dns/CachedResolverTest.php` | `tests/dns/test_cached_resolver.py` | 1 | done |
 | `tests/Core/Dns/SystemResolverTest.php` | `tests/dns/test_system_resolver.py` | 1 | done |
@@ -751,7 +776,7 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `tests/Core/Fakes/ReadCountingRules.php` | `tests/fakes/read_counting_rules.py` | 4 | done |
 | `tests/Core/Fakes/RecordingDispatcher.php` | `tests/fakes/recording_dispatcher.py` | 1 | done |
 | `tests/Core/Fakes/RecordingSender.php` | `tests/fakes/recording_sender.py` | 6 | done |
-| `tests/Core/Fakes/ReversingSecretBox.php` | `tests/fakes/reversing_secret_box.py` | 4 | todo |
+| `tests/Core/Fakes/ReversingSecretBox.php` | `tests/fakes/reversing_secret_box.py` | 4 | done |
 | `tests/Core/Fakes/ScriptedEdgeHttp.php` | `tests/fakes/scripted_edge_http.py` | 7 | done |
 | `tests/Core/Fakes/TestDatabases.php` | `tests/fakes/databases.py` | 4 | done |
 | `tests/Core/Filters/CookieFilterTest.php` | `tests/filters/test_cookie_filter.py` | 2 | done |
@@ -774,7 +799,7 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `tests/Core/Pipeline/OrderJudgeTest.php` | `tests/pipeline/test_order_judge.py` | 3 | done |
 | `tests/Core/Pipeline/PipelineLayoutTest.php` | `tests/pipeline/test_pipeline_layout.py` | 3 | done |
 | `tests/Core/Pipeline/PipelineTrialTest.php` | `tests/pipeline/test_pipeline_trial.py` | 3 | done |
-| `tests/Core/Pipeline/StageDescriptionTest.php` | `tests/pipeline/test_stage_description.py` | 4 | partial (every case but the settings prefixes, which need `SettingsSchema`) |
+| `tests/Core/Pipeline/StageDescriptionTest.php` | `tests/pipeline/test_stage_description.py` | 4 | done |
 | `tests/Core/PlainPhpAlertsTest.php` | `tests/test_plain_python_alerts.py` | 6 | done |
 | `tests/Core/PlainPhpEdgeTest.php` | `tests/test_plain_python_edge.py` | 7 | done |
 | `tests/Core/PlainPhpSetupTest.php` | `tests/test_plain_python_setup.py` | 5 | done |
@@ -782,7 +807,7 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `tests/Core/Probes/ProbePatternTest.php` | `tests/probes/test_probe_pattern.py` | 2 | done |
 | `tests/Core/Probes/StaticAppRoutesTest.php` | `tests/probes/test_static_app_routes.py` | 2 | done |
 | `tests/Core/Queries/DashboardTest.php` | `tests/queries/test_dashboard.py` | 4 | done |
-| `tests/Core/ReleaseTest.php` | `tests/test_release.py` | 8 | todo |
+| `tests/Core/ReleaseTest.php` | `tests/test_release.py` | 8 | done |
 | `tests/Core/Rules/HeaderRuleTest.php` | `tests/rules/test_header_rule.py` | 2 | done |
 | `tests/Core/Rules/HoneypotRuleTest.php` | `tests/rules/test_honeypot_rule.py` | 2 | done |
 | `tests/Core/Rules/IpRuleTest.php` | `tests/rules/test_ip_rule.py` | 2 | done |
@@ -795,7 +820,7 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `tests/Core/Rules/TripwireTest.php` | `tests/rules/test_tripwire.py` | 2 | done |
 | `tests/Core/Rules/TrustedBotRuleTest.php` | `tests/rules/test_trusted_bot_rule.py` | 2 | done |
 | `tests/Core/Rules/UserAgentRuleTest.php` | `tests/rules/test_user_agent_rule.py` | 2 | done |
-| `tests/Core/Settings/SettingsTest.php` | `tests/settings/test_settings.py` | 4 | todo |
+| `tests/Core/Settings/SettingsTest.php` | `tests/settings/test_settings.py` | 4 | done |
 | `tests/Core/Storage/DatabaseTest.php` | `tests/storage/test_database.py` | 4 | done |
 | `tests/Core/Storage/EdgeStateValuesTest.php` | `tests/storage/test_edge_state_values.py` | 4 | done |
 | `tests/Core/Storage/InMemoryCounterStoreTest.php` | `tests/storage/test_in_memory_counter_store.py` | 4 | done |

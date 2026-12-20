@@ -1,8 +1,4 @@
-"""StageDescriptionTest.php: what every stage of the pipeline says it is.
-
-The check that each settings prefix of a built-in stage names settings
-there are waits for SettingsSchema (stage 4); everything else is here.
-"""
+"""StageDescriptionTest.php: what every stage of the pipeline says it is."""
 
 import pytest
 
@@ -12,6 +8,7 @@ from shieldon.inspection.described_stage import DescribedStage
 from shieldon.inspection.rules.ip_rule import IpRule
 from shieldon.inspection.stage_description import StageDescription
 from shieldon.pipeline.builtin_stages import BuiltinStages
+from shieldon.settings.settings_schema import SettingsSchema
 
 
 @pytest.mark.parametrize("stage_class", BuiltinStages.CLASSES, ids=lambda c: c.__name__)
@@ -28,6 +25,11 @@ def test_describes_every_built_in_stage_with_its_own_id_kind_verdicts_cost_and_o
     assert stage.cost is not None
     assert stage.description != ""
     assert stage.settings != ()
+
+    # Each prefix names settings there are.
+    settings = list(SettingsSchema.defaults().all())
+    for prefix in stage.settings:
+        assert [key for key in settings if key.startswith(prefix)] != [], prefix
 
 
 def test_gives_every_built_in_stage_an_id_of_its_own() -> None:

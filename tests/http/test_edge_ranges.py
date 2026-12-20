@@ -371,6 +371,18 @@ def test_reads_the_client_from_each_edges_header_only_from_the_edges_own_ranges(
     )
 
 
+def test_reads_the_edges_header_from_a_proxy_on_a_unix_socket_when_told() -> None:
+    headers = {"cf-connecting-ip": "8.8.8.8"}
+
+    assert VisitorFactory.for_edge(TrustedEdge.CLOUDFLARE).client_ip_from("", headers) == ""
+    assert (
+        VisitorFactory.for_edge(TrustedEdge.CLOUDFLARE, trust_unix_socket=True).client_ip_from(
+            "", headers
+        )
+        == "8.8.8.8"
+    )
+
+
 def test_walks_cloudfront_and_a_load_balancer_of_your_own() -> None:
     aws = VisitorFactory.for_edge(TrustedEdge.AWS, proxies=["10.0.0.0/16"])
     edge_ip = EdgeRanges.load(TrustedEdge.AWS).ranges[0].split("/")[0]

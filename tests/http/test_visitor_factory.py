@@ -127,6 +127,31 @@ def test_takes_the_client_from_a_trusted_proxy() -> None:
     assert visitor.ip == "198.51.100.7"
 
 
+@pytest.mark.parametrize("peer", ["", "unix:/run/app.sock"])
+def test_trusts_a_proxy_on_a_unix_socket_only_when_told(peer: str) -> None:
+    params = server(REMOTE_ADDR=peer, HTTP_X_FORWARDED_FOR="10.0.0.1, 198.51.100.7")
+
+    assert VisitorFactory(trust_unix_socket=True).from_server_params(params).ip == "198.51.100.7"
+    assert (
+        VisitorFactory(["10.0.0.0/8"], trust_unix_socket=True)
+        .from_server_params(server(REMOTE_ADDR=peer, HTTP_X_FORWARDED_FOR="198.51.100.7, 10.0.0.1"))
+        .ip
+        == "198.51.100.7"
+    )
+
+    with pytest.raises(ValueError, match="is not a valid IP address"):
+        VisitorFactory().from_server_params(params)
+
+    with pytest.raises(ValueError, match="is not a valid IP address"):
+        VisitorFactory(trust_unix_socket=True).from_server_params(server(REMOTE_ADDR=peer))
+
+
+def test_trusts_no_address_as_a_unix_socket() -> None:
+    params = server(REMOTE_ADDR="10.0.0.1", HTTP_X_FORWARDED_FOR="198.51.100.7")
+
+    assert VisitorFactory(trust_unix_socket=True).from_server_params(params).ip == "10.0.0.1"
+
+
 def test_walks_a_proxy_chain_right_to_left_and_ignores_what_the_client_prepended() -> None:
     # The client sent "X-Forwarded-For: 1.1.1.1"; the CDN and the load balancer appended.
     visitor = VisitorFactory(["10.0.0.0/8", "192.0.2.0/24"]).from_server_params(

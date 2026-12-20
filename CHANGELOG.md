@@ -7,7 +7,10 @@ track the PHP Shieldon 3.x release whose behaviour the port matches; patch
 numbers are this package's own, so a Python-only fix ships as a patch
 release.
 
-## [Unreleased]
+## [3.0.0] - Unreleased
+
+The first release: Shieldon 3.x Core in Python, with ASGI and WSGI
+middleware.
 
 ### Added
 
@@ -60,3 +63,25 @@ release.
   answer raising the new `ResponseTooLarge`), `EdgeSyncFailed` and
   `InvalidEdgeSetting` errors that never quote a key or token, and the
   `EdgeHttp` contract.
+- Stage 8, settings, actions and middleware: run-time settings
+  (`shieldon.settings`: `Setting`, `SettingsSchema`, `Settings`,
+  `InvalidSetting`, `UnreadableSecret`, and the `SecretBox` contract that
+  seals stored credentials); the remaining actions (`AllowIp`,
+  `RevokeAllow`, `UnbanIp`, `ResetCounters`, `PruneExpired`,
+  `UpdateSettings`, `ArrangePipeline`, `KeepOffEdge`); the framework
+  integration (`shieldon.middleware`): `Guard`, which answers a blocked
+  visitor with a block page (403 or 503, `Retry-After`) and a challenged
+  one with the CAPTCHA, whose form posts to `/shieldon/challenge` and is
+  answered without being inspected (422 for a wrong answer, a 303 back to
+  the page once solved), `WsgiMiddleware` (PEP 3333) and `AsgiMiddleware`
+  (ASGI 3, the core in a worker thread, refused WebSockets closed before
+  they are accepted, the `root_path` kept), both leaving the verdict in
+  `shieldon.verdict`, inspecting a request once, and taking a Guard or a
+  function returning the one in force; replaceable `Pages`, and
+  `DefaultPages` with the queue position and an opt-in reason;
+  `VisitorFactory(trust_unix_socket=True)` for a proxy on a Unix socket.
+- Documentation: the README, how it works, framework recipes (Django,
+  Flask, FastAPI, Starlette, Litestar, Quart, Falcon, Pyramid, Bottle,
+  Sanic, aiohttp), the setup without a framework, the CAPTCHA drivers,
+  and settings and actions. `tests/test_release.py` checks the changelog
+  against the version and every import and link the docs show.

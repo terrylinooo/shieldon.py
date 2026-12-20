@@ -7,6 +7,7 @@ from urllib.parse import quote
 
 from shieldon import _php
 from shieldon.enums.trusted_edge import TrustedEdge
+from shieldon.http._uri import PATH_SAFE
 from shieldon.http.edge_ranges import EdgeRanges
 from shieldon.http.proxy_ranges import ProxyRanges
 from shieldon.inspection.visitor import Visitor
@@ -19,8 +20,6 @@ _IPV4_PORT: Final = re.compile(r"([0-9.]+):[0-9]+")
 # A cookie name is an RFC 6265 token; a value holds no ";", "," or white space.
 _COOKIE_NAME: Final = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+")
 _COOKIE_VALUE: Final = re.compile(r"[^;,\s\x00-\x1f\x7f]*")
-# What PATH_INFO may hold unencoded when it is quoted back into a raw path.
-_PATH_SAFE: Final = "/!$&'()*+,;=:@-._~"
 # A raw request target keeps its ASCII as sent; only the other bytes are encoded.
 _ASCII: Final = "".join(map(chr, range(128)))
 _SCHEME: Final = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+-.")
@@ -55,8 +54,17 @@ class VisitorFactory:
         forwarded_header: str = "X-Forwarded-For",
         trailing_hops: int = 0,
         appending_proxies: Iterable[str] = (),
+        *,
+        trust_unix_socket: bool = False,
     ) -> None:
         """Raise ValueError when a proxy entry, the header name or ``trailing_hops`` is invalid.
+
+        ``trust_unix_socket`` trusts a peer with no IP address, a proxy on
+        the same host that reaches the server over a Unix socket (nginx in
+        front of gunicorn or ``uvicorn --uds``, where REMOTE_ADDR is empty
+        or the scope has no ``client``): the client's address is then read
+        from the forwarding header as behind any trusted proxy. Turn it on
+        only when nothing but your proxy can reach the socket.
 
         ``trailing_hops`` are the entries the proxies in ``appending_proxies``
         append to the header after the address they received the request
@@ -81,6 +89,7 @@ class VisitorFactory:
         self._appending_proxies = self._trusted_proxies if appending.is_empty() else appending
         self._forwarded_header = _php.lower(forwarded_header)
         self._trailing_hops = trailing_hops
+        self._trust_unix_socket = trust_unix_socket
 
     @classmethod
     def for_edge(
@@ -88,20 +97,29 @@ class VisitorFactory:
         edge: TrustedEdge,
         ranges: ProxyRanges | None = None,
         proxies: Iterable[str] = (),
+        *,
+        trust_unix_socket: bool = False,
     ) -> Self:
         """A factory for a site behind ``edge``.
 
         Its ranges (``EdgeRanges.load()``) and ``proxies`` (your own load
         balancer between the edge and the server, say) are trusted, and the
         client's address is read from the edge's header. Raises ValueError
-        when a proxy entry is invalid.
+        when a proxy entry is invalid. ``trust_unix_socket`` is as in the
+        constructor.
         """
         if ranges is None:
             ranges = EdgeRanges.load(edge)
 
         trusted = [*ranges.ranges, *proxies]
 
-        return cls(trusted, edge.header(), edge.trailing_hops(), ranges.ranges)
+        return cls(
+            trusted,
+            edge.header(),
+            edge.trailing_hops(),
+            ranges.ranges,
+            trust_unix_socket=trust_unix_socket,
+        )
 
     def client_ip_from(self, remote_addr: str, headers: Mapping[str, str]) -> str:
         """The client's address for a request that came from ``remote_addr`` with ``headers``.
@@ -152,7 +170,7 @@ class VisitorFactory:
             uri = _raw(_native_bytes(raw))
         else:
             decoded = _string(environ, "SCRIPT_NAME") + _string(environ, "PATH_INFO")
-            uri = quote(decoded.encode("latin-1", "replace"), safe=_PATH_SAFE)
+            uri = quote(decoded.encode("latin-1", "replace"), safe=PATH_SAFE)
 
         return self._build(
             _string(environ, "REMOTE_ADDR"),
@@ -184,7 +202,7 @@ class VisitorFactory:
         if isinstance(raw_path, bytes) and raw_path:
             uri = _raw(raw_path)
         elif isinstance(path, str):
-            uri = quote(path.encode("utf-8", "surrogateescape"), safe=_PATH_SAFE)
+            uri = quote(path.encode("utf-8", "surrogateescape"), safe=PATH_SAFE)
         else:
             uri = ""
 
@@ -256,7 +274,7 @@ class VisitorFactory:
         )
 
     def _client_ip(self, remote_addr: str, forwarded: str | None) -> str:
-        if forwarded is None or not self._trusted_proxies.contains(remote_addr):
+        if forwarded is None or not self._trusted_peer(remote_addr):
             return remote_addr
 
         client = remote_addr
@@ -279,6 +297,12 @@ class VisitorFactory:
 
             if not self._trusted_proxies.contains(hop):
                 return hop
+
+    def _trusted_peer(self, remote_addr: str) -> bool:
+        if self._trust_unix_socket and (remote_addr == "" or remote_addr.startswith("unix:")):
+            return True
+
+        return self._trusted_proxies.contains(remote_addr)
 
     def _hops(self, value: str) -> list[str | None]:
         """The addresses in a forwarding header, left to right; None marks an invalid entry."""

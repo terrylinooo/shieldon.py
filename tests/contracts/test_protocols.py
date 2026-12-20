@@ -19,6 +19,7 @@ from tests.fakes.fake_resolver import FakeResolver
 from tests.fakes.read_counting_rules import ReadCountingRules
 from tests.fakes.recording_dispatcher import RecordingDispatcher
 from tests.fakes.recording_sender import RecordingSender
+from tests.fakes.reversing_secret_box import ReversingSecretBox
 from tests.fakes.scripted_connection import ScriptedConnection
 from tests.fakes.scripted_edge_http import ScriptedEdgeHttp
 
@@ -53,6 +54,7 @@ from shieldon.contracts.hostname_resolver import HostnameResolver
 from shieldon.contracts.http_client import HttpClient
 from shieldon.contracts.log_repository import LogRepository
 from shieldon.contracts.rule_repository import RuleRepository
+from shieldon.contracts.secret_box import SecretBox
 from shieldon.contracts.settings_repository import SettingsRepository
 from shieldon.contracts.sql_connection import SqlConnection, SqlCursor
 from shieldon.contracts.webhook_poster import WebhookPoster
@@ -99,6 +101,7 @@ CONTRACTS: list[type] = [
     HttpClient,
     LogRepository,
     RuleRepository,
+    SecretBox,
     SettingsRepository,
     SqlConnection,
     SqlCursor,
@@ -122,8 +125,9 @@ def test_the_implementations_meet_their_contracts() -> None:
         CachedResolver(FakeResolver(), ArrayCache()),
     ]
     dispatchers: list[EventDispatcherInterface] = [EventDispatcher(), RecordingDispatcher()]
+    boxes: list[SecretBox] = [ReversingSecretBox()]
 
-    assert len(clocks) + len(caches) + len(resolvers) + len(dispatchers) == 8
+    assert len(clocks) + len(caches) + len(resolvers) + len(dispatchers) + len(boxes) == 9
 
 
 def test_the_stores_meet_their_contracts() -> None:

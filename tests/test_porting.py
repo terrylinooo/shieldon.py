@@ -109,6 +109,14 @@ def test_statuses_are_known_and_done_means_done() -> None:
     assert status_violations(checklist(), snapshot(), ROOT) == []
 
 
+def test_the_port_is_complete() -> None:
+    # Stage 8 closed the port: every PHP file is ported, or has no Python
+    # counterpart for a reason its row gives.
+    unfinished = [row.php for row in checklist().values() if row.status not in {"done", "n/a"}]
+
+    assert unfinished == []
+
+
 def php_source() -> Path | None:
     configured = os.environ.get("SHIELDON_PHP_SOURCE")
     path = Path(configured) if configured else ROOT.parent / "shieldon"
