@@ -1,4 +1,7 @@
-"""Interim tests for InspectionPipeline (its PHP cases are in FirewallTest.php, stage 4)."""
+"""Interim tests for InspectionPipeline.
+
+Its PHP cases are in FirewallTest.php (tests/test_firewall.py).
+"""
 
 from shieldon.clock.frozen_clock import FrozenClock
 from shieldon.enums.action import Action

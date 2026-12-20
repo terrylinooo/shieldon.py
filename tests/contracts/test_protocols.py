@@ -12,6 +12,7 @@ from shieldon.clock.system_clock import SystemClock
 from shieldon.contracts.app_routes import AppRoutes
 from shieldon.contracts.cache import Cache
 from shieldon.contracts.clock import Clock
+from shieldon.contracts.component_repository import ComponentRepository
 from shieldon.contracts.counter_store import CounterStore
 from shieldon.contracts.event_dispatcher import EventDispatcherInterface, StoppableEventInterface
 from shieldon.contracts.form_poster import FormPoster
@@ -26,6 +27,7 @@ CONTRACTS: list[type] = [
     AppRoutes,
     Cache,
     Clock,
+    ComponentRepository,
     CounterStore,
     EventDispatcherInterface,
     StoppableEventInterface,

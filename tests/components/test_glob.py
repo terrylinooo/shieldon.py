@@ -1,4 +1,4 @@
-"""Interim tests for Glob, pulled into stage 2 ahead of ComponentTest.php."""
+"""Glob cases beyond ComponentTest.php's (tests/components/test_component.py)."""
 
 import time
 

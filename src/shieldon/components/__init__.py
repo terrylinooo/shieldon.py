@@ -1,1 +1,1 @@
-"""Shared helpers of the rule components (PHP: Core/Components)."""
+"""Components built in the panel without code, and their conditions (PHP: Core/Components)."""

@@ -1,6 +1,7 @@
-"""Interim tests for StageDescription and every built-in stage's describe(),
-ahead of StageDescriptionTest.php (stage 3: it needs BuiltinStages and
-SettingsSchema).
+"""StageDescriptionTest.php: what every stage of the pipeline says it is.
+
+The check that each settings prefix of a built-in stage names settings
+there are waits for SettingsSchema (stage 4); everything else is here.
 """
 
 import pytest
@@ -8,30 +9,12 @@ import pytest
 from shieldon.enums.action import Action
 from shieldon.enums.stage_kind import StageKind
 from shieldon.inspection.described_stage import DescribedStage
-from shieldon.inspection.filters.cookie_filter import CookieFilter
-from shieldon.inspection.filters.frequency_filter import FrequencyFilter
-from shieldon.inspection.filters.multi_session_filter import MultiSessionFilter
-from shieldon.inspection.filters.referer_filter import RefererFilter
-from shieldon.inspection.filters.session_limit_filter import SessionLimitFilter
-from shieldon.inspection.rules.header_rule import HeaderRule
-from shieldon.inspection.rules.honeypot_rule import HoneypotRule
 from shieldon.inspection.rules.ip_rule import IpRule
-from shieldon.inspection.rules.probe_rule import ProbeRule
-from shieldon.inspection.rules.rdns_rule import RdnsRule
-from shieldon.inspection.rules.rule_list_rule import RuleListRule
-from shieldon.inspection.rules.trusted_bot_rule import TrustedBotRule
-from shieldon.inspection.rules.user_agent_rule import UserAgentRule
 from shieldon.inspection.stage_description import StageDescription
-
-# BuiltinStages::CLASSES, in its order, until stage 3 ports it.
-BUILTIN: tuple[type[DescribedStage], ...] = (
-    IpRule, RuleListRule, TrustedBotRule, HoneypotRule, ProbeRule, HeaderRule, UserAgentRule,
-    RdnsRule, FrequencyFilter, RefererFilter, CookieFilter, SessionLimitFilter,
-    MultiSessionFilter,
-)  # fmt: skip
+from shieldon.pipeline.builtin_stages import BuiltinStages
 
 
-@pytest.mark.parametrize("stage_class", BUILTIN, ids=lambda c: c.__name__)
+@pytest.mark.parametrize("stage_class", BuiltinStages.CLASSES, ids=lambda c: c.__name__)
 def test_describes_every_built_in_stage_with_its_own_id_kind_verdicts_cost_and_options(
     stage_class: type[DescribedStage],
 ) -> None:
@@ -48,9 +31,12 @@ def test_describes_every_built_in_stage_with_its_own_id_kind_verdicts_cost_and_o
 
 
 def test_gives_every_built_in_stage_an_id_of_its_own() -> None:
-    ids = [stage_class.describe().id for stage_class in BUILTIN]
+    ids = [stage_class.describe().id for stage_class in BuiltinStages.CLASSES]
 
     assert len(set(ids)) == len(ids)
+    assert BuiltinStages.is_builtin(BuiltinStages.CLASSES[0])
+    assert not BuiltinStages.is_builtin(object)
+    assert not BuiltinStages.is_builtin("ip")
 
 
 def test_describes_a_plain_stage_by_its_class() -> None:
@@ -81,7 +67,7 @@ def test_describes_a_class_defined_in_a_function_with_a_valid_id() -> None:
     stage = StageDescription.for_class(make())
 
     assert stage.id == (
-        "tests.inspection.test_stage_description."
+        "tests.pipeline.test_stage_description."
         "test_describes_a_class_defined_in_a_function_with_a_valid_id._locals_.make._locals_.Local"
     )
     assert StageDescription.ANY_ID.fullmatch(stage.id) is not None

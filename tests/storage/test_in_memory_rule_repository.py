@@ -1,4 +1,4 @@
-"""Interim tests: the RuleRepository contract cases (tests/Contracts, stage 3)
+"""Interim tests: the RuleRepository contract cases (tests/Contracts, stage 4)
 run against InMemoryRuleRepository, ahead of InMemoryStoresTest.php.
 """
 

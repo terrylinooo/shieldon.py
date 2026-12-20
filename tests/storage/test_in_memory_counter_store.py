@@ -1,5 +1,5 @@
 """InMemoryCounterStoreTest.php ahead of its stage: its own cases, and the
-CounterStore contract cases (tests/Contracts, stage 3) run against this store.
+CounterStore contract cases (tests/Contracts, stage 4) run against this store.
 """
 
 import hashlib

@@ -1,6 +1,7 @@
 import pytest
 
 from shieldon import _php
+from shieldon.enums.action import Action
 
 
 @pytest.mark.parametrize(
@@ -38,3 +39,10 @@ def test_trims_and_changes_case_as_php_does() -> None:
 )
 def test_divides_toward_zero_as_php_intdiv_does(dividend: int, divisor: int, quotient: int) -> None:
     assert _php.intdiv(dividend, divisor) == quotient
+
+
+def test_try_from_reads_a_case_by_its_value_and_nothing_else() -> None:
+    assert _php.try_from(Action, "deny") is Action.DENY
+    assert _php.try_from(Action, "block") is None
+    assert _php.try_from(Action, 1) is None
+    assert _php.try_from(Action, None) is None
