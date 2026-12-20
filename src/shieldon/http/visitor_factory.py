@@ -1,4 +1,4 @@
-"""Builds a Visitor from a WSGI environ, an ASGI scope or server params."""
+"""Builds a Visitor from a WSGI environ, an ASGI scope, server params or a plain request."""
 
 import re
 from collections.abc import Iterable, Mapping
@@ -16,6 +16,9 @@ from shieldon.net.ip_set import IpSet
 _HEADER_NAME: Final = re.compile(r"[A-Za-z0-9-]+")
 _BRACKETED: Final = re.compile(r"\[([^\]]+)\](?::[0-9]+)?")
 _IPV4_PORT: Final = re.compile(r"([0-9.]+):[0-9]+")
+# A cookie name is an RFC 6265 token; a value holds no ";", "," or white space.
+_COOKIE_NAME: Final = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+")
+_COOKIE_VALUE: Final = re.compile(r"[^;,\s\x00-\x1f\x7f]*")
 # What PATH_INFO may hold unencoded when it is quoted back into a raw path.
 _PATH_SAFE: Final = "/!$&'()*+,;=:@-._~"
 # A raw request target keeps its ASCII as sent; only the other bytes are encoded.
@@ -165,16 +168,13 @@ class VisitorFactory:
         """Build a Visitor from an ASGI HTTP connection scope.
 
         REMOTE_ADDR is the scope's ``client`` host. Headers that repeat are
-        joined with ", ". The path is ``raw_path`` when the server gives it,
-        its bytes outside ASCII percent-encoded, ``path`` encoded back
-        otherwise. Raises ValueError when the client
-        address is missing or invalid.
+        joined with ", ", a repeated Cookie with "; " (HTTP/2 sends each
+        cookie in a header of its own, RFC 9113 section 8.2.3). The path is
+        ``raw_path`` when the server gives it, its bytes outside ASCII
+        percent-encoded, ``path`` encoded back otherwise. Raises ValueError
+        when the client address is missing or invalid.
         """
-        headers: dict[str, str] = {}
-
-        for name, value in _pairs(scope.get("headers")):
-            key = _php.lower(name)
-            headers[key] = f"{headers[key]}, {value}" if key in headers else value
+        headers = _joined(_pairs(scope.get("headers")))
 
         client = scope.get("client")
         remote_addr = client[0] if isinstance(client, list | tuple) and client else ""
@@ -196,6 +196,41 @@ class VisitorFactory:
             session_id,
             method if isinstance(method, str) else "",
             _path(uri),
+        )
+
+    def from_request(
+        self,
+        remote_addr: str,
+        *,
+        method: str = "GET",
+        target: str = "/",
+        headers: Mapping[str, str] | Iterable[tuple[str, str]] = (),
+        cookies: Mapping[str, str] | None = None,
+        session_id: str | None = None,
+    ) -> Visitor:
+        """Build a Visitor from a plain description of a request.
+
+        For a server or framework that is neither WSGI nor ASGI, in place of
+        PHP's PSR-7 entry point. ``target`` is the request target as sent
+        (path and query, or an absolute URL), read as ``from_server_params()``
+        reads REQUEST_URI. ``headers`` is a mapping or (name, value) pairs;
+        names are compared in lower case and a repeated header is joined
+        with ", " (a repeated Cookie with "; "). ``cookies`` are added to the
+        Cookie header. Raises ValueError when the address is missing or
+        invalid, or a cookie name or value could not be sent in a header.
+        """
+        joined = _joined(headers.items() if isinstance(headers, Mapping) else headers)
+
+        if cookies:
+            sent = [joined["cookie"]] if joined.get("cookie") else []
+            joined["cookie"] = "; ".join([*sent, *(_cookie(n, v) for n, v in cookies.items())])
+
+        return self._build(
+            remote_addr,
+            joined,
+            session_id,
+            method,
+            _path(_raw(target.encode("utf-8", "surrogateescape"))),
         )
 
     def _build(
@@ -258,6 +293,27 @@ class VisitorFactory:
             hops.append(None if element is None else _address(element))
 
         return hops
+
+
+def _joined(pairs: Iterable[tuple[str, str]]) -> dict[str, str]:
+    """Headers by lower-case name; a repeated one joined with ", ", a repeated Cookie with "; "."""
+    joined: dict[str, str] = {}
+
+    for name, value in pairs:
+        key = _php.lower(name)
+        glue = "; " if key == "cookie" else ", "
+        joined[key] = f"{joined[key]}{glue}{value}" if key in joined else value
+
+    return joined
+
+
+def _cookie(name: str, value: str) -> str:
+    """One "name=value" pair of a Cookie header."""
+    if _COOKIE_NAME.fullmatch(name) is None or _COOKIE_VALUE.fullmatch(value) is None:
+        msg = f'The cookie "{name}" cannot be sent in a Cookie header.'
+        raise ValueError(msg)
+
+    return f"{name}={value}"
 
 
 def _forwarded_for(element: str) -> str | None:

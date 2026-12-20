@@ -30,3 +30,11 @@ def test_trims_and_changes_case_as_php_does() -> None:
     assert _php.trim("..x..", ".") == "x"
     assert _php.lower("ÀBC") == "Àbc"
     assert _php.upper("àbc ß") == "àBC ß"
+
+
+@pytest.mark.parametrize(
+    ("dividend", "divisor", "quotient"),
+    [(7, 2, 3), (-7, 2, -3), (7, -2, -3), (-7, -2, 3), (0, 5, 0), (1_728_000_000, 60, 28_800_000)],
+)
+def test_divides_toward_zero_as_php_intdiv_does(dividend: int, divisor: int, quotient: int) -> None:
+    assert _php.intdiv(dividend, divisor) == quotient

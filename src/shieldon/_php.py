@@ -1,8 +1,10 @@
 """PHP string semantics the port keeps where they decide a result.
 
 PHP's ``trim()``, ``strtolower()`` and ``strtoupper()`` work on ASCII only,
-and ``get_debug_type()`` names values in PHP terms; Python's ``str.strip()``,
-``str.lower()`` and ``type()`` reach further. These helpers keep the PHP
+where Python's ``str.strip()``, ``str.lower()`` and ``str.upper()`` reach
+further. PHP's ``intdiv()`` rounds toward zero, where Python's ``//`` rounds
+toward negative infinity. ``get_debug_type()`` names values in PHP terms,
+where ``type()`` names them in Python's. These helpers keep the PHP
 behaviour where a message or a comparison depends on it.
 """
 
@@ -28,6 +30,12 @@ def lower(value: str) -> str:
 def upper(value: str) -> str:
     """PHP's strtoupper(): upper-case ASCII letters only."""
     return value.translate(_UPPER)
+
+
+def intdiv(dividend: int, divisor: int) -> int:
+    """PHP's intdiv(): integer division rounded toward zero (Python's ``//`` floors)."""
+    quotient = abs(dividend) // abs(divisor)
+    return quotient if (dividend < 0) == (divisor < 0) else -quotient
 
 
 def debug_type(value: object) -> str:

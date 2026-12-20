@@ -238,6 +238,49 @@ def non_protocol_classes(tree: ast.Module) -> list[str]:
     return [cls.name for cls in top_level_classes(tree) if not is_protocol(cls)]
 
 
+# Filters and rules that are helpers of the stages, not stages (as the PHP arch test ignores them).
+NOT_STAGES = frozenset(
+    {
+        f"{PACKAGE}/inspection/filters/window.py",
+        f"{PACKAGE}/inspection/rules/trusted_bot.py",
+        f"{PACKAGE}/inspection/rules/fragments.py",
+    }
+)
+STAGE_PROTOCOLS = frozenset({"Stage", "DescribedStage"})
+# What an action may import besides shieldon: pure stdlib, no I/O.
+PURE_STDLIB = frozenset(
+    {"typing", "datetime", "dataclasses", "collections", "enum", "types", "abc", "functools"}
+)
+
+
+def base_names(cls: ast.ClassDef) -> set[str]:
+    return {
+        base.attr if isinstance(base, ast.Attribute) else getattr(base, "id", "")
+        for base in cls.bases
+    }
+
+
+def non_stage_classes(tree: ast.Module) -> list[str]:
+    return [cls.name for cls in top_level_classes(tree) if not base_names(cls) & STAGE_PROTOCOLS]
+
+
+def non_invokable_classes(tree: ast.Module) -> list[str]:
+    return [
+        cls.name
+        for cls in top_level_classes(tree)
+        if not (
+            is_final(cls)
+            and any(
+                isinstance(node, ast.FunctionDef) and node.name == "__call__" for node in cls.body
+            )
+        )
+    ]
+
+
+def impure_imports(tree: ast.Module) -> list[str]:
+    return sorted({root for root in imported_roots(tree) if root not in PURE_STDLIB | {PACKAGE}})
+
+
 def imported_names(tree: ast.Module) -> Iterator[str]:
     """What a file imports, by full dotted name: ``from a import b`` is ``a.b``."""
     for node in ast.walk(tree):
@@ -347,6 +390,36 @@ def test_events_are_final_readonly_value_objects(name: str, tree: ast.Module) ->
 def test_alert_and_edge_classes_are_final(name: str, tree: ast.Module) -> None:
     if in_package(name, "alerts", "dispatch", "edge"):
         assert non_final_classes(tree) == [], f"{name} defines a class that is not @final"
+
+
+@pytest.mark.parametrize(("name", "tree"), list(modules()))
+def test_rules_and_filters_are_final_stages(name: str, tree: ast.Module) -> None:
+    if in_package(name, "inspection/rules", "inspection/filters"):
+        assert non_final_classes(tree) == [], f"{name} defines a class that is not @final"
+
+
+@pytest.mark.parametrize(("name", "tree"), list(modules()))
+def test_rules_and_filters_are_stages(name: str, tree: ast.Module) -> None:
+    if in_package(name, "inspection/rules", "inspection/filters") and name not in NOT_STAGES:
+        assert non_stage_classes(tree) == [], f"{name} defines a class that is not a Stage"
+
+
+@pytest.mark.parametrize(("name", "tree"), list(modules()))
+def test_storage_implementations_are_final(name: str, tree: ast.Module) -> None:
+    if in_package(name, "storage"):
+        assert non_final_classes(tree) == [], f"{name} defines a class that is not @final"
+
+
+@pytest.mark.parametrize(("name", "tree"), list(modules()))
+def test_actions_are_final_invokable_classes(name: str, tree: ast.Module) -> None:
+    if in_package(name, "actions"):
+        assert non_invokable_classes(tree) == [], f"{name}: actions are @final with __call__"
+
+
+@pytest.mark.parametrize(("name", "tree"), list(modules()))
+def test_actions_depend_only_on_core_and_pure_stdlib(name: str, tree: ast.Module) -> None:
+    if in_package(name, "actions"):
+        assert impure_imports(tree) == [], f"{name} imports more than shieldon and pure stdlib"
 
 
 @pytest.mark.parametrize(("name", "tree"), list(modules()))
@@ -500,3 +573,21 @@ def test_network_imports_are_caught() -> None:
 def test_packages_are_recognised() -> None:
     assert in_package("shieldon/edge/edge_entry.py", "alerts", "edge")
     assert not in_package("shieldon/edges/x.py", "edge")
+
+
+def test_stage_invokable_and_impure_classes_are_caught() -> None:
+    tree = parse(
+        "from typing import final\n"
+        "import socket\n"
+        "from shieldon.inspection.stage import Stage\n"
+        "@final\n"
+        "class A(Stage):\n"
+        "    def __call__(self) -> None: ...\n"
+        "class B: ...\n"
+        "@final\n"
+        "class C(module.DescribedStage): ...\n"
+    )
+
+    assert non_stage_classes(tree) == ["B"]
+    assert non_invokable_classes(tree) == ["B", "C"]
+    assert impure_imports(tree) == ["socket"]

@@ -1,5 +1,3 @@
-"""Rule ahead of RuleTest.php (stage 2): every case of it but the Escalation one."""
-
 import dataclasses
 from datetime import UTC, datetime, timedelta, timezone
 
@@ -8,6 +6,7 @@ import pytest
 from shieldon.clock.timestamp import Timestamp
 from shieldon.enums.reason import Reason
 from shieldon.enums.rule_type import RuleType
+from shieldon.rules.escalation import Escalation
 from shieldon.rules.rule import Rule
 
 
@@ -90,3 +89,16 @@ def test_counts_an_attempt_as_the_repository_does(
     assert after.attempts == attempts
     assert after.last_attempt_at == Timestamp.at(now)
     assert dataclasses.replace(after, attempts=3, last_attempt_at=rule.last_attempt_at) == rule
+
+
+@pytest.mark.parametrize(
+    ("attempts", "within", "reset_after"),
+    [(0, 5, 1800), (10, 0, 1800), (10, 5, 0), (10, 60, 30)],
+)
+def test_validates_escalation_settings(attempts: int, within: int, reset_after: int) -> None:
+    with pytest.raises(ValueError, match=r"^Escalation "):
+        Escalation(attempts, within, reset_after)
+
+
+def test_escalates_after_ten_quick_attempts_by_default_as_2x_did() -> None:
+    assert Escalation() == Escalation(attempts=10, within=5, reset_after=1800)

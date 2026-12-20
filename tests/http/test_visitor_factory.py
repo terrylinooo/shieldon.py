@@ -250,6 +250,24 @@ def test_builds_a_visitor_from_an_asgi_scope() -> None:
     assert visitor.header("x-forwarded-for") == "1.1.1.1, 198.51.100.7"
 
 
+def test_joins_the_cookie_headers_of_an_http2_asgi_scope_as_one_cookie_list() -> None:
+    # HTTP/2 sends each cookie in a header field of its own (RFC 9113, 8.2.3).
+    scope = asgi_scope(
+        headers=[(b"cookie", b"a=1"), (b"Cookie", b"ssjd=1"), (b"accept", b"a"), (b"accept", b"b")]
+    )
+    visitor = VisitorFactory().from_asgi_scope(scope)
+
+    assert visitor.header("cookie") == "a=1; ssjd=1"
+    assert visitor.cookie("ssjd") == "1"
+    assert visitor.cookie("a") == "1"
+    assert visitor.header("accept") == "a, b"
+
+
+def test_rejects_positional_options_on_a_plain_request() -> None:
+    with pytest.raises(TypeError):
+        VisitorFactory().from_request("192.0.2.1", "POST")  # type: ignore[call-arg]
+
+
 def test_ignores_spoofed_headers_on_an_asgi_scope_from_an_untrusted_client() -> None:
     scope = asgi_scope(client=["203.0.113.10", 52000], headers=[(b"x-forwarded-for", b"1.1.1.1")])
 
@@ -407,3 +425,67 @@ def test_reads_the_path_of_an_absolute_form_target_as_php_parse_url_does(
 )
 def test_follows_parse_url_for_scheme_relative_urls(url: str, path: str | None) -> None:
     assert _url_path(url) == path
+
+
+def test_builds_a_visitor_from_a_plain_request() -> None:
+    visitor = VisitorFactory().from_request(
+        "192.0.2.1",
+        method="post",
+        target="/café?x=1",
+        headers=[("User-Agent", "Mozilla/5.0"), ("Accept", "text/html"), ("accept", "*/*")],
+        session_id="abc",
+    )
+
+    assert visitor.ip == "192.0.2.1"
+    assert visitor.method == "POST"
+    assert visitor.path == "/caf%C3%A9"
+    assert visitor.user_agent == "Mozilla/5.0"
+    assert visitor.headers["accept"] == "text/html, */*"
+    assert visitor.session_id == "abc"
+    assert visitor.path == VisitorFactory().from_request("192.0.2.1", target="/caf%C3%A9").path
+
+
+def test_reads_a_plain_request_as_the_server_params_of_the_same_request() -> None:
+    plain = VisitorFactory(["10.0.0.0/8"]).from_request(
+        "10.0.0.1",
+        method="GET",
+        target="http://example.com/a/b",
+        headers={"X-Forwarded-For": "203.0.113.9"},
+    )
+    params = VisitorFactory(["10.0.0.0/8"]).from_server_params(
+        {
+            "REMOTE_ADDR": "10.0.0.1",
+            "REQUEST_METHOD": "GET",
+            "REQUEST_URI": "http://example.com/a/b",
+            "HTTP_X_FORWARDED_FOR": "203.0.113.9",
+        }
+    )
+
+    assert plain == params
+    assert plain.ip == "203.0.113.9"
+    assert plain.path == "/a/b"
+
+
+def test_adds_the_cookies_of_a_plain_request_to_its_cookie_header() -> None:
+    factory = VisitorFactory()
+    both = factory.from_request(
+        "192.0.2.1", headers=[("Cookie", "a=1"), ("Cookie", "b=2")], cookies={"ssjd": "1"}
+    )
+    alone = factory.from_request("192.0.2.1", cookies={"ssjd": "1", "x": ""})
+
+    assert both.headers["cookie"] == "a=1; b=2; ssjd=1"
+    assert alone.headers["cookie"] == "ssjd=1; x="
+    assert "cookie" not in factory.from_request("192.0.2.1", cookies={}).headers
+
+
+@pytest.mark.parametrize(
+    ("name", "value"), [("a b", "1"), ("a=b", "1"), ("", "1"), ("a", "1;b=2"), ("a", "1\n")]
+)
+def test_refuses_a_cookie_that_cannot_be_sent_in_a_header(name: str, value: str) -> None:
+    with pytest.raises(ValueError, match="cannot be sent in a Cookie header"):
+        VisitorFactory().from_request("192.0.2.1", cookies={name: value})
+
+
+def test_fails_when_a_plain_request_has_no_usable_client_address() -> None:
+    with pytest.raises(ValueError, match="not a valid IP"):
+        VisitorFactory().from_request("")
