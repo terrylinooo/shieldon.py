@@ -6,10 +6,21 @@ from typing import Protocol
 
 import pytest
 from tests.fakes.array_cache import ArrayCache
+from tests.fakes.fake_captcha import FakeCaptcha
+from tests.fakes.fake_form_poster import FakeFormPoster
+from tests.fakes.fake_http_client import FakeHttpClient
 from tests.fakes.fake_resolver import FakeResolver
 from tests.fakes.recording_dispatcher import RecordingDispatcher
 from tests.fakes.scripted_connection import ScriptedConnection
 
+from shieldon.captcha.captcha_interface import CaptchaInterface
+from shieldon.captcha.image_captcha import ImageCaptcha
+from shieldon.captcha.proof_of_work_captcha import ProofOfWorkCaptcha
+from shieldon.captcha.re_captcha import ReCaptcha
+from shieldon.captcha.re_captcha_v3 import ReCaptchaV3
+from shieldon.captcha.slider_captcha import SliderCaptcha
+from shieldon.captcha.turnstile import Turnstile
+from shieldon.captcha.urllib_form_poster import UrllibFormPoster
 from shieldon.clock.frozen_clock import FrozenClock
 from shieldon.clock.system_clock import SystemClock
 from shieldon.contracts.app_routes import AppRoutes
@@ -22,6 +33,7 @@ from shieldon.contracts.edge_state_repository import EdgeStateRepository
 from shieldon.contracts.event_dispatcher import EventDispatcherInterface, StoppableEventInterface
 from shieldon.contracts.form_poster import FormPoster
 from shieldon.contracts.hostname_resolver import HostnameResolver
+from shieldon.contracts.http_client import HttpClient
 from shieldon.contracts.log_repository import LogRepository
 from shieldon.contracts.rule_repository import RuleRepository
 from shieldon.contracts.settings_repository import SettingsRepository
@@ -29,6 +41,7 @@ from shieldon.contracts.sql_connection import SqlConnection, SqlCursor
 from shieldon.dispatch.event_dispatcher import EventDispatcher
 from shieldon.dns.cached_resolver import CachedResolver
 from shieldon.dns.system_resolver import SystemResolver
+from shieldon.http_client.urllib_client import UrllibClient
 from shieldon.storage.cache.cache_counter_store import CacheCounterStore
 from shieldon.storage.in_memory_counter_store import InMemoryCounterStore
 from shieldon.storage.in_memory_edge_state_repository import InMemoryEdgeStateRepository
@@ -54,6 +67,7 @@ CONTRACTS: list[type] = [
     StoppableEventInterface,
     FormPoster,
     HostnameResolver,
+    HttpClient,
     LogRepository,
     RuleRepository,
     SettingsRepository,
@@ -62,7 +76,8 @@ CONTRACTS: list[type] = [
 ]
 
 
-@pytest.mark.parametrize("contract", CONTRACTS, ids=lambda c: c.__name__)
+# CaptchaInterface lives in captcha/, as in PHP, and is a Protocol too.
+@pytest.mark.parametrize("contract", [*CONTRACTS, CaptchaInterface], ids=lambda c: c.__name__)
 def test_contracts_are_protocols(contract: type) -> None:
     assert Protocol in contract.__bases__
 
@@ -112,3 +127,23 @@ def test_the_stores_meet_their_contracts() -> None:
         edge_states,
     ]
     assert [len(kind) for kind in built] == [2, 2, 3, 2, 2, 2, 2]
+
+
+def test_the_captchas_and_http_clients_meet_their_contracts() -> None:
+    # mypy checks these assignments; at run time they only have to build.
+    secret = "s" * 32
+    clock = FrozenClock()
+    counters = InMemoryCounterStore(clock)
+    clients: list[HttpClient] = [UrllibClient(), FakeHttpClient()]
+    posters: list[FormPoster] = [UrllibFormPoster(UrllibClient()), FakeFormPoster()]
+    captchas: list[CaptchaInterface] = [
+        FakeCaptcha(),
+        ImageCaptcha(secret, counters, clock),
+        ProofOfWorkCaptcha(secret, counters, clock),
+        SliderCaptcha(secret, counters, clock),
+        ReCaptcha(FakeFormPoster(), "site", "secret"),
+        ReCaptchaV3(FakeFormPoster(), "site", "secret"),
+        Turnstile(FakeFormPoster(), "site", "secret"),
+    ]
+
+    assert [len(kind) for kind in (clients, posters, captchas)] == [2, 2, 7]

@@ -124,7 +124,7 @@ can inject their own implementations without subclassing.
 | `Psr\SimpleCache\CacheInterface` | `contracts.cache.Cache` (`get` / `set` / `delete` / `has` with TTL seconds); `storage.cache.cache_counter_store.CacheCounterStore` uses it |
 | `Psr\EventDispatcher\EventDispatcherInterface` | `contracts.event_dispatcher.EventDispatcherInterface` (`dispatch(event) -> event`); the implementation keeps the PHP name, `dispatch.event_dispatcher.EventDispatcher` |
 | `Psr\EventDispatcher\StoppableEventInterface` (checked in `Dispatch/EventDispatcher.php`) | `contracts.event_dispatcher.StoppableEventInterface` (`is_propagation_stopped() -> bool`), a `runtime_checkable` Protocol so the dispatcher can test for it as PHP's `instanceof` does |
-| `Psr\Http\Client\ClientInterface` (+ PSR-17 request / stream factories) | (planned, stage 5) `contracts.http_client.HttpClient` (`send(HttpRequest) -> HttpResponse`, plain frozen dataclasses, so no PSR-17 factories); default `http_client.urllib_client.UrllibClient`. `Psr18FormPoster`, `Psr18WebhookPoster`, `Psr18EdgeHttp` become `UrllibFormPoster`, `UrllibWebhookPoster`, `UrllibEdgeHttp`, which take an `HttpClient` exactly as the PHP classes take a PSR-18 client |
+| `Psr\Http\Client\ClientInterface` (+ PSR-17 request / stream factories) | `contracts.http_client.HttpClient` (`send(HttpRequest) -> HttpResponse`; the request and response are frozen dataclasses in `http_client.message`, so no PSR-17 factories); default `http_client.urllib_client.UrllibClient`. `Psr18FormPoster`, `Psr18WebhookPoster`, `Psr18EdgeHttp` become `UrllibFormPoster`, `UrllibWebhookPoster`, `UrllibEdgeHttp`, which take an `HttpClient` exactly as the PHP classes take a PSR-18 client |
 | `Psr\Http\Message\ServerRequestInterface` (`VisitorFactory::fromServerRequest`) | `VisitorFactory.from_wsgi_environ()` / `from_asgi_scope()` (plain dicts, no framework types) |
 | `Contracts\HostnameResolver` | `contracts.hostname_resolver.HostnameResolver`; `dns.system_resolver.SystemResolver` uses `socket` |
 | `Contracts\*Repository`, `CounterStore`, `SecretBox`, ... | `contracts.<snake_name>.<SameName>` Protocols ("Store" family) with the same methods in `snake_case` |
@@ -241,11 +241,15 @@ the former `test_in_memory_rule_repository.py` ran moved into
 on `BuiltinStages.CLASSES` but the check of each settings prefix against
 `SettingsSchema`, which arrives in stage 4), `tests/test_coverage_edges.py`
 (the `CoverageEdgesTest` cases whose code is ported; the slider cache case
-waits for the CAPTCHAs); stage 4: `tests/edge/test_desired_blocklist.py`
+arrived with the CAPTCHAs in stage 5); stage 4: `tests/edge/test_desired_blocklist.py`
 (the `DesiredBlocklistTest` cases that need no `FakeEdge`, on a local edge
 that only normalises), `tests/edge/test_edge_values.py` (`EdgeSet`,
 `EdgeSyncFailed`, `EdgeSyncResult.summary()`),
 `tests/storage/test_setting_values.py`, and the stores added to
+`tests/contracts/test_protocols.py`; stage 5: `tests/http_client/` (the
+urllib client against a loopback server, and `HttpRequest` / `HttpResponse`),
+`tests/imaging/` (the PNG coder, canvas, quantizer and font), `tests/test_php.py`
+(`random_int()`), and the CAPTCHAs, form posters and HTTP clients added to
 `tests/contracts/test_protocols.py`); the PHP cases arrive with their test
 file's stage.
 
@@ -257,12 +261,15 @@ file's stage.
 | `scripts/php_deps.py`, `tests/data/php_core_deps.json`, `tests/test_porting.py` | 0 | keep the Stage column honest against the PHP dependency graph |
 | `src/shieldon/contracts/event_dispatcher.py` | 1 | PSR-14 `EventDispatcherInterface` and `StoppableEventInterface` as Protocols |
 | `src/shieldon/contracts/cache.py` | 1 | PSR-16 `CacheInterface` as a Protocol (`get` / `set` / `delete` / `has`), for `CachedResolver` and stage 4's `CacheCounterStore` |
-| `src/shieldon/_php.py` | 1 | PHP's ASCII-only `trim()` / `strtolower()` / `strtoupper()` and `get_debug_type()` names, where a comparison or a message depends on them; stage 2 adds `intdiv()` (rounds toward zero, for the filter windows); stage 3 adds `try_from()` (an enum's `tryFrom()` on a value that may not be a string, for the component forms) |
+| `src/shieldon/_php.py` | 1 | PHP's ASCII-only `trim()` / `strtolower()` / `strtoupper()` and `get_debug_type()` names, where a comparison or a message depends on them; stage 2 adds `intdiv()` (rounds toward zero, for the filter windows); stage 3 adds `try_from()` (an enum's `tryFrom()` on a value that may not be a string, for the component forms); stage 5 adds `random_int()` (PHP's `random_int()`, inclusive, on `secrets.randbelow()`) |
 | `src/shieldon/contracts/sql_connection.py` | 4 | the PEP 249 connection and cursor the SQL stores use, as Protocols (`SqlConnection`, `SqlCursor`), in place of `PDO`; `_php.py` gains `nests_to()` (`json_decode()`'s depth limit, shared by the honeypot traps and the stored settings) |
 | `tests/fakes/scripted_connection.py` | 4 | a DB-API connection that records each statement and answers from a script, to check the MySQL and PostgreSQL SQL without their drivers |
-| `src/shieldon/contracts/http_client.py` | 5 | PSR-18 `ClientInterface` as a Protocol, with `HttpRequest` / `HttpResponse` dataclasses in place of PSR-7 / PSR-17 |
+| `src/shieldon/contracts/http_client.py` | 5 | PSR-18 `ClientInterface` as a Protocol |
+| `src/shieldon/http_client/message.py` | 5 | `HttpRequest` / `HttpResponse` frozen dataclasses (method, URL, header pairs, body bytes; `header(name)` joins repeats with ", ") in place of PSR-7 / PSR-17; outside `contracts/`, where only Protocols live |
 | `src/shieldon/http_client/errors.py` | 5 | the PSR-18 exception family (`HttpClientError`, `NetworkError`, `RequestError`) |
 | `src/shieldon/http_client/urllib_client.py` | 5 | the default `HttpClient` on `urllib.request` (PHP has none: the user brings a PSR-18 client) |
+| `src/shieldon/captcha/_signing.py`, `src/shieldon/captcha/_encoding.py` | 5 | internal helpers the drivers share, kept out of the public API: the token HMAC (`mac()`, inlined `hash_hmac()` calls in PHP) and PHP's `rawurlencode()` / `http_build_query(..., PHP_QUERY_RFC1738)` |
+| `src/shieldon/imaging/canvas.py`, `png.py`, `quantize.py`, `font.py` | 5 | what the CAPTCHAs used GD for, in the standard library: an RGB / RGBA raster (pixels, rectangles, translucent spans, thick lines, bilinear resampling), a PNG encoder (true colour and palette) and decoder (every colour type, bit depth and Adam7), median-cut reduction to 256 colours (`imagetruecolortopalette()`), and a 5x7 bitmap font for the image CAPTCHA |
 | `src/shieldon/middleware/wsgi.py`, `src/shieldon/middleware/asgi.py` | 8 | the framework integration layer, the Python counterpart of `src/Laravel` |
 
 ## Deviations from PHP
@@ -274,7 +281,23 @@ Every intentional behavioural or structural difference is listed here.
 | HTTP client | PSR-18 client + PSR-17 factories supplied by the user | `urllib.request` default implementation behind a Protocol | stdlib only; users can still inject their own client |
 | Request input | PSR-7 `ServerRequestInterface` | WSGI `environ` / ASGI `scope` dicts | no framework or PSR-7 types in Python |
 | SQL | PDO with MySQL, PostgreSQL and SQLite, all tested in CI | DB-API 2.0; only `sqlite3` is tested in CI | stdlib only; MySQL / PostgreSQL drivers are third-party |
-| Image CAPTCHA | GD | pure-stdlib PNG encoder | no Pillow; output is a valid PNG of the same size, not pixel-identical |
+| Image CAPTCHA | GD, its built-in font 5, `imagecopyresampled()` | `shieldon.imaging` (pure-stdlib PNG encoder); a 5x7 bitmap font drawn with 2x2 dots and scaled up bilinearly, the same lines and noise pixels | no Pillow; output is a valid PNG of the same size, not pixel-identical |
+| Slider CAPTCHA backgrounds | any picture GD reads (PNG, JPEG, GIF, WebP); `getimagesize()` checks it | PNG only, checked from its header (signature and IHDR); "must be a readable PNG file" in place of "a readable PNG, JPEG, GIF or WebP file"; a background over 12 megapixels is refused from its header as in PHP | the standard library has no JPEG, GIF or WebP decoder |
+| Slider CAPTCHA picture format | a JPEG (quality 70) of a background photo when GD has JPEG, else a 256-colour PNG; a drawn picture always a PNG | always a 256-colour PNG (median cut, no dithering); the piece an RGBA PNG. `SliderCaptchaTest`'s JPEG / PNG pair is ported as `test_sends_a_photo_as_png_and_a_drawn_picture_always` | no JPEG encoder in the standard library; a 320x160 picture stays well under 20 KB |
+| Slider CAPTCHA drawing | GD (`imagefilledellipse()`, `imagefilledpolygon()`, `imagecopyresampled()`, alpha 0..127) | `shieldon.imaging`: the same shapes, bands, grain, shading and decoy, alpha 0..127 turned into 8 bits as GD writes PNG alpha; random numbers from `secrets` (`_php.random_int()`) | not pixel-identical; the fixture still decodes and verifies, and the markup around the images is compared with it |
+| Slider scaled-copy cache | `keep()` writes `imagepng()` to the copy's name plus a random suffix (`bin2hex(random_bytes(4))`), `chmod()`s it to 0600 and `rename()`s it into place, then lists the directory with `scandir()` and removes the family's other copies by string comparison (never `glob()`); `cached()` checks `fileowner()` against `posix_geteuid()`; the stamp uses `filemtime()` | the same steps (random-suffixed temporary name, string comparison of `os.listdir()` names), except that the temporary file is created with `os.open(O_CREAT \| O_EXCL, 0o600)`, so it is never readable by others even for a moment, and moved with `os.replace()`; the owner comes from `os.stat()` against `os.geteuid()` where the platform has it, and the test of another user's copy monkeypatches `os.geteuid()` instead of running as root; the stamp uses `int(st_mtime)`, the whole seconds `filemtime()` returns; "another process" tests run `sys.executable` | stdlib equivalents; `O_EXCL` with the mode closes the window between writing and `chmod()` |
+| Slider and script caches | static arrays per PHP request (the scaled backgrounds keyed by the whole stamp: path, mtime, size, width, height) | process-wide dicts guarded by a `threading.Lock` (`SliderCaptcha._shapes`, `_pictures`; `Html._scripts`). `_pictures` is keyed by (real path, width, height) and holds the stamp of the version it caches: a new version of a file replaces the old picture instead of adding one, so memory stays at one scaled picture per background and puzzle size for the life of the process | a Python process serves many requests from several threads and lives far longer than a PHP request |
+| Slider background decoding cost | GD decodes in C | the PNG decoder is pure Python, about 0.6 s a megapixel (a 12-megapixel background, the largest accepted, takes several seconds), once per process; set `cache_directory` so the scaled copy is decoded instead, and prefer backgrounds already scaled to about twice the puzzle size (640 x 320 for the default) | stdlib only; the cost is paid once per process and file version, not per request |
+| PNG transparency (`tRNS`) | GD reads palette alphas and the transparent grey / RGB colour, and the truecolor copy lays them over black | the same: palette alphas from `tRNS`, the one grey or RGB sample it names (matched on the whole 16-bit sample) fully transparent, laid over black in RGB | parity |
+| Slider "answers posted at once" test | ten PHP `Fiber`s suspended inside the store | ten threads meeting at a `threading.Barrier` inside a wrapping store | Python has no fibers; threads interleave the same way |
+| One string for `SliderCaptcha` backgrounds | refused by the `array` type | `TypeError` "... not one string"; a path may be a `str` or an `os.PathLike` | a `str` is iterable in Python and would read as one path per character |
+| `HasStyles` | an interface a CAPTCHA `implements` | an `abc.ABC` with an abstract `styles()` | nominal, as `Resettable` |
+| `Html::script()` with "</script" or "<!--" | `LogicException` | `ValueError` with the PHP message | Python has no `LogicException` |
+| `Html::js()` | `json_encode()` with `JSON_HEX_*` and `JSON_THROW_ON_ERROR` | a hand-written encoder that matches `json_encode()` with those flags (`\/`, `\u003C` ..., lowercase hex, astral characters as surrogate pairs); a lone surrogate raises `ValueError` "Malformed UTF-8 characters, possibly incorrectly encoded" | same output byte for byte |
+| `ReCaptchaV3` `min_score` | `$minScore < 0.0 \|\| $minScore > 1.0` lets NaN through (no token then passes) | NaN is refused with the same `ValueError` message ("... NAN given."); numbers in messages are written as PHP's `%s` writes a float (`1.0E-5`, `1.25E+20`, `INF`) | a NaN threshold is a configuration mistake that would challenge every visitor forever |
+| `Psr18FormPoster` answers | any JSON value decoded to an array (`json_decode(..., true)`) | only a JSON object is an answer; a list, a scalar, NaN / Infinity, or JSON nested 512 deep or more (`json_decode()`'s default depth, counted by `_php.nests_to()`) is `None` | a JSON list has no `success` key, so the verdict (refused) is the same |
+| `UrllibClient` | none (the user brings a PSR-18 client, which may follow redirects) | http and https only (`RequestError` otherwise), redirects not followed, a 5 s timeout per socket operation (connecting, each read: urllib has no whole-request deadline, so an endpoint that drips bytes can hold a request longer) and a 16 MiB response limit by default; an HTTP error status is a response, not an exception, and a failure while reading any body (a timeout, a reset, a body shorter than its `Content-Length`) is a `NetworkError` | the verify endpoints answer directly; a limit keeps a hostile endpoint from filling memory |
+| Secrets as text (`ImageCaptcha`, `ProofOfWorkCaptcha`, `SliderCaptcha`) | PHP strings are bytes | a `str`, MACed as `_php.utf8_bytes(secret)`; its length checked in bytes | PHP's bytes and Python's text agree on every UTF-8 secret |
 | Test file names | `Psr18*Test`, `Pdo*Test`, `PlainPhp*Test` | `test_urllib_*`, `test_sql_*`, `test_plain_python_*` | names follow the Python implementations |
 | HTTP layering | each `Psr18*` class takes a PSR-18 client plus PSR-17 request and stream factories | each `Urllib*` class takes one `HttpClient` (`send(HttpRequest) -> HttpResponse`); `UrllibClient` is the default | Python has no PSR-7/17/18 ecosystem to plug into; one small transport Protocol keeps the same seam (inject a fake or your own client) without factories. The `FormPoster` / `WebhookPoster` / `EdgeHttp` contracts above it are unchanged |
 | PSR-14 Protocol name | `Psr\EventDispatcher\EventDispatcherInterface`, implemented by `Dispatch\EventDispatcher` | Protocol `EventDispatcherInterface`, implementation `EventDispatcher` | a Protocol never shares its name with an implementation |
@@ -393,7 +416,7 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `src/Core/Actions/KeepOffEdge.php` | `src/shieldon/actions/keep_off_edge.py` | 7 | todo |
 | `src/Core/Actions/PruneExpired.php` | `src/shieldon/actions/prune_expired.py` | 4 | todo |
 | `src/Core/Actions/ResetCounters.php` | `src/shieldon/actions/reset_counters.py` | 4 | todo |
-| `src/Core/Actions/ResolveChallenge.php` | `src/shieldon/actions/resolve_challenge.py` | 5 | todo |
+| `src/Core/Actions/ResolveChallenge.php` | `src/shieldon/actions/resolve_challenge.py` | 5 | done |
 | `src/Core/Actions/RevokeAllow.php` | `src/shieldon/actions/revoke_allow.py` | 4 | todo |
 | `src/Core/Actions/SyncEdge.php` | `src/shieldon/actions/sync_edge.py` | 7 | todo |
 | `src/Core/Actions/UnbanIp.php` | `src/shieldon/actions/unban_ip.py` | 4 | todo |
@@ -421,23 +444,23 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `src/Core/Auth/Totp.php` | `src/shieldon/auth/totp.py` | 1 | done |
 | `src/Core/Branding/InvalidLogo.php` | `src/shieldon/branding/invalid_logo.py` | 1 | done |
 | `src/Core/Branding/Logo.php` | `src/shieldon/branding/logo.py` | 1 | done |
-| `src/Core/Captcha/CaptchaInterface.php` | `src/shieldon/captcha/captcha_interface.py` | 5 | todo |
-| `src/Core/Captcha/FormOptions.php` | `src/shieldon/captcha/form_options.py` | 5 | todo |
-| `src/Core/Captcha/HasStyles.php` | `src/shieldon/captcha/has_styles.py` | 5 | todo |
-| `src/Core/Captcha/Html.php` | `src/shieldon/captcha/html.py` | 5 | todo |
-| `src/Core/Captcha/ImageCaptcha.php` | `src/shieldon/captcha/image_captcha.py` | 5 | todo |
-| `src/Core/Captcha/ProofOfWorkCaptcha.php` | `src/shieldon/captcha/proof_of_work_captcha.py` | 5 | todo |
-| `src/Core/Captcha/Psr18FormPoster.php` | `src/shieldon/captcha/urllib_form_poster.py` | 5 | todo |
-| `src/Core/Captcha/ReCaptcha.php` | `src/shieldon/captcha/re_captcha.py` | 5 | todo |
-| `src/Core/Captcha/ReCaptchaV3.php` | `src/shieldon/captcha/re_captcha_v3.py` | 5 | todo |
-| `src/Core/Captcha/SiteVerification.php` | `src/shieldon/captcha/site_verification.py` | 5 | todo |
-| `src/Core/Captcha/SliderCaptcha.php` | `src/shieldon/captcha/slider_captcha.py` | 5 | todo |
-| `src/Core/Captcha/Turnstile.php` | `src/shieldon/captcha/turnstile.py` | 5 | todo |
-| `src/Core/Captcha/scripts/challenge-form.js` | `src/shieldon/captcha/scripts/challenge-form.js` (package data) | 5 | todo |
-| `src/Core/Captcha/scripts/inline.js` | `src/shieldon/captcha/scripts/inline.js` (package data) | 5 | todo |
-| `src/Core/Captcha/scripts/proof-of-work.js` | `src/shieldon/captcha/scripts/proof-of-work.js` (package data) | 5 | todo |
-| `src/Core/Captcha/scripts/slider.js` | `src/shieldon/captcha/scripts/slider.js` (package data) | 5 | todo |
-| `src/Core/Captcha/styles/slider.css` | `src/shieldon/captcha/styles/slider.css` (package data) | 5 | todo |
+| `src/Core/Captcha/CaptchaInterface.php` | `src/shieldon/captcha/captcha_interface.py` | 5 | done |
+| `src/Core/Captcha/FormOptions.php` | `src/shieldon/captcha/form_options.py` | 5 | done |
+| `src/Core/Captcha/HasStyles.php` | `src/shieldon/captcha/has_styles.py` | 5 | done |
+| `src/Core/Captcha/Html.php` | `src/shieldon/captcha/html.py` | 5 | done |
+| `src/Core/Captcha/ImageCaptcha.php` | `src/shieldon/captcha/image_captcha.py` | 5 | done |
+| `src/Core/Captcha/ProofOfWorkCaptcha.php` | `src/shieldon/captcha/proof_of_work_captcha.py` | 5 | done |
+| `src/Core/Captcha/Psr18FormPoster.php` | `src/shieldon/captcha/urllib_form_poster.py` | 5 | done |
+| `src/Core/Captcha/ReCaptcha.php` | `src/shieldon/captcha/re_captcha.py` | 5 | done |
+| `src/Core/Captcha/ReCaptchaV3.php` | `src/shieldon/captcha/re_captcha_v3.py` | 5 | done |
+| `src/Core/Captcha/SiteVerification.php` | `src/shieldon/captcha/site_verification.py` | 5 | done |
+| `src/Core/Captcha/SliderCaptcha.php` | `src/shieldon/captcha/slider_captcha.py` | 5 | done |
+| `src/Core/Captcha/Turnstile.php` | `src/shieldon/captcha/turnstile.py` | 5 | done |
+| `src/Core/Captcha/scripts/challenge-form.js` | `src/shieldon/captcha/scripts/challenge-form.js` (package data) | 5 | done |
+| `src/Core/Captcha/scripts/inline.js` | `src/shieldon/captcha/scripts/inline.js` (package data) | 5 | done |
+| `src/Core/Captcha/scripts/proof-of-work.js` | `src/shieldon/captcha/scripts/proof-of-work.js` (package data) | 5 | done |
+| `src/Core/Captcha/scripts/slider.js` | `src/shieldon/captcha/scripts/slider.js` (package data) | 5 | done |
+| `src/Core/Captcha/styles/slider.css` | `src/shieldon/captcha/styles/slider.css` (package data) | 5 | done |
 | `src/Core/Clock/FrozenClock.php` | `src/shieldon/clock/frozen_clock.py` | 1 | done |
 | `src/Core/Clock/SystemClock.php` | `src/shieldon/clock/system_clock.py` | 1 | done |
 | `src/Core/Clock/Timestamp.php` | `src/shieldon/clock/timestamp.py` | 1 | done |
@@ -636,7 +659,7 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `tests/Core/Actions/KeepOffEdgeTest.php` | `tests/actions/test_keep_off_edge.py` | 7 | todo |
 | `tests/Core/Actions/PruneExpiredTest.php` | `tests/actions/test_prune_expired.py` | 4 | todo |
 | `tests/Core/Actions/ResetCountersTest.php` | `tests/actions/test_reset_counters.py` | 4 | todo |
-| `tests/Core/Actions/ResolveChallengeTest.php` | `tests/actions/test_resolve_challenge.py` | 5 | todo |
+| `tests/Core/Actions/ResolveChallengeTest.php` | `tests/actions/test_resolve_challenge.py` | 5 | done |
 | `tests/Core/Actions/SyncEdgeTest.php` | `tests/actions/test_sync_edge.py` | 7 | todo |
 | `tests/Core/Actions/UpdateSettingsTest.php` | `tests/actions/test_update_settings.py` | 4 | todo |
 | `tests/Core/Alerts/AlertComposerTest.php` | `tests/alerts/test_alert_composer.py` | 6 | todo |
@@ -648,15 +671,15 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `tests/Core/Alerts/TruncateTest.php` | `tests/alerts/test_truncate.py` | 4 | done |
 | `tests/Core/Auth/TotpTest.php` | `tests/auth/test_totp.py` | 1 | done |
 | `tests/Core/Branding/LogoTest.php` | `tests/branding/test_logo.py` | 1 | done |
-| `tests/Core/Captcha/HtmlTest.php` | `tests/captcha/test_html.py` | 5 | todo |
-| `tests/Core/Captcha/ImageCaptchaTest.php` | `tests/captcha/test_image_captcha.py` | 5 | todo |
-| `tests/Core/Captcha/ProofOfWorkCaptchaTest.php` | `tests/captcha/test_proof_of_work_captcha.py` | 5 | todo |
-| `tests/Core/Captcha/Psr18FormPosterTest.php` | `tests/captcha/test_urllib_form_poster.py` | 5 | todo |
-| `tests/Core/Captcha/ReCaptchaTest.php` | `tests/captcha/test_re_captcha.py` | 5 | todo |
-| `tests/Core/Captcha/SliderCaptchaTest.php` | `tests/captcha/test_slider_captcha.py` | 5 | todo |
+| `tests/Core/Captcha/HtmlTest.php` | `tests/captcha/test_html.py` | 5 | done |
+| `tests/Core/Captcha/ImageCaptchaTest.php` | `tests/captcha/test_image_captcha.py` | 5 | done |
+| `tests/Core/Captcha/ProofOfWorkCaptchaTest.php` | `tests/captcha/test_proof_of_work_captcha.py` | 5 | done |
+| `tests/Core/Captcha/Psr18FormPosterTest.php` | `tests/captcha/test_urllib_form_poster.py` | 5 | done |
+| `tests/Core/Captcha/ReCaptchaTest.php` | `tests/captcha/test_re_captcha.py` | 5 | done |
+| `tests/Core/Captcha/SliderCaptchaTest.php` | `tests/captcha/test_slider_captcha.py` | 5 | done |
 | `tests/Core/Clock/FrozenClockTest.php` | `tests/clock/test_frozen_clock.py` | 1 | done |
 | `tests/Core/Components/ComponentTest.php` | `tests/components/test_component.py` | 3 | done |
-| `tests/Core/CoverageEdgesTest.php` | `tests/test_coverage_edges.py` | 8 | partial (the `Glob`, `StageCost` and `TrapSet` cases; the slider cache case waits for stage 5) |
+| `tests/Core/CoverageEdgesTest.php` | `tests/test_coverage_edges.py` | 8 | partial (the `Glob`, `StageCost`, `TrapSet` and, since stage 5, `SliderCaptcha` disk cache cases; the rest wait for their stages) |
 | `tests/Core/Dispatch/EventDispatcherTest.php` | `tests/dispatch/test_event_dispatcher.py` | 1 | done |
 | `tests/Core/Dns/CachedResolverTest.php` | `tests/dns/test_cached_resolver.py` | 1 | done |
 | `tests/Core/Dns/SystemResolverTest.php` | `tests/dns/test_system_resolver.py` | 1 | done |
@@ -673,12 +696,12 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `tests/Core/Fakes/ArrayCache.php` | `tests/fakes/array_cache.py` | 1 | done |
 | `tests/Core/Fakes/FakeAwsWaf.php` | `tests/fakes/fake_aws_waf.py` | 7 | todo |
 | `tests/Core/Fakes/FakeAzure.php` | `tests/fakes/fake_azure.py` | 7 | todo |
-| `tests/Core/Fakes/FakeCaptcha.php` | `tests/fakes/fake_captcha.py` | 5 | todo |
+| `tests/Core/Fakes/FakeCaptcha.php` | `tests/fakes/fake_captcha.py` | 5 | done |
 | `tests/Core/Fakes/FakeCloudflare.php` | `tests/fakes/fake_cloudflare.py` | 7 | todo |
 | `tests/Core/Fakes/FakeEdge.php` | `tests/fakes/fake_edge.py` | 7 | todo |
-| `tests/Core/Fakes/FakeFormPoster.php` | `tests/fakes/fake_form_poster.py` | 5 | todo |
+| `tests/Core/Fakes/FakeFormPoster.php` | `tests/fakes/fake_form_poster.py` | 5 | done |
 | `tests/Core/Fakes/FakeGoogleCloud.php` | `tests/fakes/fake_google_cloud.py` | 7 | todo |
-| `tests/Core/Fakes/FakeHttpClient.php` | `tests/fakes/fake_http_client.py` | 5 | todo |
+| `tests/Core/Fakes/FakeHttpClient.php` | `tests/fakes/fake_http_client.py` | 5 | done |
 | `tests/Core/Fakes/FakeResolver.php` | `tests/fakes/fake_resolver.py` | 1 | done |
 | `tests/Core/Fakes/LogoFiles.php` | `tests/fakes/logo_files.py` | 1 | done |
 | `tests/Core/Fakes/Pipelines.php` | `tests/fakes/pipelines.py` | 3 | done |
@@ -711,7 +734,7 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `tests/Core/Pipeline/StageDescriptionTest.php` | `tests/pipeline/test_stage_description.py` | 4 | partial (every case but the settings prefixes, which need `SettingsSchema`) |
 | `tests/Core/PlainPhpAlertsTest.php` | `tests/test_plain_python_alerts.py` | 6 | todo |
 | `tests/Core/PlainPhpEdgeTest.php` | `tests/test_plain_python_edge.py` | 7 | todo |
-| `tests/Core/PlainPhpSetupTest.php` | `tests/test_plain_python_setup.py` | 5 | todo |
+| `tests/Core/PlainPhpSetupTest.php` | `tests/test_plain_python_setup.py` | 5 | done |
 | `tests/Core/Probes/ProbeCatalogueTest.php` | `tests/probes/test_probe_catalogue.py` | 2 | done |
 | `tests/Core/Probes/ProbePatternTest.php` | `tests/probes/test_probe_pattern.py` | 2 | done |
 | `tests/Core/Probes/StaticAppRoutesTest.php` | `tests/probes/test_static_app_routes.py` | 2 | done |

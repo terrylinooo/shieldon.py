@@ -61,3 +61,15 @@ def test_try_from_reads_a_case_by_its_value_and_nothing_else() -> None:
 )
 def test_utf8_bytes_encodes_any_text_python_can_hold(text: str, expected: bytes) -> None:
     assert _php.utf8_bytes(text) == expected
+
+
+def test_random_int_draws_from_the_whole_inclusive_range() -> None:
+    seen = {_php.random_int(-1, 2) for _ in range(400)}
+
+    assert seen == {-1, 0, 1, 2}
+    assert _php.random_int(5, 5) == 5
+
+
+def test_random_int_refuses_an_empty_range() -> None:
+    with pytest.raises(ValueError, match="must be less than or equal"):
+        _php.random_int(2, 1)

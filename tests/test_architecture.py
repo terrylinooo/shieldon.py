@@ -459,10 +459,10 @@ def test_actions_depend_only_on_core_and_pure_stdlib(name: str, tree: ast.Module
 
 
 @pytest.mark.parametrize(("name", "tree"), list(modules()))
-def test_alerts_and_edge_reach_the_network_only_through_contracts(
+def test_alerts_captcha_and_edge_reach_the_network_only_through_contracts(
     name: str, tree: ast.Module
 ) -> None:
-    if in_package(name, "alerts", "dispatch", "edge"):
+    if in_package(name, "alerts", "captcha", "dispatch", "edge"):
         assert network_imports(tree) == [], f"{name} does network I/O outside the contracts"
 
 

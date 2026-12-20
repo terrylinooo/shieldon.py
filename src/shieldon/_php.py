@@ -8,11 +8,14 @@ where ``type()`` names them in Python's. ``try_from()`` is an enum's
 ``tryFrom()`` on a value read from a form or a store, which may not be a
 string. ``nests_to()`` counts nesting as ``json_decode()``'s depth limit
 does. ``utf8_bytes()`` is the byte string PHP holds for a text, for any
-text Python can hold. These helpers keep the PHP behaviour where a message or a
+text Python can hold. ``random_int()`` is PHP's ``random_int()``, an
+inclusive range drawn from the CSPRNG (``secrets``). These helpers keep the PHP
+behaviour where a message or a
 comparison depends on it.
 """
 
 import re
+import secrets
 from enum import StrEnum
 from typing import Final
 
@@ -97,6 +100,17 @@ def utf8_bytes(text: str) -> bytes:
             part.encode("utf-8", "surrogatepass" if index % 2 else "surrogateescape")
             for index, part in enumerate(_FOREIGN_SURROGATES.split(text))
         )
+
+
+def random_int(low: int, high: int) -> int:
+    """PHP's random_int(): a number from ``low`` to ``high`` inclusive, from the CSPRNG.
+
+    Raise ValueError when ``low`` is greater than ``high``, as PHP does.
+    """
+    if low > high:
+        msg = "random_int(): Argument #1 ($min) must be less than or equal to argument #2 ($max)"
+        raise ValueError(msg)
+    return low + secrets.randbelow(high - low + 1)
 
 
 def debug_type(value: object) -> str:

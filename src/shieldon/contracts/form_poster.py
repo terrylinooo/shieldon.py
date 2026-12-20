@@ -7,8 +7,7 @@ from typing import Protocol
 class FormPoster(Protocol):
     """Posts a form to a CAPTCHA provider's verification endpoint and returns its JSON answer.
 
-    Core ships ``UrllibFormPoster`` over any ``HttpClient`` (both arrive in
-    stage 5 of the port). An
+    Core ships ``UrllibFormPoster`` over any ``HttpClient``. An
     implementation bounds the request with a short timeout: it runs while
     the visitor waits.
     """
