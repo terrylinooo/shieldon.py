@@ -1,4 +1,5 @@
-"""EdgeEntry, EdgeSafety and InvalidEdgeSetting ahead of their PHP tests (stage 7)."""
+"""EdgeEntry, EdgeSafety, InvalidEdgeSetting (stage 1) and EdgeSet, EdgeSyncFailed,
+EdgeSyncResult (stage 4) ahead of their PHP tests (stage 7)."""
 
 from datetime import UTC, datetime
 
@@ -6,6 +7,9 @@ import pytest
 
 from shieldon.edge.edge_entry import EdgeEntry
 from shieldon.edge.edge_safety import EdgeSafety
+from shieldon.edge.edge_set import EdgeSet
+from shieldon.edge.edge_sync_failed import EdgeSyncFailed
+from shieldon.edge.edge_sync_result import EdgeSyncResult
 from shieldon.edge.invalid_edge_setting import InvalidEdgeSetting
 from shieldon.enums.edge_exclusion import EdgeExclusion
 from shieldon.enums.ip_family import IpFamily
@@ -103,3 +107,126 @@ def test_says_why_an_entry_must_not_be_pushed(entry: str, exclusion: EdgeExclusi
 def test_names_the_setting_at_fault_or_none() -> None:
     assert InvalidEdgeSetting("bad provider").key is None
     assert isinstance(InvalidEdgeSetting("x", "max_entries"), ValueError)
+
+
+# -- Stage 4: EdgeSet, EdgeSyncFailed and EdgeSyncResult, ahead of EdgeValuesTest.php
+
+
+def test_keeps_entries_with_their_ids_versions_and_duplicates_and_changes_them_in_batches() -> None:
+    a = EdgeEntry("1.1.1.1")
+    b = EdgeEntry("1.0.0.1")
+    c = EdgeEntry("9.9.9.9")
+    edge_set = EdgeSet(
+        [a, b, EdgeEntry("1.1.1.1/32")],
+        {"1.1.1.1/32": "id-a", "5.5.5.5/32": "stray"},
+        {"ipv4": "v1", "ipv6": "w1"},
+        ["dup-1", "dup-2", "dup-1"],
+    )
+
+    assert edge_set.count() == 2
+    assert edge_set.has(a)
+    assert not edge_set.has(c)
+    assert edge_set.ref(a) == "id-a"
+    assert edge_set.ref(b) is None
+    assert edge_set.version("ipv4") == "v1"
+    assert edge_set.version("other") is None
+    assert edge_set.duplicates() == ["dup-1", "dup-2"]
+    assert edge_set.with_duplicates(["dup-2"]).duplicates() == ["dup-2"]
+    assert edge_set.with_duplicates(["dup-2"]).ref(a) == "id-a"
+    assert edge_set.with_duplicates([]).versions == {"ipv4": "v1", "ipv6": "w1"}
+
+    after = edge_set.with_changes([c], [b])
+
+    assert [e.cidr for e in after.entries()] == ["1.1.1.1/32", "9.9.9.9/32"]
+    assert after.ref(a) == "id-a"
+    assert after.versions == {"ipv4": "v1", "ipv6": "w1"}
+    assert after.duplicates() == []
+    assert list(after.with_changes([], [a], {"ipv6": "w2"}).versions.items()) == [
+        ("ipv6", "w2"),
+        ("ipv4", "v1"),
+    ]
+    assert after.with_changes([], [a]).ref(a) is None
+    assert edge_set.count() == 2
+
+
+def test_words_failures_without_the_secrets() -> None:
+    assert (
+        str(EdgeSyncFailed.invalid_request("Cloudflare"))
+        == "Cloudflare: the request could not be built; check the settings."
+    )
+    assert str(EdgeSyncFailed.unreachable("Cloudflare")) == "Cloudflare could not be reached."
+    assert (
+        str(EdgeSyncFailed.unreachable("Cloudflare", "network error"))
+        == "Cloudflare could not be reached (network error)."
+    )
+    assert str(EdgeSyncFailed.refused("Cloudflare", 502)) == "Cloudflare answered with HTTP 502."
+    assert (
+        str(
+            EdgeSyncFailed.refused(
+                "Cloudflare", 400, "bad token tok-123\nin tok-1234", ["tok-123", "", "tok-1234"]
+            )
+        )
+        == "Cloudflare answered with HTTP 400: bad token [redacted] in [redacted]"
+    )
+    assert (
+        str(EdgeSyncFailed.unexpected("Cloudflare", "no items"))
+        == "Cloudflare gave an unexpected answer: no items."
+    )
+    assert (
+        str(EdgeSyncFailed.operation_failed("Cloudflare"))
+        == "Cloudflare could not apply the change."
+    )
+    assert (
+        str(EdgeSyncFailed.operation_failed("Cloudflare", "quota exceeded for s3cr3t", ["s3cr3t"]))
+        == "Cloudflare could not apply the change: quota exceeded for [redacted]"
+    )
+    assert str(EdgeSyncFailed.still_pending("Cloudflare", 120)) == (
+        "Cloudflare was still applying the change after about 120 seconds; "
+        "the next run picks up where it stands."
+    )
+    assert EdgeSyncFailed.unreachable("Cloudflare").provider == "Cloudflare"
+    assert (
+        len(str(EdgeSyncFailed.refused("X", 400, "a" * 1000)))
+        == len("X answered with HTTP 400: ") + EdgeSyncFailed.MAX_DETAIL
+    )
+
+
+def test_words_sign_in_and_capacity_failures() -> None:
+    assert (
+        str(EdgeSyncFailed.sign_in_refused("Azure", 401)) == "Azure could not sign in (HTTP 401)."
+    )
+    assert (
+        str(EdgeSyncFailed.sign_in_refused("Azure", 400, "bad secret s3", ["s3"]))
+        == "Azure could not sign in (HTTP 400): bad secret [redacted]"
+    )
+    assert (
+        str(EdgeSyncFailed.too_many("AWS WAF", 10_001, 10_000, "lower max_entries."))
+        == "AWS WAF can hold 10000 entries here and 10001 are wanted; lower max_entries."
+    )
+
+
+def test_summarises_a_sync_in_one_line() -> None:
+    entry = EdgeEntry("192.0.2.1")
+    full = EdgeSyncResult(
+        "cloudflare",
+        "Cloudflare",
+        False,
+        added=2,
+        removed=1,
+        unchanged=40,
+        excluded={"reserved": 1, "allowed": 2},
+        over_cap=3,
+        duplicates=2,
+        error="Cloudflare could not be reached.",
+    )
+
+    assert full.summary() == (
+        "cloudflare (Cloudflare): 2 added, 1 removed, 40 unchanged; 2 duplicate items; "
+        "left out: 1 reserved, 2 allowed; at most 3 over the cap; "
+        "failed: Cloudflare could not be reached."
+    )
+    assert not full.succeeded()
+    assert EdgeSyncResult(
+        "aws", "AWS WAF", True, [entry], [entry, entry], unchanged=4
+    ).summary() == ("aws (AWS WAF): dry run, would add 1 and remove 2, 4 unchanged")
+    assert EdgeSyncResult("aws", "AWS WAF", False).succeeded()

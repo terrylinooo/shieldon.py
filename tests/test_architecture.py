@@ -67,6 +67,8 @@ NETWORK_MODULES = frozenset(
     }
 )
 PURE_NETWORK_HELPERS = frozenset({"urllib.parse"})
+QUERY_IMPORTS = frozenset({PACKAGE, "datetime", "dataclasses", "typing"})
+RULE_SQL = "shieldon.storage.sql.rule_sql"
 PRAGMA = re.compile(r"pragma:\s*no\s*cover", re.IGNORECASE)
 JUSTIFIED_PRAGMA = re.compile(r"# pragma: no cover -- platform: \S")
 
@@ -281,6 +283,23 @@ def impure_imports(tree: ast.Module) -> list[str]:
     return sorted({root for root in imported_roots(tree) if root not in PURE_STDLIB | {PACKAGE}})
 
 
+def non_query_imports(tree: ast.Module) -> list[str]:
+    return sorted({root for root in imported_roots(tree) if root not in QUERY_IMPORTS})
+
+
+def rule_sql_imports(tree: ast.Module) -> list[str]:
+    """Imports of the shared rule SQL, by any spelling an absolute import has."""
+    return sorted(
+        {
+            name
+            for name in imported_names(tree)
+            if name == RULE_SQL
+            or name.startswith(RULE_SQL + ".")
+            or name == "shieldon.storage.sql.RuleSql"
+        }
+    )
+
+
 def imported_names(tree: ast.Module) -> Iterator[str]:
     """What a file imports, by full dotted name: ``from a import b`` is ``a.b``."""
     for node in ast.walk(tree):
@@ -408,6 +427,23 @@ def test_rules_and_filters_are_stages(name: str, tree: ast.Module) -> None:
 def test_storage_implementations_are_final(name: str, tree: ast.Module) -> None:
     if in_package(name, "storage"):
         assert non_final_classes(tree) == [], f"{name} defines a class that is not @final"
+
+
+@pytest.mark.parametrize(("name", "tree"), list(modules()))
+def test_the_shared_rule_sql_stays_inside_the_storage_layers(name: str, tree: ast.Module) -> None:
+    if not in_package(name, "storage/sql"):
+        assert rule_sql_imports(tree) == [], f"{name} uses the rule SQL outside storage/sql"
+
+
+@pytest.mark.parametrize(("name", "tree"), list(modules()))
+def test_panel_queries_are_final_readonly_and_depend_only_on_core(
+    name: str, tree: ast.Module
+) -> None:
+    if in_package(name, "queries"):
+        assert mutable_classes(tree) == [], f"{name}: queries are @final frozen dataclasses"
+        assert non_query_imports(tree) == [], (
+            f"{name} imports more than shieldon, datetime, dataclasses and typing"
+        )
 
 
 @pytest.mark.parametrize(("name", "tree"), list(modules()))
@@ -591,3 +627,19 @@ def test_stage_invokable_and_impure_classes_are_caught() -> None:
     assert non_stage_classes(tree) == ["B"]
     assert non_invokable_classes(tree) == ["B", "C"]
     assert impure_imports(tree) == ["socket"]
+
+
+def test_rule_sql_and_query_imports_are_caught() -> None:
+    tree = parse(
+        "import shieldon.storage.sql.rule_sql\n"
+        "from shieldon.storage.sql.rule_sql import RuleSql\n"
+        "from shieldon.storage.sql import rule_sql\n"
+        "from shieldon.storage.sql import database\n"
+        "import json\nfrom datetime import datetime\nfrom . import x\n"
+    )
+
+    assert rule_sql_imports(tree) == [
+        "shieldon.storage.sql.rule_sql",
+        "shieldon.storage.sql.rule_sql.RuleSql",
+    ]
+    assert non_query_imports(tree) == ["json"]

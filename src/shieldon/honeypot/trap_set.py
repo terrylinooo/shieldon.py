@@ -170,7 +170,7 @@ def _decode(json_text: str | bytes, max_depth: int) -> object:
     except ValueError:
         raise _not_json(_SYNTAX_ERROR) from None
 
-    if _nests_to(data, max_depth):
+    if _php.nests_to(data, max_depth):
         raise _not_json(_DEPTH_ERROR)
 
     return data
@@ -183,28 +183,6 @@ def _not_json(reason: str) -> InvalidTrapFile:
 def _refuse_constant(name: str) -> object:
     """JSON has no NaN or Infinity, which Python's json module would read."""
     raise ValueError(name)
-
-
-def _nests_to(value: object, depth: int) -> bool:
-    """Whether arrays and objects nest ``depth`` deep in ``value``, without recursion."""
-    pending: list[tuple[object, int]] = [(value, 1)]
-
-    while pending:
-        item, level = pending.pop()
-
-        if isinstance(item, dict):
-            children: list[object] = list(item.values())
-        elif isinstance(item, list):
-            children = item
-        else:
-            continue
-
-        if level >= depth:
-            return True
-
-        pending.extend((child, level + 1) for child in children)
-
-    return False
 
 
 def _php_list(value: object) -> list[object] | None:

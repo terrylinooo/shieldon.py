@@ -46,3 +46,18 @@ def test_try_from_reads_a_case_by_its_value_and_nothing_else() -> None:
     assert _php.try_from(Action, "block") is None
     assert _php.try_from(Action, 1) is None
     assert _php.try_from(Action, None) is None
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("é", b"\xc3\xa9"),
+        # A byte surrogateescape kept is given back as that byte.
+        ("a\udcff", b"a\xff"),
+        # A lone surrogate no bytes decode to keeps its own three bytes.
+        ("a\ud800b\udcff", b"a\xed\xa0\x80b\xff"),
+        ("\udfff\ud800", b"\xed\xbf\xbf\xed\xa0\x80"),
+    ],
+)
+def test_utf8_bytes_encodes_any_text_python_can_hold(text: str, expected: bytes) -> None:
+    assert _php.utf8_bytes(text) == expected

@@ -6,10 +6,13 @@ further. PHP's ``intdiv()`` rounds toward zero, where Python's ``//`` rounds
 toward negative infinity. ``get_debug_type()`` names values in PHP terms,
 where ``type()`` names them in Python's. ``try_from()`` is an enum's
 ``tryFrom()`` on a value read from a form or a store, which may not be a
-string. These helpers keep the PHP behaviour where a message or a
+string. ``nests_to()`` counts nesting as ``json_decode()``'s depth limit
+does. ``utf8_bytes()`` is the byte string PHP holds for a text, for any
+text Python can hold. These helpers keep the PHP behaviour where a message or a
 comparison depends on it.
 """
 
+import re
 from enum import StrEnum
 from typing import Final
 
@@ -49,6 +52,51 @@ def try_from[E: StrEnum](kind: type[E], value: object) -> E | None:
         return kind(value)
     except ValueError:
         return None
+
+
+def nests_to(value: object, depth: int) -> bool:
+    """Whether lists and dicts nest ``depth`` deep in ``value``, without recursion.
+
+    ``json_decode($json, depth: $depth)`` refuses exactly the documents for
+    which this is true.
+    """
+    pending: list[tuple[object, int]] = [(value, 1)]
+
+    while pending:
+        item, level = pending.pop()
+
+        if isinstance(item, dict):
+            children: list[object] = list(item.values())
+        elif isinstance(item, list):
+            children = item
+        else:
+            continue
+
+        if level >= depth:
+            return True
+
+        pending.extend((child, level + 1) for child in children)
+
+    return False
+
+
+# Lone surrogates that are not the bytes ``surrogateescape`` stands in for.
+_FOREIGN_SURROGATES: Final = re.compile("([\ud800-\udc7f\udd00-\udfff]+)")
+
+
+def utf8_bytes(text: str) -> bytes:
+    """``text`` in UTF-8, with the bytes ``surrogateescape`` kept given back as they were.
+
+    Any other lone surrogate, which no bytes decode to, is encoded as its
+    own three bytes (``surrogatepass``), so every text has bytes to hash.
+    """
+    try:
+        return text.encode("utf-8", "surrogateescape")
+    except UnicodeEncodeError:
+        return b"".join(
+            part.encode("utf-8", "surrogatepass" if index % 2 else "surrogateescape")
+            for index, part in enumerate(_FOREIGN_SURROGATES.split(text))
+        )
 
 
 def debug_type(value: object) -> str:

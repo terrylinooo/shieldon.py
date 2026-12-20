@@ -7,7 +7,8 @@ class Cache(Protocol):
     """A key-value cache with expiry: the methods of PSR-16's CacheInterface Shieldon calls.
 
     Keys are up to 64 characters of ``[A-Za-z0-9_.]``, which every cache
-    accepts. Values are strings, integers and lists of those; a cache that
+    accepts. Values are strings, integers, and lists and str-keyed dicts of
+    those (``CacheCounterStore`` keeps a pool as a dict); a cache that
     serialises them must give back equal values. ``ttl`` is in seconds; None
     keeps the value as long as the cache likes. A cache may evict any entry
     early: a miss returns ``default``.

@@ -4,6 +4,8 @@ import hashlib
 from collections.abc import Mapping
 from typing import final
 
+from shieldon._php import utf8_bytes
+
 
 @final
 class Pool:
@@ -27,7 +29,7 @@ class Pool:
         Returns the updated pool with ``member``'s 1-based position. Entries
         that are not timestamps (a corrupt cache entry) are dropped.
         """
-        digest = hashlib.sha256(member.encode("utf-8", "surrogateescape")).hexdigest()
+        digest = hashlib.sha256(utf8_bytes(member)).hexdigest()
         kept: dict[str, int] = {}
         position = 0
         found = 0

@@ -68,6 +68,12 @@ snapshot is current.
 | `BanRequest::for()` (`for` is a keyword) | `BanRequest.for_seconds()` |
 | `Verdict::undecided()` (clashes with the `undecided` field) | `Verdict.undecided_allow()` |
 | `Paging::assert()` (`assert` is a keyword) | `Paging.check()` |
+| `EdgeSet::with()` (`with` is a keyword) | `EdgeSet.with_changes()` |
+| `DesiredBlocklist::for()` (`for` is a keyword) | `DesiredBlocklist.for_edge()` |
+| `Suppressed::$from` (`from` is a keyword) | `Suppressed.from_` |
+| `SettingValues::assertKey()`, `EdgeStateValues::assertName()` | `SettingValues.check_key()`, `EdgeStateValues.check_name()` (as `Paging.check()`) |
+| `Truncate::to($text, $max)` | `Truncate.to(text, limit)` (`max` is a builtin) |
+| `Storage/Pdo/Pdo*` (`PdoCounterStore`, `PdoSchema`, ...), `SimpleCacheCounterStore` | `storage/sql/Sql*` (`SqlCounterStore`, `SqlSchema`, ...), `storage/cache/CacheCounterStore`; `RuleSql` and `Database` keep their names |
 | `InvalidProbePattern::inExceptions()` (clashes with the `in_exceptions` field) | `InvalidProbePattern.as_exception_error()` |
 | `ProbePattern::parse()` (private constructor) | `ProbePattern.parse()`, and `ProbePattern(pattern)` runs the same checks |
 | static `DescribedStage::describe()` | `@classmethod describe()` |
@@ -227,15 +233,21 @@ A file ported before its PHP test file has interim Python tests for coverage
 `tests/edge/test_edge_values.py`, `tests/contracts/test_protocols.py`;
 stage 2: `tests/actions/test_ban_ip.py`, `tests/components/test_glob.py`,
 `tests/storage/test_paging.py`, `tests/storage/test_in_memory_counter_store.py`
-and `tests/storage/test_in_memory_rule_repository.py` (the `CounterStore` and
-`RuleRepository` contract cases run on the in-memory stores until stage 4
-ports `tests/Contracts`), `tests/inspection/test_verdict.py`,
+(its own cases; the `CounterStore` and `RuleRepository` contract cases it and
+the former `test_in_memory_rule_repository.py` ran moved into
+`tests/contracts` in stage 4), `tests/inspection/test_verdict.py`,
 `tests/inspection/test_inspection_pipeline.py`; stage 3:
 `tests/pipeline/test_stage_description.py` (every `StageDescriptionTest` case
 on `BuiltinStages.CLASSES` but the check of each settings prefix against
 `SettingsSchema`, which arrives in stage 4), `tests/test_coverage_edges.py`
 (the `CoverageEdgesTest` cases whose code is ported; the slider cache case
-waits for the CAPTCHAs)); the PHP cases arrive with their test file's stage.
+waits for the CAPTCHAs); stage 4: `tests/edge/test_desired_blocklist.py`
+(the `DesiredBlocklistTest` cases that need no `FakeEdge`, on a local edge
+that only normalises), `tests/edge/test_edge_values.py` (`EdgeSet`,
+`EdgeSyncFailed`, `EdgeSyncResult.summary()`),
+`tests/storage/test_setting_values.py`, and the stores added to
+`tests/contracts/test_protocols.py`); the PHP cases arrive with their test
+file's stage.
 
 ### New modules (no PHP counterpart)
 
@@ -246,6 +258,8 @@ waits for the CAPTCHAs)); the PHP cases arrive with their test file's stage.
 | `src/shieldon/contracts/event_dispatcher.py` | 1 | PSR-14 `EventDispatcherInterface` and `StoppableEventInterface` as Protocols |
 | `src/shieldon/contracts/cache.py` | 1 | PSR-16 `CacheInterface` as a Protocol (`get` / `set` / `delete` / `has`), for `CachedResolver` and stage 4's `CacheCounterStore` |
 | `src/shieldon/_php.py` | 1 | PHP's ASCII-only `trim()` / `strtolower()` / `strtoupper()` and `get_debug_type()` names, where a comparison or a message depends on them; stage 2 adds `intdiv()` (rounds toward zero, for the filter windows); stage 3 adds `try_from()` (an enum's `tryFrom()` on a value that may not be a string, for the component forms) |
+| `src/shieldon/contracts/sql_connection.py` | 4 | the PEP 249 connection and cursor the SQL stores use, as Protocols (`SqlConnection`, `SqlCursor`), in place of `PDO`; `_php.py` gains `nests_to()` (`json_decode()`'s depth limit, shared by the honeypot traps and the stored settings) |
+| `tests/fakes/scripted_connection.py` | 4 | a DB-API connection that records each statement and answers from a script, to check the MySQL and PostgreSQL SQL without their drivers |
 | `src/shieldon/contracts/http_client.py` | 5 | PSR-18 `ClientInterface` as a Protocol, with `HttpRequest` / `HttpResponse` dataclasses in place of PSR-7 / PSR-17 |
 | `src/shieldon/http_client/errors.py` | 5 | the PSR-18 exception family (`HttpClientError`, `NetworkError`, `RequestError`) |
 | `src/shieldon/http_client/urllib_client.py` | 5 | the default `HttpClient` on `urllib.request` (PHP has none: the user brings a PSR-18 client) |
@@ -316,6 +330,19 @@ Every intentional behavioural or structural difference is listed here.
 | `ComponentStage`, `PipelineTrial`, `Firewall` | `final readonly class` with private promoted properties | plain `@final` classes with `__slots__`; `ComponentStage.component` a read-only property | Python has no `readonly`; the collaborators stay private |
 | `TemporaryBansTest` "does not look the visitor up again" | a Mockery mock of `RuleRepository` that must receive neither `find` nor `save` | `unittest.mock.create_autospec(InMemoryRuleRepository)` and `assert_not_called()` | no Mockery in Python |
 | `stdClass` as a plain stage in `PipelineLayoutTest` / `OrderJudgeTest` | `stdClass::class` | a module-level `Plain` class, listed under its `StageDescription.for_class()` id | Python's `object` would be listed as "builtins.object" |
+| `Database` connection | a `PDO`; the driver from `PDO::ATTR_DRIVER_NAME`; `run()` returns the `PDOStatement`; `?` placeholders | any PEP 249 connection (`SqlConnection`): the dialect from the driver's module (`sqlite3`, `pymysql`/`MySQLdb`/`mysql.connector`/`mariadb`, `psycopg`/`psycopg2`/`pg8000`), or the `dialect=` argument; the SQL is written with `?` and turned into the driver's `paramstyle` (read from the most specific module of the connection's class that defines one, so `mysql.connector.connection` finds `mysql.connector.paramstyle`; `qmark` when none does) (`qmark`, `format`/`pyformat` with `%` doubled, `numeric`, `named`), or the `paramstyle=` argument; `run()` returns the row count, `rows()` / `column()` / `value()` read results; booleans are bound as 0 / 1 | Python has no PDO; the stores stay driver-neutral and stdlib-only |
+| `Database` error mode | refuses a PDO without `ERRMODE_EXCEPTION` ("requires a connection that throws on errors") | refuses a connection in autocommit mode (`autocommit` / `autocommit_mode` true, mysqlclient's `get_autocommit()` true when `autocommit` is its setter method, or any `sqlite3.Connection`, subclasses included, with `autocommit=True` or `isolation_level=None`) | DB-API drivers always raise; what `Database` needs instead is to own the commits |
+| `Database` transactions | statements autocommit outside a transaction; `atomically()` joins a transaction already open on the PDO (`inTransaction()`) | `Database` commits after each statement outside `atomically()`, and rolls back a statement that fails (or fails to commit) there, so a failed write never leaves the connection holding locks or, on PostgreSQL, in an aborted transaction (an error of the rollback itself is dropped so the statement's error is raised); `atomically()` nests by depth, opens its transaction before the callback runs (an explicit `BEGIN` on a `sqlite3` connection in legacy transaction control, which would otherwise open it only at the first write, as PDO's `beginTransaction()` does), commits once at the outermost level and rolls back on any exception; a transaction the caller opened on the raw connection is not seen, so the caller groups statements with `atomically()` (the PHP "joins a transaction the caller already opened" case does so); every statement holds an `RLock` | DB-API has no portable `inTransaction()`, and a Python process shares the connection between threads |
+| `SqlCounterStore.increment()` on MySQL | the upsert with `LAST_INSERT_ID(expr)`, then `lastInsertId()` | the same upsert, then `SELECT LAST_INSERT_ID()`, both in one `atomically()` | DB-API has no portable `lastrowid` for `LAST_INSERT_ID(expr)`; the transaction keeps both on one connection state |
+| MySQL and PostgreSQL | tested on MySQL 8.0 and PostgreSQL 17 when a DSN is set | as in PHP, the store contracts run on MySQL and PostgreSQL when `SHIELDON_TEST_{MYSQL,PGSQL}_DSN` (a URL; `_USER` / `_PASSWORD` override) is set and a driver is installed (PyMySQL, mysqlclient or MySQL Connector; psycopg or psycopg2), e.g. `SHIELDON_TEST_PGSQL_DSN=postgresql://... uv run --with psycopg pytest tests/storage/test_sql_stores.py`; an unconfigured dialect is left out of the parametrization rather than skipped; by default only SQLite runs, so the MySQL and PostgreSQL statements (upserts, `RETURNING`, `LAST_INSERT_ID`, the indexes a table lacks) are also checked as SQL on `tests/fakes/scripted_connection.py` | their drivers are not in the standard library, and the gate runs with the standard library only |
+| `SettingValues` | anything `json_encode()` accepts (objects, `JsonSerializable`, ...) and PHP's arrays | only `None`, `bool`, `int`, finite `float`, `str`, `list`, and `dict` with `str` keys, by exact type, at most 32 levels deep; a `tuple`, a `dict` with other keys, `bytes`, NaN or infinity are refused with a `ValueError` naming the setting; JSON is written compact with `ensure_ascii=False`; text that is not valid UTF-8 (lone surrogates) is refused like PHP's malformed UTF-8; stored JSON with `NaN` / `Infinity` or nested deeper than PHP would decode reads as `None` | Python's `json` would write tuples as lists, stringify int keys and read `NaN`, and the value must read back as it was written |
+| `LogEntry` invalid UTF-8 | `htmlspecialchars(ENT_QUOTES \| ENT_SUBSTITUTE)` then `htmlspecialchars_decode()` (deliberately not `mb_scrub()`) | text that cannot be UTF-8 (surrogateescape bytes or lone surrogates) has each invalid sequence replaced with U+FFFD as Python's decoder does (`errors="replace"`), then is cut at the byte limit without splitting a character | same result for ordinary invalid bytes; encoded surrogates and overlong forms may get a different number of U+FFFD |
+| `LogEntry`, `EdgeSyncResult`, `EdgeSyncRecord` | `final readonly class` | frozen dataclasses (`slots=True`); `EdgeSyncResult.held` a `tuple` (or `None`), `excluded` a `dict` | Python has no `readonly` |
+| `InMemoryLogRepository`, `InMemorySettingsRepository`, `InMemoryEdgeStateRepository`, `CacheCounterStore` | per request, no locking | every public method of the in-memory stores holds a `threading.Lock`; `CacheCounterStore` is as atomic as its cache (as PHP's PSR-16 store) | as for `InMemoryCounterStore` above |
+| `Dashboard` | `final readonly class` with private promoted properties | `@final` frozen dataclass with public fields `rules`, `logs`, `clock`, `days` (checked to be 1 to 90) and `__call__` | the arch rule asks for frozen dataclasses; Python has no private fields |
+| Hashed keys and pool members (`SqlCounterStore`, `CacheCounterStore`, `Pool`) | `hash('sha256', $string)` on PHP's bytes | `sha256` of `_php.utf8_bytes(text)`: UTF-8, the bytes `surrogateescape` kept given back as they were, and any other lone surrogate (which no request bytes decode to) as its own three bytes (`surrogatepass`) | PHP strings are bytes and always hash; a Python `str` may hold a lone surrogate that `surrogateescape` cannot encode |
+| File-backed store | none: PHP has no file store; the PDO stores on `sqlite:/path` | none either: the file-backed stores are `SqlCounterStore` and the other `Sql*` stores on `sqlite3.connect(path)` (with `check_same_thread=False` to share it between threads) | SQLite already gives a file store locking and atomic upserts |
+| `AlertThrottle` times | `DateTimeImmutable` from the counter keys in the clock's zone | `Timestamp.at(ts).astimezone(now.tzinfo)` | same instant and zone |
 
 ## Architecture rules
 
@@ -333,11 +360,11 @@ stage that has code it applies to, and its status changes to `done` then.
 | no debugging leftovers | no `print`, `breakpoint`, `pprint`, `pdb`, `ipdb` | 0 | done |
 | Eloquent models stay inside the Laravel storage layer | none: Laravel is out of scope | - | n/a |
 | storage implementations are final | classes in `shieldon/storage` are `@final` | 2 | done |
-| the shared rule SQL stays inside the storage layers | `shieldon.storage.sql.rule_sql` is imported only from `shieldon/storage/sql` | 4 | todo |
+| the shared rule SQL stays inside the storage layers | `shieldon.storage.sql.rule_sql` is imported only from `shieldon/storage/sql` | 4 | done |
 | actions are final invokable classes | classes in `shieldon/actions` are `@final` and define `__call__` | 2 | done |
 | events are final readonly value objects | classes in `shieldon/events` are `@final` frozen dataclasses | 1 | done |
 | actions depend only on Core and PSR interfaces | `shieldon/actions` imports only `shieldon` and pure stdlib (`typing`, `datetime`, `dataclasses`, `collections`, `enum`, `types`, `abc`, `functools`) | 2 | done |
-| panel queries are final readonly and depend only on Core | classes in `shieldon/queries` are `@final` frozen dataclasses importing only `shieldon`, `datetime`, `dataclasses`, `typing` | 4 | todo |
+| panel queries are final readonly and depend only on Core | classes in `shieldon/queries` are `@final` frozen dataclasses importing only `shieldon`, `datetime`, `dataclasses`, `typing` | 4 | done |
 | the enums folder holds only enums | `shieldon/enums` defines only `Enum` subclasses | 0 | done |
 | enums live only in the enums folder | no `Enum` subclass outside `shieldon/enums` | 0 | done |
 | alert classes are final (`Alerts`, `Dispatch`) | classes in `shieldon/alerts` and `shieldon/dispatch` are `@final` | 1 | done |
@@ -376,18 +403,18 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `src/Core/Alerts/AlertComposer.php` | `src/shieldon/alerts/alert_composer.py` | 6 | todo |
 | `src/Core/Alerts/AlertFailed.php` | `src/shieldon/alerts/alert_failed.py` | 6 | todo |
 | `src/Core/Alerts/AlertLog.php` | `src/shieldon/alerts/alert_log.py` | 6 | todo |
-| `src/Core/Alerts/AlertThrottle.php` | `src/shieldon/alerts/alert_throttle.py` | 4 | todo |
+| `src/Core/Alerts/AlertThrottle.php` | `src/shieldon/alerts/alert_throttle.py` | 4 | done |
 | `src/Core/Alerts/DeferredAlerts.php` | `src/shieldon/alerts/deferred_alerts.py` | 6 | todo |
 | `src/Core/Alerts/DiscordWebhookSender.php` | `src/shieldon/alerts/discord_webhook_sender.py` | 6 | todo |
-| `src/Core/Alerts/InvalidAlertSetting.php` | `src/shieldon/alerts/invalid_alert_setting.py` | 4 | todo |
+| `src/Core/Alerts/InvalidAlertSetting.php` | `src/shieldon/alerts/invalid_alert_setting.py` | 4 | done |
 | `src/Core/Alerts/Psr18WebhookPoster.php` | `src/shieldon/alerts/urllib_webhook_poster.py` | 6 | todo |
 | `src/Core/Alerts/Secret.php` | `src/shieldon/alerts/secret.py` | 4 | todo |
 | `src/Core/Alerts/SendBanAlerts.php` | `src/shieldon/alerts/send_ban_alerts.py` | 6 | todo |
 | `src/Core/Alerts/SlackWebhookSender.php` | `src/shieldon/alerts/slack_webhook_sender.py` | 6 | todo |
-| `src/Core/Alerts/Suppressed.php` | `src/shieldon/alerts/suppressed.py` | 4 | todo |
+| `src/Core/Alerts/Suppressed.php` | `src/shieldon/alerts/suppressed.py` | 4 | done |
 | `src/Core/Alerts/TelegramBotSender.php` | `src/shieldon/alerts/telegram_bot_sender.py` | 6 | todo |
-| `src/Core/Alerts/ThrottleDecision.php` | `src/shieldon/alerts/throttle_decision.py` | 4 | todo |
-| `src/Core/Alerts/Truncate.php` | `src/shieldon/alerts/truncate.py` | 4 | todo |
+| `src/Core/Alerts/ThrottleDecision.php` | `src/shieldon/alerts/throttle_decision.py` | 4 | done |
+| `src/Core/Alerts/Truncate.php` | `src/shieldon/alerts/truncate.py` | 4 | done |
 | `src/Core/Alerts/WebhookUrl.php` | `src/shieldon/alerts/webhook_url.py` | 6 | todo |
 | `src/Core/Auth/Base32.php` | `src/shieldon/auth/base32.py` | 1 | done |
 | `src/Core/Auth/RecoveryCodes.php` | `src/shieldon/auth/recovery_codes.py` | 1 | done |
@@ -425,12 +452,12 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `src/Core/Contracts/Clock.php` | `src/shieldon/contracts/clock.py` | 1 | done |
 | `src/Core/Contracts/ComponentRepository.php` | `src/shieldon/contracts/component_repository.py` | 3 | done |
 | `src/Core/Contracts/CounterStore.php` | `src/shieldon/contracts/counter_store.py` | 1 | done |
-| `src/Core/Contracts/EdgeBlocklist.php` | `src/shieldon/contracts/edge_blocklist.py` | 4 | todo |
+| `src/Core/Contracts/EdgeBlocklist.php` | `src/shieldon/contracts/edge_blocklist.py` | 4 | done |
 | `src/Core/Contracts/EdgeHttp.php` | `src/shieldon/contracts/edge_http.py` | 7 | todo |
-| `src/Core/Contracts/EdgeStateRepository.php` | `src/shieldon/contracts/edge_state_repository.py` | 4 | todo |
+| `src/Core/Contracts/EdgeStateRepository.php` | `src/shieldon/contracts/edge_state_repository.py` | 4 | done |
 | `src/Core/Contracts/FormPoster.php` | `src/shieldon/contracts/form_poster.py` | 1 | done |
 | `src/Core/Contracts/HostnameResolver.php` | `src/shieldon/contracts/hostname_resolver.py` | 1 | done |
-| `src/Core/Contracts/LogRepository.php` | `src/shieldon/contracts/log_repository.py` | 4 | todo |
+| `src/Core/Contracts/LogRepository.php` | `src/shieldon/contracts/log_repository.py` | 4 | done |
 | `src/Core/Contracts/RuleRepository.php` | `src/shieldon/contracts/rule_repository.py` | 1 | done |
 | `src/Core/Contracts/SecretBox.php` | `src/shieldon/contracts/secret_box.py` | 4 | todo |
 | `src/Core/Contracts/SettingsRepository.php` | `src/shieldon/contracts/settings_repository.py` | 1 | done |
@@ -445,19 +472,19 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `src/Core/Edge/AzureClientCredentials.php` | `src/shieldon/edge/azure_client_credentials.py` | 7 | todo |
 | `src/Core/Edge/AzureWafPolicy.php` | `src/shieldon/edge/azure_waf_policy.py` | 7 | todo |
 | `src/Core/Edge/CloudflareIpList.php` | `src/shieldon/edge/cloudflare_ip_list.py` | 7 | todo |
-| `src/Core/Edge/DesiredBlocklist.php` | `src/shieldon/edge/desired_blocklist.py` | 4 | todo |
-| `src/Core/Edge/DesiredSet.php` | `src/shieldon/edge/desired_set.py` | 4 | todo |
+| `src/Core/Edge/DesiredBlocklist.php` | `src/shieldon/edge/desired_blocklist.py` | 4 | done |
+| `src/Core/Edge/DesiredSet.php` | `src/shieldon/edge/desired_set.py` | 4 | done |
 | `src/Core/Edge/EdgeEntry.php` | `src/shieldon/edge/edge_entry.py` | 1 | done |
 | `src/Core/Edge/EdgeJson.php` | `src/shieldon/edge/edge_json.py` | 7 | todo |
 | `src/Core/Edge/EdgeLog.php` | `src/shieldon/edge/edge_log.py` | 7 | todo |
 | `src/Core/Edge/EdgeProviders.php` | `src/shieldon/edge/edge_providers.py` | 7 | todo |
 | `src/Core/Edge/EdgeResponse.php` | `src/shieldon/edge/edge_response.py` | 7 | todo |
 | `src/Core/Edge/EdgeSafety.php` | `src/shieldon/edge/edge_safety.py` | 1 | done |
-| `src/Core/Edge/EdgeSet.php` | `src/shieldon/edge/edge_set.py` | 4 | todo |
+| `src/Core/Edge/EdgeSet.php` | `src/shieldon/edge/edge_set.py` | 4 | done |
 | `src/Core/Edge/EdgeSync.php` | `src/shieldon/edge/edge_sync.py` | 7 | todo |
-| `src/Core/Edge/EdgeSyncFailed.php` | `src/shieldon/edge/edge_sync_failed.py` | 4 | todo |
-| `src/Core/Edge/EdgeSyncRecord.php` | `src/shieldon/edge/edge_sync_record.py` | 4 | todo |
-| `src/Core/Edge/EdgeSyncResult.php` | `src/shieldon/edge/edge_sync_result.py` | 4 | todo |
+| `src/Core/Edge/EdgeSyncFailed.php` | `src/shieldon/edge/edge_sync_failed.py` | 4 | done |
+| `src/Core/Edge/EdgeSyncRecord.php` | `src/shieldon/edge/edge_sync_record.py` | 4 | done |
+| `src/Core/Edge/EdgeSyncResult.php` | `src/shieldon/edge/edge_sync_result.py` | 4 | done |
 | `src/Core/Edge/GoogleAddressGroups.php` | `src/shieldon/edge/google_address_groups.py` | 7 | todo |
 | `src/Core/Edge/GoogleServiceAccount.php` | `src/shieldon/edge/google_service_account.py` | 7 | todo |
 | `src/Core/Edge/InvalidEdgeSetting.php` | `src/shieldon/edge/invalid_edge_setting.py` | 1 | done |
@@ -540,8 +567,8 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `src/Core/Inspection/Tripwire.php` | `src/shieldon/inspection/tripwire.py` | 2 | done |
 | `src/Core/Inspection/Verdict.php` | `src/shieldon/inspection/verdict.py` | 2 | done |
 | `src/Core/Inspection/Visitor.php` | `src/shieldon/inspection/visitor.py` | 1 | done |
-| `src/Core/Logs/LogEntry.php` | `src/shieldon/logs/log_entry.py` | 4 | todo |
-| `src/Core/Logs/LogQuery.php` | `src/shieldon/logs/log_query.py` | 4 | todo |
+| `src/Core/Logs/LogEntry.php` | `src/shieldon/logs/log_entry.py` | 4 | done |
+| `src/Core/Logs/LogQuery.php` | `src/shieldon/logs/log_query.py` | 4 | done |
 | `src/Core/Net/Hostname.php` | `src/shieldon/net/hostname.py` | 1 | done |
 | `src/Core/Net/IpAddress.php` | `src/shieldon/net/ip_address.py` | 1 | done |
 | `src/Core/Net/IpRange.php` | `src/shieldon/net/ip_range.py` | 1 | done |
@@ -560,9 +587,9 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `src/Core/Probes/ProbeMatch.php` | `src/shieldon/probes/probe_match.py` | 2 | done |
 | `src/Core/Probes/ProbePattern.php` | `src/shieldon/probes/probe_pattern.py` | 2 | done |
 | `src/Core/Probes/StaticAppRoutes.php` | `src/shieldon/probes/static_app_routes.py` | 2 | done |
-| `src/Core/Queries/DailyCount.php` | `src/shieldon/queries/daily_count.py` | 4 | todo |
-| `src/Core/Queries/Dashboard.php` | `src/shieldon/queries/dashboard.py` | 4 | todo |
-| `src/Core/Queries/DashboardStats.php` | `src/shieldon/queries/dashboard_stats.py` | 4 | todo |
+| `src/Core/Queries/DailyCount.php` | `src/shieldon/queries/daily_count.py` | 4 | done |
+| `src/Core/Queries/Dashboard.php` | `src/shieldon/queries/dashboard.py` | 4 | done |
+| `src/Core/Queries/DashboardStats.php` | `src/shieldon/queries/dashboard_stats.py` | 4 | done |
 | `src/Core/Rules/Escalation.php` | `src/shieldon/rules/escalation.py` | 2 | done |
 | `src/Core/Rules/RequestedBans.php` | `src/shieldon/rules/requested_bans.py` | 3 | done |
 | `src/Core/Rules/Rule.php` | `src/shieldon/rules/rule.py` | 1 | done |
@@ -572,24 +599,24 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `src/Core/Settings/Settings.php` | `src/shieldon/settings/settings.py` | 4 | todo |
 | `src/Core/Settings/SettingsSchema.php` | `src/shieldon/settings/settings_schema.py` | 4 | todo |
 | `src/Core/Settings/UnreadableSecret.php` | `src/shieldon/settings/unreadable_secret.py` | 4 | todo |
-| `src/Core/Storage/EdgeStateValues.php` | `src/shieldon/storage/edge_state_values.py` | 4 | todo |
+| `src/Core/Storage/EdgeStateValues.php` | `src/shieldon/storage/edge_state_values.py` | 4 | done |
 | `src/Core/Storage/InMemoryCounterStore.php` | `src/shieldon/storage/in_memory_counter_store.py` | 2 | done |
-| `src/Core/Storage/InMemoryEdgeStateRepository.php` | `src/shieldon/storage/in_memory_edge_state_repository.py` | 4 | todo |
-| `src/Core/Storage/InMemoryLogRepository.php` | `src/shieldon/storage/in_memory_log_repository.py` | 4 | todo |
+| `src/Core/Storage/InMemoryEdgeStateRepository.php` | `src/shieldon/storage/in_memory_edge_state_repository.py` | 4 | done |
+| `src/Core/Storage/InMemoryLogRepository.php` | `src/shieldon/storage/in_memory_log_repository.py` | 4 | done |
 | `src/Core/Storage/InMemoryRuleRepository.php` | `src/shieldon/storage/in_memory_rule_repository.py` | 2 | done |
-| `src/Core/Storage/InMemorySettingsRepository.php` | `src/shieldon/storage/in_memory_settings_repository.py` | 4 | todo |
+| `src/Core/Storage/InMemorySettingsRepository.php` | `src/shieldon/storage/in_memory_settings_repository.py` | 4 | done |
 | `src/Core/Storage/Paging.php` | `src/shieldon/storage/paging.py` | 2 | done |
-| `src/Core/Storage/Pdo/Database.php` | `src/shieldon/storage/sql/database.py` | 4 | todo |
-| `src/Core/Storage/Pdo/PdoCounterStore.php` | `src/shieldon/storage/sql/sql_counter_store.py` | 4 | todo |
-| `src/Core/Storage/Pdo/PdoEdgeStateRepository.php` | `src/shieldon/storage/sql/sql_edge_state_repository.py` | 4 | todo |
-| `src/Core/Storage/Pdo/PdoLogRepository.php` | `src/shieldon/storage/sql/sql_log_repository.py` | 4 | todo |
-| `src/Core/Storage/Pdo/PdoRuleRepository.php` | `src/shieldon/storage/sql/sql_rule_repository.py` | 4 | todo |
-| `src/Core/Storage/Pdo/PdoSchema.php` | `src/shieldon/storage/sql/sql_schema.py` | 4 | todo |
-| `src/Core/Storage/Pdo/PdoSettingsRepository.php` | `src/shieldon/storage/sql/sql_settings_repository.py` | 4 | todo |
-| `src/Core/Storage/Pdo/RuleSql.php` | `src/shieldon/storage/sql/rule_sql.py` | 4 | todo |
+| `src/Core/Storage/Pdo/Database.php` | `src/shieldon/storage/sql/database.py` | 4 | done |
+| `src/Core/Storage/Pdo/PdoCounterStore.php` | `src/shieldon/storage/sql/sql_counter_store.py` | 4 | done |
+| `src/Core/Storage/Pdo/PdoEdgeStateRepository.php` | `src/shieldon/storage/sql/sql_edge_state_repository.py` | 4 | done |
+| `src/Core/Storage/Pdo/PdoLogRepository.php` | `src/shieldon/storage/sql/sql_log_repository.py` | 4 | done |
+| `src/Core/Storage/Pdo/PdoRuleRepository.php` | `src/shieldon/storage/sql/sql_rule_repository.py` | 4 | done |
+| `src/Core/Storage/Pdo/PdoSchema.php` | `src/shieldon/storage/sql/sql_schema.py` | 4 | done |
+| `src/Core/Storage/Pdo/PdoSettingsRepository.php` | `src/shieldon/storage/sql/sql_settings_repository.py` | 4 | done |
+| `src/Core/Storage/Pdo/RuleSql.php` | `src/shieldon/storage/sql/rule_sql.py` | 4 | done |
 | `src/Core/Storage/Pool.php` | `src/shieldon/storage/pool.py` | 2 | done |
-| `src/Core/Storage/SettingValues.php` | `src/shieldon/storage/setting_values.py` | 4 | todo |
-| `src/Core/Storage/SimpleCache/SimpleCacheCounterStore.php` | `src/shieldon/storage/cache/cache_counter_store.py` | 4 | todo |
+| `src/Core/Storage/SettingValues.php` | `src/shieldon/storage/setting_values.py` | 4 | done |
+| `src/Core/Storage/SimpleCache/SimpleCacheCounterStore.php` | `src/shieldon/storage/cache/cache_counter_store.py` | 4 | done |
 
 ### Tests: `tests/Core`, `tests/Contracts`, `tests/ArchTest.php`
 
@@ -597,11 +624,11 @@ counterpart, with the reason). Stage is where the file is ported; see
 | --- | --- | --- | --- |
 | `tests/ArchTest.php` | `tests/test_architecture.py` | 0 | partial (see [Architecture rules](#architecture-rules)) |
 | `tests/Pest.php` | `pyproject.toml` `[tool.pytest.ini_options]` + `tests/conftest.py` when needed | 0 | n/a (Pest bootstrap: the contract files it requires are plain imports in Python) |
-| `tests/Contracts/CounterStoreContract.php` | `tests/contracts/counter_store_contract.py` | 4 | todo |
-| `tests/Contracts/EdgeStateRepositoryContract.php` | `tests/contracts/edge_state_repository_contract.py` | 4 | todo |
-| `tests/Contracts/LogRepositoryContract.php` | `tests/contracts/log_repository_contract.py` | 4 | todo |
-| `tests/Contracts/RuleRepositoryContract.php` | `tests/contracts/rule_repository_contract.py` | 4 | todo |
-| `tests/Contracts/SettingsRepositoryContract.php` | `tests/contracts/settings_repository_contract.py` | 4 | todo |
+| `tests/Contracts/CounterStoreContract.php` | `tests/contracts/counter_store_contract.py` | 4 | done |
+| `tests/Contracts/EdgeStateRepositoryContract.php` | `tests/contracts/edge_state_repository_contract.py` | 4 | done |
+| `tests/Contracts/LogRepositoryContract.php` | `tests/contracts/log_repository_contract.py` | 4 | done |
+| `tests/Contracts/RuleRepositoryContract.php` | `tests/contracts/rule_repository_contract.py` | 4 | done |
+| `tests/Contracts/SettingsRepositoryContract.php` | `tests/contracts/settings_repository_contract.py` | 4 | done |
 | `tests/Core/Access/PermissionsTest.php` | `tests/access/test_permissions.py` | 1 | done |
 | `tests/Core/Actions/AllowIpTest.php` | `tests/actions/test_allow_ip.py` | 4 | todo |
 | `tests/Core/Actions/ArrangePipelineTest.php` | `tests/actions/test_arrange_pipeline.py` | 4 | todo |
@@ -614,11 +641,11 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `tests/Core/Actions/UpdateSettingsTest.php` | `tests/actions/test_update_settings.py` | 4 | todo |
 | `tests/Core/Alerts/AlertComposerTest.php` | `tests/alerts/test_alert_composer.py` | 6 | todo |
 | `tests/Core/Alerts/AlertTest.php` | `tests/alerts/test_alert.py` | 6 | todo |
-| `tests/Core/Alerts/AlertThrottleTest.php` | `tests/alerts/test_alert_throttle.py` | 4 | todo |
+| `tests/Core/Alerts/AlertThrottleTest.php` | `tests/alerts/test_alert_throttle.py` | 4 | done |
 | `tests/Core/Alerts/DeferredAlertsTest.php` | `tests/alerts/test_deferred_alerts.py` | 6 | todo |
 | `tests/Core/Alerts/SendBanAlertsTest.php` | `tests/alerts/test_send_ban_alerts.py` | 6 | todo |
 | `tests/Core/Alerts/SendersTest.php` | `tests/alerts/test_senders.py` | 6 | todo |
-| `tests/Core/Alerts/TruncateTest.php` | `tests/alerts/test_truncate.py` | 4 | todo |
+| `tests/Core/Alerts/TruncateTest.php` | `tests/alerts/test_truncate.py` | 4 | done |
 | `tests/Core/Auth/TotpTest.php` | `tests/auth/test_totp.py` | 1 | done |
 | `tests/Core/Branding/LogoTest.php` | `tests/branding/test_logo.py` | 1 | done |
 | `tests/Core/Captcha/HtmlTest.php` | `tests/captcha/test_html.py` | 5 | todo |
@@ -660,7 +687,7 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `tests/Core/Fakes/RecordingSender.php` | `tests/fakes/recording_sender.py` | 6 | todo |
 | `tests/Core/Fakes/ReversingSecretBox.php` | `tests/fakes/reversing_secret_box.py` | 4 | todo |
 | `tests/Core/Fakes/ScriptedEdgeHttp.php` | `tests/fakes/scripted_edge_http.py` | 7 | todo |
-| `tests/Core/Fakes/TestDatabases.php` | `tests/fakes/databases.py` | 4 | todo |
+| `tests/Core/Fakes/TestDatabases.php` | `tests/fakes/databases.py` | 4 | done |
 | `tests/Core/Filters/CookieFilterTest.php` | `tests/filters/test_cookie_filter.py` | 2 | done |
 | `tests/Core/Filters/FrequencyFilterTest.php` | `tests/filters/test_frequency_filter.py` | 2 | done |
 | `tests/Core/Filters/MultiSessionFilterTest.php` | `tests/filters/test_multi_session_filter.py` | 2 | done |
@@ -673,7 +700,7 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `tests/Core/Http/EdgeRangesTest.php` | `tests/http/test_edge_ranges.py` | 1 | done |
 | `tests/Core/Http/RequestPathTest.php` | `tests/http/test_request_path.py` | 1 | done |
 | `tests/Core/Http/VisitorFactoryTest.php` | `tests/http/test_visitor_factory.py` | 1 | done |
-| `tests/Core/Logs/LogEntryTest.php` | `tests/logs/test_log_entry.py` | 4 | todo |
+| `tests/Core/Logs/LogEntryTest.php` | `tests/logs/test_log_entry.py` | 4 | done |
 | `tests/Core/Net/HostnameTest.php` | `tests/net/test_hostname.py` | 1 | done |
 | `tests/Core/Net/IpAddressTest.php` | `tests/net/test_ip_address.py` | 1 | done |
 | `tests/Core/Net/IpRangeTest.php` | `tests/net/test_ip_range.py` | 1 | done |
@@ -688,7 +715,7 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `tests/Core/Probes/ProbeCatalogueTest.php` | `tests/probes/test_probe_catalogue.py` | 2 | done |
 | `tests/Core/Probes/ProbePatternTest.php` | `tests/probes/test_probe_pattern.py` | 2 | done |
 | `tests/Core/Probes/StaticAppRoutesTest.php` | `tests/probes/test_static_app_routes.py` | 2 | done |
-| `tests/Core/Queries/DashboardTest.php` | `tests/queries/test_dashboard.py` | 4 | todo |
+| `tests/Core/Queries/DashboardTest.php` | `tests/queries/test_dashboard.py` | 4 | done |
 | `tests/Core/ReleaseTest.php` | `tests/test_release.py` | 8 | todo |
 | `tests/Core/Rules/HeaderRuleTest.php` | `tests/rules/test_header_rule.py` | 2 | done |
 | `tests/Core/Rules/HoneypotRuleTest.php` | `tests/rules/test_honeypot_rule.py` | 2 | done |
@@ -703,10 +730,10 @@ counterpart, with the reason). Stage is where the file is ported; see
 | `tests/Core/Rules/TrustedBotRuleTest.php` | `tests/rules/test_trusted_bot_rule.py` | 2 | done |
 | `tests/Core/Rules/UserAgentRuleTest.php` | `tests/rules/test_user_agent_rule.py` | 2 | done |
 | `tests/Core/Settings/SettingsTest.php` | `tests/settings/test_settings.py` | 4 | todo |
-| `tests/Core/Storage/DatabaseTest.php` | `tests/storage/test_database.py` | 4 | todo |
-| `tests/Core/Storage/EdgeStateValuesTest.php` | `tests/storage/test_edge_state_values.py` | 4 | todo |
-| `tests/Core/Storage/InMemoryCounterStoreTest.php` | `tests/storage/test_in_memory_counter_store.py` | 4 | todo |
-| `tests/Core/Storage/InMemoryStoresTest.php` | `tests/storage/test_in_memory_stores.py` | 4 | todo |
-| `tests/Core/Storage/PdoStoresTest.php` | `tests/storage/test_sql_stores.py` | 4 | todo |
-| `tests/Core/Storage/SimpleCacheCounterStoreTest.php` | `tests/storage/test_cache_counter_store.py` | 4 | todo |
+| `tests/Core/Storage/DatabaseTest.php` | `tests/storage/test_database.py` | 4 | done |
+| `tests/Core/Storage/EdgeStateValuesTest.php` | `tests/storage/test_edge_state_values.py` | 4 | done |
+| `tests/Core/Storage/InMemoryCounterStoreTest.php` | `tests/storage/test_in_memory_counter_store.py` | 4 | done |
+| `tests/Core/Storage/InMemoryStoresTest.php` | `tests/storage/test_in_memory_stores.py` | 4 | done |
+| `tests/Core/Storage/PdoStoresTest.php` | `tests/storage/test_sql_stores.py` | 4 | done |
+| `tests/Core/Storage/SimpleCacheCounterStoreTest.php` | `tests/storage/test_cache_counter_store.py` | 4 | done |
 | `tests/Core/VisitorTest.php` | `tests/test_visitor.py` | 1 | done |
