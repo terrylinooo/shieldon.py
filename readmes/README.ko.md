@@ -59,7 +59,7 @@ Shieldon은 애플리케이션이 요청을 처리하기 전에 모든 요청을
 - **[알림](https://terrylinooo.github.io/shieldon.py/ko/guide/alerts.html)**: 폭주 방지(flood protection)가 적용된 Slack, Discord, Telegram 알림.
 - **[런타임 설정 및 액션](https://terrylinooo.github.io/shieldon.py/ko/guide/actions.html)**: 배포 없이 차단, 차단 해제, 허용, 정리 및 제한치 변경.
 - **[미들웨어](https://terrylinooo.github.io/shieldon.py/ko/guide/middleware.html)**: ASGI 미들웨어와 WSGI 미들웨어 하나씩, Django, Flask, FastAPI, Starlette, Litestar, Quart, Falcon, Pyramid, Bottle, Sanic, aiohttp용 레시피 제공.
-- **[다중 서버 운영](https://terrylinooo.github.io/shieldon.py/ko/guide/several-servers.html)**: 직접 설치한 DB-API 드라이버를 통해 SQLite, MySQL, MariaDB 또는 PostgreSQL을 모든 서버와 워커가 공유.
+- **[여러 서버에서 실행하기](https://terrylinooo.github.io/shieldon.py/ko/guide/several-servers.html)**: 직접 설치한 DB-API 드라이버를 통해 SQLite, MySQL, MariaDB 또는 PostgreSQL을 모든 서버와 워커가 공유.
 
 ## 설치
 
@@ -174,7 +174,7 @@ counters.prune()
   [알림](https://terrylinooo.github.io/shieldon.py/ko/guide/alerts.html),
   [엣지 방화벽](https://terrylinooo.github.io/shieldon.py/ko/guide/edge-firewalls.html),
   [fail2ban으로 서버에서 차단](https://terrylinooo.github.io/shieldon.py/ko/guide/fail2ban.html),
-  [다중 서버 환경에서 실행](https://terrylinooo.github.io/shieldon.py/ko/guide/several-servers.html),
+  [여러 서버에서 실행하기](https://terrylinooo.github.io/shieldon.py/ko/guide/several-servers.html),
   [알려진 제한 사항](https://terrylinooo.github.io/shieldon.py/ko/guide/known-limitations.html).
 - **확장:** [확장하기](https://terrylinooo.github.io/shieldon.py/ko/guide/extending.html).
 - **기여자:** [PORTING.md](https://github.com/terrylinooo/shieldon.py/blob/main/PORTING.md)는 이 포팅판이 PHP 소스를 어떻게 따르는지와 의도적으로 달라진 모든 부분을 설명합니다.

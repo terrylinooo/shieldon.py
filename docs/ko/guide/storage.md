@@ -46,10 +46,10 @@ db = Database(psycopg.connect("postgresql://myapp:secret@127.0.0.1/myapp"))
 SqlSchema(db).create()
 ```
 
-- **트랜잭션.** 연결은 autocommit 모드여서는 안 됩니다. `Database`는 각 구문을 실행할 때마다 커밋하며, 일부 구문은 하나의 트랜잭션(`db.atomically()`)으로 묶습니다. 연결의 트랜잭션 관리는 `Database`에 맡기고, 저장소에는 애플리케이션의 연결이 아닌 전용 연결을 제공하십시오.
-- **스레드.** 모든 구문은 잠금을 잡으므로, 드라이버가 허용한다면(`sqlite3.connect(check_same_thread=False)`) 한 프로세스의 스레드들이 연결을 공유할 수 있습니다. ASGI 미들웨어는 방화벽을 워커 스레드에서 실행하므로 이 점이 중요합니다. 연결이 하나의 스레드에 머물러야 하는 드라이버라면 스레드마다 별도의 연결을 제공하십시오.
-- **MySQL.** `SqlCounterStore`는 같은 연결에서 `LAST_INSERT_ID()`로 새 값을 읽으므로 카운터 저장소에는 전용 연결을 제공하십시오. upsert는 MySQL 8.0.20부터 지원 중단(deprecated)되었지만 여전히 지원되는 `VALUES(column)`을 사용하므로 MariaDB와 MySQL 5.7에서도 계속 동작합니다.
-- **모든 서버에 하나의 데이터베이스.** `SqlSchema(db).create()`는 배포할 때마다 한 번 실행하십시오. [여러 서버에서 실행하기](several-servers.md)를 참고하십시오.
+- **트랜잭션.** 연결은 autocommit 모드여서는 안 됩니다. `Database`는 각 구문을 실행할 때마다 커밋하며, 일부 구문은 하나의 트랜잭션(`db.atomically()`)으로 묶습니다. 연결의 트랜잭션 관리는 `Database`에 맡기고, 저장소에는 애플리케이션의 연결이 아닌 전용 연결을 제공하세요.
+- **스레드.** 모든 구문은 잠금을 잡으므로, 드라이버가 허용한다면(`sqlite3.connect(check_same_thread=False)`) 한 프로세스의 스레드들이 연결을 공유할 수 있습니다. ASGI 미들웨어는 방화벽을 워커 스레드에서 실행하므로 이 점이 중요합니다. 연결이 하나의 스레드에 머물러야 하는 드라이버라면 스레드마다 별도의 연결을 제공하세요.
+- **MySQL.** `SqlCounterStore`는 같은 연결에서 `LAST_INSERT_ID()`로 새 값을 읽으므로 카운터 저장소에는 전용 연결을 제공하세요. upsert는 MySQL 8.0.20부터 지원 중단(deprecated)되었지만 여전히 지원되는 `VALUES(column)`을 사용하므로 MariaDB와 MySQL 5.7에서도 계속 동작합니다.
+- **모든 서버에 하나의 데이터베이스.** `SqlSchema(db).create()`는 배포할 때마다 한 번 실행하세요. [여러 서버에서 실행하기](several-servers.md)를 참고하세요.
 
 `SqlSchema(db).statements()`는 실행할 SQL을 반환하므로 직접 사용하는 마이그레이션 도구에 활용할 수 있으며, `drop()`은 테이블을 삭제합니다.
 
@@ -73,7 +73,7 @@ SqlSchema(db).create()
 
 | 저장소 | 사용 시점 |
 |---|---|
-| `SqlCounterStore(db, clock)` | 데이터베이스: 원자적이며, 이를 사용하는 모든 프로세스가 공유합니다. 만료된 행을 삭제하도록 `counters.prune()`을 스케줄링하십시오. |
+| `SqlCounterStore(db, clock)` | 데이터베이스: 원자적이며, 이를 사용하는 모든 프로세스가 공유합니다. 만료된 행을 삭제하도록 `counters.prune()`을 스케줄링하세요. |
 | `CacheCounterStore(cache, clock)` | `Cache` 계약을 구현한 직접 구성한 캐시(Redis, Memcached). 각 갱신이 읽기 후 쓰기로 이루어지므로, 같은 카운터를 두고 경쟁하는 요청에서 카운트가 누락될 수 있습니다. 정리는 캐시 자체의 만료가 처리합니다. |
 | `InMemoryCounterStore(clock)` | 단일 프로세스 전용으로, 테스트와 스크립트에 사용합니다. 모든 워커가 각자 따로 집계합니다. |
 

@@ -23,9 +23,9 @@ CAPTCHA 시크릿을 공유해야 합니다. 그렇지 않으면 각자 따로 �
 |---|---|---|
 | 규칙(차단, 허용, 임시 차단과 그 격상 시도) | 데이터베이스, `shieldon_rules`(`SqlRuleRepository`) | 데이터베이스 |
 | 로그(기록하는 경우) | 데이터베이스, `shieldon_logs`(`SqlLogRepository`) | 데이터베이스 |
-| 런타임 설정, 파이프라인 순서와 스위치 | 데이터베이스, `shieldon_settings`(`SqlSettingsRepository`) | 데이터베이스. 각 프로세스는 스테이지를 만들 때 이를 읽음 |
+| 런타임 설정, 파이프라인 순서와 스위치 | 데이터베이스, `shieldon_settings`(`SqlSettingsRepository`) | 데이터베이스. 각 프로세스는 단계를 만들 때 이를 읽음 |
 | 엣지 동기화 상태(마지막 실행, 보관 중인 항목) | 데이터베이스, `shieldon_edge_syncs`, `shieldon_edge_entries` | 데이터베이스 |
-| 필터 카운터(frequency, cookie, referer, multi-session), 차단 전에 집계된 프로브, 세션 한도 풀, 사용된 CAPTCHA 토큰, 슬라이더의 실패 한도, 신뢰할 수 있는 크롤러의 조회 예산과 기억된 결과, 알림 스로틀 | 카운터 저장소(`SqlCounterStore` 또는 `CacheCounterStore`) | 카운터 저장소 |
+| 필터 카운터(frequency, cookie, referer, multi-session), 차단 전에 집계된 프로브, 세션 한도 풀, 사용된 CAPTCHA 토큰, 슬라이더의 오답 횟수 제한, 신뢰할 수 있는 크롤러의 조회 예산과 기억된 결과, 알림 스로틀 | 카운터 저장소(`SqlCounterStore` 또는 `CacheCounterStore`) | 카운터 저장소 |
 | rDNS 규칙의 DNS 응답 | `CachedResolver`에 전달한 캐시 | 필요 없음. 서버별 캐시는 다시 조회할 뿐임 |
 | 세션 ID(multi-session 및 session-limit 필터가 이를 기준으로 집계) | 방문자의 세션 쿠키. 직접 작성한 `session_id` 함수가 읽음 | 프레임워크의 세션 서명 키. 모든 서버에서 동일해야 함 |
 | CAPTCHA 토큰 | 방문자의 폼. 드라이버의 `secret`으로 서명됨 | 모든 서버에서 같은 시크릿 |
@@ -67,7 +67,7 @@ CAPTCHA와 슬라이더는 순수 Python으로 PNG를 그리며 각각 몇 밀�
   받아들여지며, 각자 신뢰할 수 있는 크롤러 조회 예산을 따로 소모합니다.
 - **시작 시 한 번만 읽는 설정.** `UpdateSettings`로 저장한 변경 사항은
   변경한 프로세스에는 즉시(`SettingsUpdated`를 통해) 반영되고, 나머지
-  프로세스에는 다음에 스테이지를 만들 때 반영됩니다.
+  프로세스에는 다음에 단계를 만들 때 반영됩니다.
   [재시작 없이 변경 사항 적용하기](configuration.md#applying-changes-without-a-restart)를
   참고하세요.
 - **동시에 실행되는 두 개의 엣지 동기화.** 동기화는 결국 수렴하지만, 일부
@@ -112,4 +112,4 @@ CAPTCHA와 슬라이더는 순수 Python으로 PNG를 그리며 각각 몇 밀�
 ## 함께 보기 {#see-also}
 
 - [설치](installation.md).
-- [스토리지](storage.md).
+- [저장소](storage.md).

@@ -1,4 +1,4 @@
-# 다른 사이트를 위해 요청된 트래픽 차단
+# 다른 사이트 대상 요청 차단
 
 [전체 문서](README.md)
 
@@ -19,7 +19,7 @@
 | `same-site` | 같은 사이트의 다른 오리진(형제 서브도메인)에서 발생. |
 | `cross-site` | 다른 모든 사이트에서 발생. |
 
-기본적으로 다른 사이트나 다른 오리진을 위해 만들어진 요청(`cross-site` 또는 `same-site`)은 거부되지만 아무도 차단하지 않습니다. 각 스테이지에는 이러한 요청도 차단하는 스위치가 있으며, 둘 다 기본적으로 꺼져 있습니다:
+기본적으로 다른 사이트나 다른 오리진을 위해 만들어진 요청(`cross-site` 또는 `same-site`)은 거부되지만 아무도 차단하지 않습니다. 각 단계에는 이러한 요청도 차단하는 스위치가 있으며, 둘 다 기본적으로 꺼져 있습니다:
 
 ```python
 from shieldon.honeypot.trap_file import TrapFile
@@ -32,7 +32,7 @@ honeypot = HoneypotRule(TrapFile("/srv/myapp/shieldon-honeypot.json"), ban_cross
 probes = ProbeRule(ProbeCatalogue(DefaultCatalogue.groups()), ban_cross_site=False)
 ```
 
-런타임 설정 `honeypot.ban_cross_site`와 `probes.ban_cross_site`도 같은 스위치입니다. [설정](configuration.md#run-time-settings)을 참고하십시오.
+런타임 설정 `honeypot.ban_cross_site`와 `probes.ban_cross_site`도 같은 스위치입니다. [설정](configuration.md#run-time-settings)을 참고하세요.
 
 ## 스위치 동작 {#the-switch}
 
@@ -43,7 +43,7 @@ probes = ProbeRule(ProbeCatalogue(DefaultCatalogue.groups()), ban_cross_site=Fal
 
 ## 스위치가 두 개인 이유 {#why-there-are-two-switches}
 
-위험도가 다르기 때문에 스위치가 분리되어 있습니다. 프로브 경로는 누구나 알고 있으므로 어떤 페이지에든 삽입할 수 있습니다. 반면 허니팟 트랩은 스크립트 안에 숨겨져 있어, 외부 페이지가 이를 악용하려면 먼저 번들 파일을 읽어 트랩을 찾아내야 합니다. 따라서 허니팟 스위치를 켜는 쪽의 대가가 더 작습니다. 그러한 스캐너로 인한 문제가 이 위험보다 더 크지 않다면 프로브 스위치는 꺼 두십시오.
+위험도가 다르기 때문에 스위치가 분리되어 있습니다. 프로브 경로는 누구나 알고 있으므로 어떤 페이지에든 삽입할 수 있습니다. 반면 허니팟 트랩은 스크립트 안에 숨겨져 있어, 외부 페이지가 이를 악용하려면 먼저 번들 파일을 읽어 트랩을 찾아내야 합니다. 따라서 허니팟 스위치를 켜는 쪽의 대가가 더 작습니다. 그러한 스캐너로 인한 문제가 이 위험보다 더 크지 않다면 프로브 스위치는 꺼 두세요.
 
 `Sec-Fetch-*` 헤더를 보내지 못하는 오래된 브라우저(2023년 이전의 Safari)는 스위치 설정과 무관하게 스캐너와 마찬가지로 차단됩니다.
 

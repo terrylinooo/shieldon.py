@@ -1,4 +1,4 @@
-# 작동 방식
+# 동작 방식
 
 [전체 문서](README.md)
 
@@ -13,29 +13,29 @@
 | 단계(Stage) | 검사 파이프라인의 한 단계: 규칙 또는 필터. |
 | 규칙(Rule) | 요청의 형태(주소, 사용자 에이전트, 헤더, 경로)를 보고 결정하는 단계. |
 | 필터(Filter) | 시간에 따른 클라이언트의 행동(카운트)을 보고 결정하는 단계. |
-| 컴포넌트(Component) | 코드가 아닌 데이터(조건과 액션)로 만든 단계. [규칙 컴포넌트](rule-components.md)를 참고하세요. |
+| 구성 요소(Component) | 코드가 아닌 데이터(조건과 액션)로 만든 단계. [규칙 구성 요소](rule-components.md)를 참고하세요. |
 | 판정(Verdict) | 단계가 내리는 결정: allow, deny, challenge 또는 queue. |
 | 차단됨(Blocked) | allow 외의 판정을 받은 요청. |
 | 신뢰할 수 있는 크롤러(Trusted crawler) | DNS로 검증된 검색 엔진 크롤러(Google, Bing 등). |
 | 임시 차단(Temporary ban) | 단계(보통 필터)가 방문자에게 챌린지를 표시할 때 시작되는 차단. 일정 시간이 지나거나 방문자가 CAPTCHA를 풀면 해제됩니다. |
-| 영구 차단(Permanent ban) | 자동으로 끝나지 않고 CAPTCHA로도 해제할 수 없는 차단. 차단 격상(escalation)으로 인한 차단, 만료 기한 없는 수동 차단, 만료 기한 없이 단계가 요청한 차단이 해당합니다. 이러한 차단과 만료 기한이 있는 수동 차단은 [에지 방화벽](edge-firewalls.md)으로 푸시할 수 있습니다. |
+| 영구 차단(Permanent ban) | 자동으로 끝나지 않고 CAPTCHA로도 해제할 수 없는 차단. 단계적 차단(escalation)으로 인한 차단, 만료 기한 없는 수동 차단, 만료 기한 없이 단계가 요청한 차단이 해당합니다. 이러한 차단과 만료 기한이 있는 수동 차단은 [엣지 방화벽](edge-firewalls.md)으로 푸시할 수 있습니다. |
 | 수동 차단(Manual ban) | 코드에서 `BanIp`로 생성한 차단으로, 만료 기한이 있을 수도 있고 없을 수도 있습니다. CAPTCHA로 해제할 수 없습니다. |
 | 단계 요청 차단(Stage-requested ban) | 허니팟처럼 단계가 거부할 때 요청하는 차단. 기본적으로 하루 동안 유지되거나 만료 기한 없이 설정됩니다. |
 
 ## 계층 {#layers}
 
-![Shieldon의 계층: 요청은 차단된 클라이언트를 드롭하는 에지 차단 목록(Cloudflare, AWS WAF, Google Cloud Armor, Azure WAF)을 거친 뒤, fail2ban을 실행하는 선택적 서버 계층을 지나, Python 앱의 ASGI 또는 WSGI 미들웨어와 검사 파이프라인으로 들어가 allow, deny 403, challenge CAPTCHA 또는 queue 503을 반환합니다. 만료되는 차단은 앱에 머무르는 반면 영구 차단(기본적으로 비활성화된 차단 격상)과 수동 차단은 에지로 푸시되며 fail2ban용 로그에 기록할 수 있습니다.](../../images/layers.svg)
+![Shieldon의 계층: 요청은 차단된 클라이언트를 드롭하는 엣지 차단 목록(Cloudflare, AWS WAF, Google Cloud Armor, Azure WAF)을 거친 뒤, fail2ban을 실행하는 선택적 서버 계층을 지나, Python 앱의 ASGI 또는 WSGI 미들웨어와 검사 파이프라인으로 들어가 allow, deny 403, challenge CAPTCHA 또는 queue 503을 반환합니다. 만료되는 차단은 앱에 머무르는 반면 영구 차단(기본적으로 비활성화된 단계적 차단)과 수동 차단은 엣지로 푸시되며 fail2ban용 로그에 기록할 수 있습니다.](../../images/layers.svg)
 
 Shieldon은 계층별로 방어합니다. 바깥쪽에서 안쪽으로 요청이 만나는 계층은 다음과 같습니다.
 
-- **에지.** 서버 앞에 위치한 Cloudflare, AWS WAF, Google Cloud Armor 또는 Azure WAF입니다.
+- **엣지.** 서버 앞에 위치한 Cloudflare, AWS WAF, Google Cloud Armor 또는 Azure WAF입니다.
   영구 차단을 이곳으로 푸시할 수 있으므로 차단된 클라이언트는 서버 비용을 쓰기 전에
-  드롭됩니다. 에지 뒤에서 Shieldon은 에지의 헤더로부터 클라이언트의 실제 주소를 읽습니다.
-  [에지 방화벽](edge-firewalls.md)을 참고하세요.
-- **서버**(선택 사항). 에지와 앱 사이에 위치한 fail2ban입니다. Shieldon은 서버 자체의
+  드롭됩니다. 엣지 뒤에서 Shieldon은 엣지의 헤더로부터 클라이언트의 실제 주소를 읽습니다.
+  [엣지 방화벽](edge-firewalls.md)을 참고하세요.
+- **서버**(선택 사항). 엣지와 앱 사이에 위치한 fail2ban입니다. Shieldon은 서버 자체의
   방화벽을 직접 변경하지 않지만, 직접 작성한 몇 줄의 코드로 각 영구 차단을 fail2ban이 읽는
   로그에 기록하여 Python이 실행되기 전에 서버 방화벽이 클라이언트를 드롭하게 할 수 있습니다.
-  이는 방문자가 직접 도달하는 단일 서버에 적합합니다. 에지 뒤에서는 서버에 에지의 주소만
+  이는 방문자가 직접 도달하는 단일 서버에 적합합니다. 엣지 뒤에서는 서버에 엣지의 주소만
   보입니다. [fail2ban](fail2ban.md)을 참고하세요.
 - **애플리케이션.** 미들웨어는 여러분의 코드 앞에서 실행됩니다. 규칙은 요청의 형태를 보고
   결정하고, 필터는 클라이언트의 행동을 보고 결정합니다. 의심스러운 클라이언트는 CAPTCHA와
@@ -71,7 +71,7 @@ Shieldon 자체 단계가 의미 있게 동작하는 순서(`BuiltinStages.CLASS
 
 Python에서 파이프라인은 나열한 단계만 정확히 포함합니다. 규칙은 필터 앞에 두세요. 허용된
 IP나 신뢰할 수 있는 크롤러는 해당 규칙 이후의 모든 단계를 건너뜁니다. `OrderJudge`는 순서를
-검사하고 발견한 실수를 알려 줍니다. [규칙 컴포넌트](rule-components.md#the-order-check)를
+검사하고 발견한 실수를 알려 줍니다. [규칙 구성 요소](rule-components.md#the-order-check)를
 참고하세요. 어떤 단계도 판정하지 않은 요청은 허용을 의미하는 `Verdict.undecided_allow()`를
 받습니다. 판정은 `verdict.is_allowed()`로 확인하고, 절대 `Verdict.allow()`와 비교하지
 마세요.
@@ -92,7 +92,7 @@ IP나 신뢰할 수 있는 크롤러는 해당 규칙 이후의 모든 단계를
 
 `DefaultPages(show_reason=True)`를 전달하지 않는 한 내부 사유 코드(`minutely_limit` 등)는
 절대 표시되지 않습니다. 지원 업무에는 유용하지만 스크래퍼에게 어떤 제한에 걸렸는지 알려 줄
-수 있기 때문입니다. [구성](configuration.md#the-pages-visitors-see)을 참고하세요.
+수 있기 때문입니다. [설정](configuration.md#the-pages-visitors-see)을 참고하세요.
 
 ## 규칙 {#rules}
 
@@ -119,7 +119,7 @@ IP나 신뢰할 수 있는 크롤러는 해당 규칙 이후의 모든 단계를
   요청마다 DNS를 조회하므로(`CachedResolver`를 전달하면 주소별로 캐시됨) CDN이나 프록시의
   속도 제한처럼 이를 제한해 주는 장치 뒤에서만 사용하세요.
 
-각 규칙의 옵션은 [구성](configuration.md#the-stages)에 정리되어 있습니다.
+각 규칙의 옵션은 [설정](configuration.md#the-stages)에 정리되어 있습니다.
 
 ## 필터 {#filters}
 
@@ -138,7 +138,7 @@ IP나 신뢰할 수 있는 크롤러는 해당 규칙 이후의 모든 단계를
 
 클라이언트는 IPv4 주소 또는 IPv6 네트워크(기본값은 `/64`, `ipv6_prefix`)입니다. 카운트는
 모든 워커가 공유해야 하는 카운터 스토어에 저장됩니다. `SqlCounterStore` 또는 직접 준비한
-캐시 위의 `CacheCounterStore`를 사용하세요. [스토리지](storage.md#counter-stores)를
+캐시 위의 `CacheCounterStore`를 사용하세요. [저장소](storage.md#counter-stores)를
 참고하세요.
 
 ## 차단 {#bans}
@@ -147,7 +147,7 @@ IP나 신뢰할 수 있는 크롤러는 해당 규칙 이후의 모든 단계를
   방문자는 `seconds`(1시간) 동안 차단되며, CAPTCHA를 풀거나 차단이 끝날 때까지 매 요청마다
   CAPTCHA를 보게 됩니다. 이를 전달하지 않으면 챌린지는 걸린 윈도우가 지속되는 동안만
   유지됩니다.
-- **차단 격상**(`RuleListRule`에 `Escalation`을 전달하지 않으면 비활성화). 차단된 방문자가
+- **단계적 차단**(`RuleListRule`에 `Escalation`을 전달하지 않으면 비활성화). 차단된 방문자가
   빠른 간격으로 계속 요청을 보내면 영구 차단됩니다. 각 요청이 직전 요청 후 최대
   `within`(5)초 이내에 이어져 `attempts`(10)회에 도달하면 해당하며, `reset_after`(1,800)초보다
   긴 공백이 있으면 카운트가 처음부터 다시 시작됩니다. 차단된 방문자의 요청마다 데이터베이스
@@ -183,11 +183,11 @@ firewall = Firewall(
 
 차단은 `RuleListRule`이 읽습니다. 파이프라인에 이 규칙이 없으면 임시 차단은 저장되기는
 하지만 아무것도 이를 처리하지 않으므로, `TemporaryBans`도 함께 빼 두세요. 영구 차단은
-[에지 방화벽](edge-firewalls.md)과 [fail2ban](fail2ban.md)으로 푸시할 수 있습니다.
+[엣지 방화벽](edge-firewalls.md)과 [fail2ban](fail2ban.md)으로 푸시할 수 있습니다.
 
 ## 함께 보기 {#see-also}
 
-- [규칙 컴포넌트](rule-components.md): 단계의 순서를 정하고, 켜고 끄며, 데이터로 직접
+- [규칙 구성 요소](rule-components.md): 단계의 순서를 정하고, 켜고 끄며, 데이터로 직접
   만드는 방법.
-- [구성](configuration.md): 규칙, 필터, 차단의 모든 옵션.
+- [설정](configuration.md): 규칙, 필터, 차단의 모든 옵션.
 - [알려진 제한 사항](known-limitations.md).

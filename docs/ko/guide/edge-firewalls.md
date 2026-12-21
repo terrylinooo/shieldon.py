@@ -18,9 +18,9 @@ Google Cloud Armor, Azure WAF)은 해당 클라이언트가 서버에 도달하�
 ## 푸시되는 항목 {#what-is-pushed}
 
 - **영구 차단과 수동 차단**: 모든 수동 차단(만료 기간 유무와 무관), 영구
-  차단으로 격상된 임시 차단, 그리고 스테이지가 요청한 무기한 차단
+  차단으로 격상된 임시 차단, 그리고 단계가 요청한 무기한 차단
   ([허니팟](honeypot.md), [스캐너 프로브](scanner-probes.md)가
-  `ban_seconds=None`으로 요청한 차단). 만료 기간이 있는 스테이지 차단은
+  `ban_seconds=None`으로 요청한 차단). 만료 기간이 있는 단계 차단은
   푸시되지 않습니다. 엣지 목록을 빈번하게 교체하게 되고 수동 차단이
   상한선을 넘어 밀려날 수 있기 때문입니다.
 - **임시 차단은 애플리케이션에 남습니다.** 방화벽이 해당 방문자에게
@@ -138,7 +138,7 @@ dry run은 아무것도 변경하지 않으며 아무것도 기록하지 않습�
 설정 `edge.drivers`, `edge.max_entries`, `edge.never_block`,
 `edge.dry_run`, `edge.skip_trusted_bots`, `edge.providers.<provider>.<field>`
 (아래 필드들이며 자격 증명은 봉인됨.
-[구성](configuration.md#credentials) 참고)에 같은 선택 사항이 담기므로,
+[설정](configuration.md#credentials) 참고)에 같은 선택 사항이 담기므로,
 관리자가 이를 변경하도록 허용할 수도 있습니다.
 
 ## 공급자 {#providers}

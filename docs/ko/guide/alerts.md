@@ -60,7 +60,7 @@ firewall = Firewall(pipeline, events, TemporaryBans(rules, clock, seconds=3600))
 ban = BanIp(rules, clock, events)  # manual bans alert too
 ```
 
-채널을 점검하려면 테스트 메시지를 보내십시오. `channels.send()`는 채널마다 실패 정보를 반환하며, 전달에 성공했으면 `None`을 반환합니다. 실패 정보에는 서비스가 어떻게 응답했는지 또는 어떤 설정이 잘못되었는지가 담깁니다:
+채널을 점검하려면 테스트 메시지를 보내세요. `channels.send()`는 채널마다 실패 정보를 반환하며, 전달에 성공했으면 `None`을 반환합니다. 실패 정보에는 서비스가 어떻게 응답했는지 또는 어떤 설정이 잘못되었는지가 담깁니다:
 
 ```python
 from datetime import UTC, datetime
@@ -82,22 +82,22 @@ for name, failure in channels.send(AlertComposer().test(datetime.now(UTC))).item
 | `manual_ban` | `BanIp`가 주소를 차단했을 때. |
 | `honeypot_ban` | 클라이언트가 [미끼 URL](honeypot.md)을 요청해 차단되었을 때. |
 | `probe_ban` | 클라이언트가 [스캐너가 시도하는 경로](scanner-probes.md)를 계속 탐색해 차단되었을 때. 공개 사이트라면 어디서든 자주 발생합니다. |
-| `stage_ban` | [사용자 정의 스테이지](extending.md#asking-for-a-ban)가 방문자를 거부하고 차단을 요청했을 때. |
+| `stage_ban` | [사용자 정의 단계](extending.md#asking-for-a-ban)가 방문자를 거부하고 차단을 요청했을 때. |
 
-기본값은 `ban_escalated` 하나뿐입니다. 관리자가 이를 변경할 수 있게 하려면 런타임 설정 `notifications.events`가 같은 목록을 보관합니다.
+기본값은 `ban_escalated` 하나뿐입니다. 런타임 설정 `notifications.events`에도 같은 목록이 저장되므로, 관리자가 변경할 수 있게 하려면 이 설정을 사용하세요.
 
 ## 알림 전송 방식 {#how-alerts-are-sent}
 
-- **요청 처리 중 전송.** `SendBanAlerts`는 차단을 일으킨 요청 안에서 실행되며, 그 요청으로 예외를 던지지 않습니다. 한 채널이 실패해도 다른 채널은 계속 전송되며, 실패는 `report` 콜러블 `(exception, channel) -> None`(기본값은 `shieldon.alerts` 로거)으로 전달됩니다. 예외 자체가 아니라, URL이나 토큰을 절대 인용하지 않는 `AlertLog.describe(exception)`을 로그에 남기십시오. 재시도는 하지 않습니다.
-- **폭주 방지(Flood protection).** `AlertThrottle`을 사용하면 창(window)마다(기본 10분) 종류별로 알림을 한 번만 보냅니다. 그 이후의 차단은 집계해 두었다가, 창이 끝나면 요약 메시지 하나로 몇 건이었는지 알려 줍니다("example.com: 37 more temporary bans during this period"). 요약은 이후 창의 첫 알림과 함께 전송됩니다. 뒤이은 차단이 없어도 요약을 보내려면, 같은 방식(같은 저장소, `window`, `scope`, `kinds`)으로 생성한 `alerts`로 스케줄 작업에서 창마다 최소 한 번 `alerts.flush()`를 호출하십시오. 창은 첫 차단 시점이 아니라 시계(10:00, 10:10, ...)를 따릅니다. 카운트는 카운터 저장소에 보관되므로 이를 공유하는 모든 워커와 서버가 제한도 함께 공유합니다.
-- **대기 시간.** 스로틀을 사용하면 차단 한 건당 채널마다 최대 두 개의 메시지를 보내므로, 차단을 일으킨 요청은 최악의 경우 약 2 × 채널 수 × 클라이언트 타임아웃만큼 기다립니다. 타임아웃을 짧게 유지하거나, 응답 이후에 알림을 보내십시오(아래 참조).
+- **요청 처리 중 전송.** `SendBanAlerts`는 차단을 일으킨 요청 안에서 실행되며, 그 요청으로 예외를 던지지 않습니다. 한 채널이 실패해도 다른 채널은 계속 전송되며, 실패는 `report` 콜러블 `(exception, channel) -> None`(기본값은 `shieldon.alerts` 로거)으로 전달됩니다. 예외 자체가 아니라, URL이나 토큰을 절대 인용하지 않는 `AlertLog.describe(exception)`을 로그에 남기세요. 재시도는 하지 않습니다.
+- **폭주 방지(Flood protection).** `AlertThrottle`을 사용하면 창(window)마다(기본 10분) 종류별로 알림을 한 번만 보냅니다. 그 이후의 차단은 집계해 두었다가, 창이 끝나면 요약 메시지 하나로 몇 건이었는지 알려 줍니다("example.com: 37 more temporary bans during this period"). 요약은 이후 창의 첫 알림과 함께 전송됩니다. 뒤이은 차단이 없어도 요약을 보내려면, 같은 방식(같은 저장소, `window`, `scope`, `kinds`)으로 생성한 `alerts`로 스케줄 작업에서 창마다 최소 한 번 `alerts.flush()`를 호출하세요. 창은 첫 차단 시점이 아니라 시계(10:00, 10:10, ...)를 따릅니다. 카운트는 카운터 저장소에 보관되므로 이를 공유하는 모든 워커와 서버가 제한도 함께 공유합니다.
+- **대기 시간.** 스로틀을 사용하면 차단 한 건당 채널마다 최대 두 개의 메시지를 보내므로, 차단을 일으킨 요청은 최악의 경우 약 2 × 채널 수 × 클라이언트 타임아웃만큼 기다립니다. 타임아웃을 짧게 유지하거나, 응답 이후에 알림을 보내세요(아래 참조).
 - **비밀 정보.** 웹훅 URL과 봇 토큰은 전송기(sender)가 던지거나 보고하는 내용에도, `repr()` 결과에도 나타나지 않으며, pickle도 거부됩니다. 전송기는 이를 `shieldon.alerts.secret.Secret`에 보관합니다.
-- **시작 시 설정 검사.** 전송기의 생성자는 URL, 토큰 또는 chat id 형식이 잘못되면 `InvalidAlertSetting`(`key`가 해당 설정을 가리키는 `ValueError`)을 발생시킵니다. `AlertChannels.from_settings()`는 이를 잡아서 해당 채널을 제외하고, 오류를 `report` 콜러블로 넘기며, 다른 채널은 계속 동작합니다. `AlertComposer`, `AlertThrottle`, `SendBanAlerts`는 범위를 벗어난 값에 대해 의도적으로 이 예외를 발생시켜 오타가 조용히 대체되지 않도록 하므로, 시작 시 한 번만 생성하십시오.
-- **문구.** `AlertComposer`는 사이트 이름과 시간대를 넣어 영어로 메시지를 작성합니다. 다른 언어로 작성하려면 `messages=`를 전달하고(`AlertComposer.MESSAGES`에 모든 키가 나열됨), 복수형이 두 가지보다 많은 언어라면 `plural=`도 전달하십시오. 모든 채널에서 일반 텍스트로 전송됩니다.
+- **시작 시 설정 검사.** 전송기의 생성자는 URL, 토큰 또는 chat id 형식이 잘못되면 `InvalidAlertSetting`(`key`가 해당 설정을 가리키는 `ValueError`)을 발생시킵니다. `AlertChannels.from_settings()`는 이를 잡아서 해당 채널을 제외하고, 오류를 `report` 콜러블로 넘기며, 다른 채널은 계속 동작합니다. `AlertComposer`, `AlertThrottle`, `SendBanAlerts`는 범위를 벗어난 값에 대해 의도적으로 이 예외를 발생시켜 오타가 조용히 대체되지 않도록 하므로, 시작 시 한 번만 생성하세요.
+- **문구.** `AlertComposer`는 사이트 이름과 시간대를 넣어 영어로 메시지를 작성합니다. 다른 언어로 작성하려면 `messages=`를 전달하고(`AlertComposer.MESSAGES`에 모든 키가 나열됨), 복수형이 두 가지보다 많은 언어라면 `plural=`도 전달하세요. 모든 채널에서 일반 텍스트로 전송됩니다.
 
 ## 응답 이후 알림 전송 {#sending-alerts-after-the-response}
 
-방문자가 채널을 전혀 기다리지 않게 하려면, `DeferredAlerts`로 차단 이벤트를 보관해 두었다가 응답을 보낸 뒤 알림을 전송하십시오:
+방문자가 채널을 전혀 기다리지 않게 하려면, `DeferredAlerts`로 차단 이벤트를 보관해 두었다가 응답을 보낸 뒤 알림을 전송하세요:
 
 ```python
 from shieldon.alerts.deferred_alerts import DeferredAlerts
@@ -115,11 +115,11 @@ deferred.send()
 
 ## Telegram {#telegram}
 
-@BotFather로 봇을 만들고 그룹이나 채널에 추가(또는 봇과 대화 시작)한 뒤, 채팅방의 숫자 ID(그룹 및 채널은 `-100...`) 또는 공개 채널의 `@name`을 사용하십시오. `telegram_api_base`는 자체 Bot API 서버를 가리킵니다. Telegram은 메시지의 멘션 알림을 막을 수 없으므로 사이트 이름에 `@username`이 들어가면 해당 멤버에게 알림이 갑니다. 반면 Discord는 아무도 멘션하지 않습니다.
+@BotFather로 봇을 만들고 그룹이나 채널에 추가(또는 봇과 대화 시작)한 뒤, 채팅방의 숫자 ID(그룹 및 채널은 `-100...`) 또는 공개 채널의 `@name`을 사용하세요. `telegram_api_base`는 자체 Bot API 서버를 가리킵니다. Telegram은 메시지의 멘션 알림을 막을 수 없으므로 사이트 이름에 `@username`이 들어가면 해당 멤버에게 알림이 갑니다. 반면 Discord는 아무도 멘션하지 않습니다.
 
 ## 다른 채널 {#other-channels}
 
-채널은 `send(alert)` 메서드를 가진 객체(`AlertSender` 계약)라면 무엇이든 됩니다. 채널을 추가하려면 채널을 직접 생성하십시오:
+채널은 `send(alert)` 메서드를 가진 객체(`AlertSender` 계약)라면 무엇이든 됩니다. 채널을 추가하려면 채널을 직접 생성하세요:
 
 ```python
 from shieldon.alerts.alert import Alert
@@ -141,7 +141,7 @@ channels = AlertChannels(
 )
 ```
 
-그 밖의 용도라면, 모든 차단은 리스닝할 수 있는 이벤트를 디스패치합니다. [이벤트](actions.md#events)와 [fail2ban](fail2ban.md) 예제를 참고하십시오.
+그 밖의 용도라면, 모든 차단은 리스닝할 수 있는 이벤트를 디스패치합니다. [이벤트](actions.md#events)와 [fail2ban](fail2ban.md) 예제를 참고하세요.
 
 ## 함께 보기 {#see-also}
 

@@ -1,4 +1,4 @@
-# 구성
+# 설정
 
 [전체 문서](README.md)
 
@@ -92,11 +92,11 @@ firewall = Firewall(
 | `rules.ip.allow`, `rules.ip.deny`, `rules.ip.deny_all` | IP 규칙의 목록. |
 | `rules.user_agent.*`, `rules.header.require`, `rules.rdns.*`, `rules.trusted_bots.deny_impostors` | 그 밖의 규칙 옵션. |
 | `filters.frequency.per_second` ... `per_day`, `filters.cookie.*`, `filters.referer.*`, `filters.multi_session.*`, `filters.session_limit.*` | 필터의 제한값과 윈도우. |
-| `bans.temporary_seconds`, `bans.escalation.*` | 임시 차단 기간과 차단 격상. |
+| `bans.temporary_seconds`, `bans.escalation.*` | 임시 차단 기간과 단계적 차단. |
 | `honeypot.*`, `probes.*` | 허니팟과 스캐너 프로브의 차단, 그룹, 패턴 및 예외. |
 | `captcha.driver`, `pages.show_reason`, `pages.contact_url`, `logs.retention_days`, `notifications.events` | CAPTCHA 드라이버 이름, 페이지 옵션, 로그 보존 기간, 알림 이벤트. |
-| `pipeline.order`, `pipeline.enabled`, `pipeline.disabled` | 단계의 순서와 켜고 끄는 스위치. [규칙 컴포넌트](rule-components.md)를 참고하세요. |
-| `edge.*` | 자격 증명을 포함한 [에지 방화벽](edge-firewalls.md) 설정. |
+| `pipeline.order`, `pipeline.enabled`, `pipeline.disabled` | 단계의 순서와 켜고 끄는 스위치. [규칙 구성 요소](rule-components.md)를 참고하세요. |
+| `edge.*` | 자격 증명을 포함한 [엣지 방화벽](edge-firewalls.md) 설정. |
 
 Shieldon은 이 값들을 저장하고 검사하며, 코드가 단계를 생성할 때(아래 참고) 이 값을 읽습니다.
 따라서 읽지 않는 키는 아무것도 바꾸지 않습니다. 클래스, 연결, 파일을 지정하는 항목은
@@ -216,8 +216,8 @@ app = AsgiMiddleware(app, current_guard)  # or WsgiMiddleware
 
 ### 자격 증명 {#credentials}
 
-에지 공급자의 자격 증명(`edge.providers.cloudflare.api_token` 등)도 저장할 수 있으므로,
-배포 없이 에지를 설정할 수 있습니다. 자격 증명은 평문이 아니라 항상 봉인된 상태로
+엣지 공급자의 자격 증명(`edge.providers.cloudflare.api_token` 등)도 저장할 수 있으므로,
+배포 없이 엣지를 설정할 수 있습니다. 자격 증명은 평문이 아니라 항상 봉인된 상태로
 저장됩니다. `UpdateSettings`에 `SecretBox`(`secrets=`)를 전달해야 하며, 이는 직접 구현한
 인증 암호화 위에서 `seal(secret) -> str`과 `open(sealed) -> str`을 제공하는 객체입니다.
 전달하지 않으면 자격 증명 저장을 거부합니다. 표준 라이브러리에는 인증 암호화가 없으므로

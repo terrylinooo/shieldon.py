@@ -56,10 +56,10 @@ firewall = Firewall(pipeline, events, TemporaryBans(rules, clock, seconds=3600))
 ```
 
 `DesiredBlocklist.pushes()`는 [엣지 동기화](edge-firewalls.md#what-is-pushed)가
-사용하는 것과 같은 판정입니다. 수동 차단과 스테이지가 만료 없이 요청한
+사용하는 것과 같은 판정입니다. 수동 차단과 단계가 만료 없이 요청한
 차단은 통과시키고, 임시 차단과 [허니팟](honeypot.md)이나
 [스캐너 프로브](scanner-probes.md)의 하루짜리 차단처럼 스스로 만료되는
-스테이지 차단은 제외합니다. 그렇지 않으면 이런 차단이 하루가 아니라
+단계 차단은 제외합니다. 그렇지 않으면 이런 차단이 하루가 아니라
 fail2ban의 `bantime`(아래 예에서는 1주) 동안 유지됩니다. 격상된 차단은
 `BanEscalated`로 들어옵니다. 수동 차단도 기록되도록 `BanIp`에도 같은
 디스패처를 전달하세요.

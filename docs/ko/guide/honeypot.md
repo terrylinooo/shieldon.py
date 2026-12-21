@@ -13,7 +13,7 @@
 ## 트랩의 동작 {#what-a-trap-does}
 
 어떤 메서드로든 트랩에 요청이 들어오면 거부되고, 해당 주소는 `ban_seconds`(하루.
-`None`이면 영구 차단이며 [에지 방화벽](edge-firewalls.md)으로도 푸시됩니다.
+`None`이면 영구 차단이며 [엣지 방화벽](edge-firewalls.md)으로도 푸시됩니다.
 만료되는 차단은 앱 안에 머무릅니다) 동안 차단됩니다. 이 요청은 `honeypot` 사유를
 받으며 `honeypot_ban`으로 [알림](alerts.md)이 전송됩니다. 이 단계는 차단을
 요청하기만 합니다. 차단을 저장하려면 `Firewall`에 `RequestedBans`를 지정하세요.

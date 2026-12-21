@@ -15,7 +15,7 @@
 - 저장된 규칙, 로그 및 설정을 위한 데이터베이스: 표준 라이브러리에 포함된 SQLite, 또는
   직접 설치한 DB-API 2.0 드라이버(PyMySQL, mysqlclient, MySQL Connector,
   MariaDB Connector, psycopg, psycopg2 또는 pg8000)를 통한 MySQL, MariaDB, PostgreSQL.
-  [스토리지](storage.md)를 참고하세요.
+  [저장소](storage.md)를 참고하세요.
 - 모든 워커가 공유하는 카운터 스토어: 데이터베이스(`SqlCounterStore`) 또는
   Redis 같은 직접 준비한 캐시(`CacheCounterStore`).
 - WSGI(PEP 3333) 또는 ASGI 3을 지원하는 프레임워크. 프레임워크가 없어도 됩니다.
@@ -99,8 +99,8 @@ guard = Guard(firewall, captcha=captcha, resolve=resolve)
 ```
 
 단계는 나열한 순서대로 실행되며, 판정에 처음 도달한 단계가 결과를 결정합니다. 전체 순서는
-[작동 방식](how-it-works.md#the-inspection-pipeline)에, 각 단계의 옵션은
-[구성](configuration.md#the-stages)에 정리되어 있습니다. PHP 패키지와 달리 기본으로 켜져
+[동작 방식](how-it-works.md#the-inspection-pipeline)에, 각 단계의 옵션은
+[설정](configuration.md#the-stages)에 정리되어 있습니다. PHP 패키지와 달리 기본으로 켜져
 있는 것은 없습니다. 제한값이 없는 `FrequencyFilter`는 아무것도 세지 않으므로 원하는 제한값을
 지정하세요(5, 60, 1,000, 5,000은 PHP 패키지의 기본값입니다).
 
@@ -140,10 +140,10 @@ asgi_app = AsgiMiddleware(asgi_app, guard, VisitorFactory(trusted_proxies=["10.0
 asgi_app = AsgiMiddleware(asgi_app, guard, VisitorFactory.for_edge(TrustedEdge.CLOUDFLARE))
 ```
 
-- **에지 뒤에서는** `VisitorFactory.for_edge()`가 에지의 헤더에서 클라이언트 주소를
-  읽으며, 연결이 에지가 공개한 대역에서 들어온 경우에만 그렇게 합니다. 에지와 앱 사이에
+- **엣지 뒤에서는** `VisitorFactory.for_edge()`가 엣지의 헤더에서 클라이언트 주소를
+  읽으며, 연결이 엣지가 공개한 대역에서 들어온 경우에만 그렇게 합니다. 엣지와 앱 사이에
   직접 운영하는 로드 밸런서가 있다면 그것도 함께 나열하세요(`proxies=[...]`).
-  [에지 뒤의 실제 클라이언트 IP](edge-firewalls.md#the-real-client-ip-behind-an-edge)를
+  [엣지 뒤의 실제 클라이언트 IP](edge-firewalls.md#the-real-client-ip-behind-an-edge)를
   참고하세요.
 - **직접 운영하는 로드 밸런서나 리버스 프록시 뒤에서는** 그 주소를 `trusted_proxies`에
   나열하세요. Shieldon은 `X-Forwarded-For`를 오른쪽부터 읽으며 해당 주소들을 건너뜁니다.
@@ -177,6 +177,6 @@ counters.prune()  # SqlCounterStore only: expired counters
 
 ## 함께 보기 {#see-also}
 
-- [작동 방식](how-it-works.md): 미들웨어가 각 요청을 어떻게 처리하는지.
-- [구성](configuration.md): 각 단계의 옵션.
-- [스토리지](storage.md): MySQL, MariaDB 및 PostgreSQL.
+- [동작 방식](how-it-works.md): 미들웨어가 각 요청을 어떻게 처리하는지.
+- [설정](configuration.md): 각 단계의 옵션.
+- [저장소](storage.md): MySQL, MariaDB 및 PostgreSQL.
