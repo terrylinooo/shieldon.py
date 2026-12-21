@@ -1,6 +1,6 @@
 [project]
 name = "shieldon"
-version = "3.0.0"
+version = "1.0.0"
 description = "Web application firewall for Python: a port of Shieldon 3.x Core."
 readme = "README.md"
 license = "MIT"

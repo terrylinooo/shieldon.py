@@ -2,12 +2,11 @@
 
 All notable changes to this package are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package
-uses [Semantic Versioning](https://semver.org/). Major and minor numbers
-track the PHP Shieldon 3.x release whose behaviour the port matches; patch
-numbers are this package's own, so a Python-only fix ships as a patch
-release.
+uses [Semantic Versioning](https://semver.org/). The version is this
+package's own and does not follow the PHP Shieldon release; 1.0.0 matches
+the behaviour of Shieldon 3.x Core.
 
-## [3.0.0] - Unreleased
+## [1.0.0] - Unreleased
 
 The first release: Shieldon 3.x Core in Python, with ASGI and WSGI
 middleware.
