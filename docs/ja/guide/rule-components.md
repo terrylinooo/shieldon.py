@@ -101,7 +101,7 @@ for finding in OrderJudge().judge(layout, temporary_bans=True):
 | 許可できるコンポーネントまたはアプリ独自ステージが、IP ルールより上で実行される | 警告 | 許可されたクライアントが IP 拒否リストを回避してしまいます。 |
 | IP ルール、保存済みルール、BAN を要求するステージ以外の、ブロックする（フィルター以外）かつ許可できないステージが、信頼されたクローラーより上で実行される | 警告 | 一致した本物の検索エンジンが、検証される前にブロックされてしまいます。 |
 | BAN を要求するステージ（ハニーポット、スキャナープローブ）が、IP ルールと保存済みルール以外の許可できるステージより上で実行される | 警告 | 信頼されたクローラーなど、そのステージが本来許可するはずの相手が代わりに BAN されてしまいます。 |
-| 同時接続数上限が、頻度フィルターを上に置かずに実行される | 警告 | Cookie を捨てるボットがリクエストごとに接続枠を消費してしまいます。 |
+| オンライン数の上限が、頻度フィルターを上に置かずに実行される | 警告 | Cookie を捨てるボットがリクエストごとに新しい枠を取ってしまいます。 |
 | 一時的な BAN が有効な状態で保存済みルールがオフになっている | 警告 | BAN が保存されても何も作用しません。 |
 
 したがって、[ハニーポット](honeypot.md#where-it-sits-in-the-order)と[スキャナープローブ](scanner-probes.md#hits-that-do-not-ban)は、IP ルール、保存済みルール、信頼されたクローラーよりも下に配置してください。
@@ -168,7 +168,7 @@ pipeline = InspectionPipeline(
 ```
 
 `Component.from_dict()` はすべてを検証し、手動で編集された行など適合しないデータに対しては `InvalidComponent`（`field` で問題箇所を示す `ValueError`）を送出します。レイアウトに参加させるには、それぞれに `PipelineEntry(component.describe(), StageSource.PANEL, False,
-component=component)` を与えてください。新しいコンポーネントはオフの状態で始まります。コンポーネントは `ComponentRepository` コントラクトを実装した独自のストアに保存してください（最大 100 件、`Component.MAX_COMPONENTS`）。
+component=component)` を与えてください。新しいコンポーネントはオフの状態で始まります。コンポーネントは `ComponentRepository` 契約を実装した独自のストアに保存してください（最大 100 件、`Component.MAX_COMPONENTS`）。
 
 ### パスのマッチング方法 {#how-a-path-is-matched}
 

@@ -196,7 +196,7 @@ counters.prune()
 - **保護機能：** [ルールコンポーネント](https://terrylinooo.github.io/shieldon.py/ja/guide/rule-components.html)、
   [ハニーポット](https://terrylinooo.github.io/shieldon.py/ja/guide/honeypot.html)、
   [スキャナープローブ](https://terrylinooo.github.io/shieldon.py/ja/guide/scanner-probes.html)、
-  [他サイト宛てのリクエストを BAN](https://terrylinooo.github.io/shieldon.py/ja/guide/cross-site-bans.html)、
+  [他サイト向けリクエストの BAN](https://terrylinooo.github.io/shieldon.py/ja/guide/cross-site-bans.html)、
   [JavaScript Cookie](https://terrylinooo.github.io/shieldon.py/ja/guide/javascript-cookie.html)、
   [CAPTCHA ドライバー](https://terrylinooo.github.io/shieldon.py/ja/guide/captcha.html)。
 - **運用：** [BAN・許可・クリーンアップ](https://terrylinooo.github.io/shieldon.py/ja/guide/actions.html)、

@@ -20,7 +20,7 @@ Shieldon for Python は、あらゆる Python Web アプリケーション向け
 | [ルールコンポーネント](rule-components.md) | ステージの並び替えと切り替え、順序のチェック、データから構築するコンポーネント、リクエストの試行。 |
 | [ハニーポット](honeypot.md) | JavaScript 内に隠したおとり URL で、それをリクエストした相手を BAN します。 |
 | [スキャナープローブ](scanner-probes.md) | 脆弱性スキャナーが試行するパスを拒否し、試行を続ける相手を BAN します。 |
-| [他サイト宛てのリクエストを BAN](cross-site-bans.md) | ブラウザーが他のサイトのために送信したリクエストがデフォルトで BAN されない理由と、BAN するためのスイッチ。 |
+| [他サイト向けリクエストの BAN](cross-site-bans.md) | ブラウザーが他のサイトのために送信したリクエストがデフォルトで BAN されない理由と、BAN するためのスイッチ。 |
 | [JavaScript Cookie](javascript-cookie.md) | JavaScript を実行しないクライアントへのチャレンジと、AJAX や API クライアントを動作させ続ける方法。 |
 | [CAPTCHA ドライバー](captcha.md) | 画像、Proof of Work、スライダーパズル、reCAPTCHA、Turnstile：それぞれが何を証明し、どんなコストがかかるか。 |
 

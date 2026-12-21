@@ -2,9 +2,7 @@
 
 [すべてのドキュメント](README.md)
 
-Shieldon が提供するのは 2 つのアダプターだけで、フレームワーク固有のものはありません：
-`shieldon.middleware.WsgiMiddleware`（PEP 3333）と
-`shieldon.middleware.AsgiMiddleware`（ASGI 3）です。以下のフレームワークはいずれもこの 2 つのプロトコルのどちらかで動作するため、手順は常に同じです：起動時に `Guard` を 1 度だけ構築し、アプリケーションをラップします。追加のパッケージは不要です。このページでは、ミドルウェアが返す応答、各フレームワークでの手順、マウントポイント、セッション、クライアントのアドレス、実行時に変更された設定、そして判定結果を自分のコードで扱う方法について説明します。
+Shieldon が提供するのは 2 つのアダプターだけで、フレームワーク固有のものはありません：`shieldon.middleware.WsgiMiddleware`（PEP 3333）と `shieldon.middleware.AsgiMiddleware`（ASGI 3）です。以下のフレームワークはいずれもこの 2 つのプロトコルのどちらかで動作するため、手順は常に同じです：起動時に `Guard` を 1 度だけ構築し、アプリケーションをラップします。追加のパッケージは不要です。このページでは、ミドルウェアが返す応答、各フレームワークでの手順、マウントポイント、セッション、クライアントのアドレス、実行時に変更された設定、そして判定結果を自分のコードで扱う方法について説明します。
 
 - [ミドルウェアが返す応答](#what-the-middleware-answers)
 - [Django](#django)
@@ -263,9 +261,7 @@ ASGI の場合は、同じ方法で `scope["headers"]` から `cookie` ヘッダ
 
 ## クライアントのアドレス {#the-client-address}
 
-どちらのアダプターも、3 番目の引数としてクライアントのアドレスを読み取る `VisitorFactory` を受け取ります。ロードバランサーや CDN の背後では、それらを登録してください。そうしないと、すべての訪問者がプロキシに見えてしまいます：
-`VisitorFactory(trusted_proxies=["10.0.0.0/8"])`、Cloudflare の背後であれば
-`VisitorFactory.for_edge(TrustedEdge.CLOUDFLARE)`（`AWS`、`GOOGLE`、`AZURE` も利用可能）です。[インストール](installation.md#behind-a-cdn-or-a-load-balancer)を参照してください。
+どちらのアダプターも、3 番目の引数としてクライアントのアドレスを読み取る `VisitorFactory` を受け取ります。ロードバランサーや CDN の背後では、それらを登録してください。そうしないと、すべての訪問者がプロキシに見えてしまいます：`VisitorFactory(trusted_proxies=["10.0.0.0/8"])`、Cloudflare の背後であれば `VisitorFactory.for_edge(TrustedEdge.CLOUDFLARE)`（`AWS`、`GOOGLE`、`AZURE` も利用可能）です。[インストール](installation.md#behind-a-cdn-or-a-load-balancer)を参照してください。
 
 クライアントのアドレス（`REMOTE_ADDR`、または ASGI scope の `client`）を持たないリクエストは `ValueError` を送出します：ファイアウォールはアドレスなしでは動作できません。これは Unix ソケット経由でサーバーに接続するプロキシの背後（`gunicorn --bind unix:...` や `uvicorn --uds ...` の前段の nginx）で起こります：プロキシにクライアントのアドレスを送らせ（nginx では `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`）、ソケットを信頼してください：`VisitorFactory(trust_unix_socket=True)` は、接続相手がアドレスを持たない場合にヘッダーからアドレスを読み取ります。これは、プロキシ以外の何物もソケットに到達できない場合にのみ行ってください。
 
