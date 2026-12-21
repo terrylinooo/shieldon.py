@@ -32,7 +32,7 @@ Firewall im Code ein und ändern sie zur Laufzeit über
 | [Honeypot](honeypot.md) | In Ihrem JavaScript versteckte Köder-URLs, die jeden sperren, der eine davon aufruft. |
 | [Scanner-Probes](scanner-probes.md) | Die Pfade ablehnen, die Schwachstellen-Scanner testen, und diejenigen sperren, die es weiter versuchen. |
 | [Anfragen für andere Websites sperren](cross-site-bans.md) | Warum eine Anfrage, die ein Browser für eine andere Website gestellt hat, standardmäßig nicht gesperrt wird, und der Schalter, der sie sperrt. |
-| [Der JavaScript-Cookie](javascript-cookie.md) | Clients herausfordern, die kein JavaScript ausführen, und AJAX- und API-Clients funktionsfähig halten. |
+| [Das JavaScript-Cookie](javascript-cookie.md) | Clients herausfordern, die kein JavaScript ausführen, und AJAX- und API-Clients funktionsfähig halten. |
 | [CAPTCHA-Treiber](captcha.md) | Bild, Proof of Work, Slider-Puzzle, reCAPTCHA und Turnstile: was jeder nachweist und was er kostet. |
 
 ## Betrieb {#operations}
@@ -43,15 +43,15 @@ Firewall im Code ein und ändern sie zur Laufzeit über
 | [Speicher](storage.md) | Die SQL-Stores auf SQLite, MySQL, MariaDB oder PostgreSQL, die Zähler-Stores und die Tabellen. |
 | [Benachrichtigungen](alerts.md) | Sperr-Benachrichtigungen über Slack, Discord und Telegram, und der Schutz vor Benachrichtigungsfluten. |
 | [Edge-Firewalls](edge-firewalls.md) | Dauerhafte Sperren an Cloudflare, AWS WAF, Google Cloud Armor oder Azure WAF übertragen, und die Client-Adresse hinter einem Edge auslesen. |
-| [Blockieren auf dem Server mit fail2ban](fail2ban.md) | Gesperrte Adressen auf einem einzelnen, direkt erreichbaren Server verwerfen. |
+| [Auf dem Server mit fail2ban blockieren](fail2ban.md) | Gesperrte Adressen auf einem einzelnen, direkt erreichbaren Server verwerfen. |
 | [Betrieb auf mehreren Servern](several-servers.md) | Welcher Zustand wo liegt und was alle Server gemeinsam nutzen müssen. |
 | [Bekannte Einschränkungen](known-limitations.md) | Kompromisse, die Sie kennen sollten. |
 
-## Erweiterung {#extending}
+## Erweitern {#extending}
 
 | Dokument | Inhalt |
 |---|---|
-| [Erweiterung](extending.md) | Eigene Stufen, CAPTCHA-Treiber, Stores und Einstellungen. |
+| [Erweitern](extending.md) | Eigene Stufen, CAPTCHA-Treiber, Stores und Einstellungen. |
 
 ## Für Mitwirkende {#for-contributors}
 

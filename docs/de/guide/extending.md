@@ -15,7 +15,7 @@ Eine Stufe ist ein beliebiges Objekt mit `inspect(visitor)`, das ein
 `shieldon.inspection.stage.Stage`). Fügen Sie sie an der passenden Stelle
 in die Pipeline ein. Geben Sie ihr zusätzlich eine Methode
 `reset(visitor)` (`Resettable`), falls sie pro Besucher zählt, damit ein
-gelöstes CAPTCHA ihren Zähler zurücksetzt. Geben Sie ihren Verdikten
+gelöstes CAPTCHA ihren Zähler zurücksetzt. Geben Sie ihren Entscheidungen
 `Reason.CUSTOM_RULE` mit und nennen Sie die ausgelöste Regel im Detail:
 Die Protokolle zeigen beides an, während die eingebauten Gründe den
 eingebauten Stufen vorbehalten bleiben.
@@ -39,9 +39,9 @@ pipeline = InspectionPipeline(
 ```
 
 Geben Sie `None` zurück, damit die nächste Stufe entscheidet. Wenn keine
-Stufe eine Entscheidung trifft, lautet das Verdikt der Pipeline
-`Verdict.undecided_allow()`, dessen Aktion `Action.ALLOW` ist: Prüfen Sie
-ein Verdikt daher mit `is_allowed()` oder anhand seiner `action`, niemals
+Stufe eine Entscheidung trifft, lautet die Entscheidung der Pipeline
+`Verdict.undecided_allow()`, deren Aktion `Action.ALLOW` ist: Prüfen Sie
+eine Entscheidung daher mit `is_allowed()` oder anhand ihrer `action`, niemals
 durch einen Vergleich mit `Verdict.allow()`.
 
 Eine Stufe läuft bei jeder Anfrage im Thread der Anfrage: Halten Sie sie
@@ -61,7 +61,7 @@ Reihenfolge verwendet (ein Kleinbuchstabe, gefolgt von Kleinbuchstaben,
 Ziffern, `_`, `.` und `-`, höchstens 64 Zeichen), behalten Sie sie nach
 der Veröffentlichung also unverändert bei; die
 [Reihenfolgeprüfung](rule-components.md#the-order-check) bewertet die
-Stufe anhand ihrer Art, ihrer Verdikte und ihrer Kosten.
+Stufe anhand ihrer Art, ihrer Entscheidungen und ihrer Kosten.
 
 ```python
 from shieldon.enums.action import Action
@@ -117,7 +117,7 @@ es der Honeypot und die Scanner-Probes tun: Geben Sie
 Stufe läuft, die Besucher durchlässt.
 `BanRequest.for_seconds(3600).waiting_for(3, 600)` wartet auf die dritte
 derartige Anfrage von derselben Adresse innerhalb von 600 Sekunden,
-gezählt in dem Zählerspeicher, den Sie `RequestedBans` übergeben. Eine
+gezählt in dem Zähler-Store, den Sie `RequestedBans` übergeben. Eine
 interne Adresse wird niemals gesperrt, und eine manuelle Sperre wird
 niemals ersetzt. Die Sperre löst eine [Benachrichtigung](alerts.md) als
 `stage_ban` aus; eine dauerhafte Sperre wird an die
@@ -174,7 +174,7 @@ guard = Guard(firewall, captcha=QuestionCaptcha(), resolve=ResolveChallenge(rule
 
 Ein echter Treiber bindet seine Antwort an den Besucher und verbraucht
 sie genau einmal, wie es die selbst gehosteten Treiber mit ihren
-signierten Token und dem Zählerspeicher tun; maskieren Sie alles, was er
+signierten Token und dem Zähler-Store tun; maskieren Sie alles, was er
 in das Formular schreibt.
 
 ## Ihre eigenen Einstellungen {#your-own-settings}

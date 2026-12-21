@@ -7,28 +7,28 @@ AWS WAF, Google Cloud Armor, Azure WAF) kann diese Clients verwerfen,
 noch bevor sie den Server erreichen. Diese Seite behandelt, was
 übertragen wird und was niemals übertragen wird, die Einrichtung der
 Synchronisierung, Einrichtung und Limits jedes Anbieters sowie das
-Auslesen der echten Client-Adresse hinter einer Edge.
+Auslesen der echten Client-Adresse hinter einem Edge.
 
 - [Was übertragen wird](#what-is-pushed)
 - [Was niemals übertragen wird](#what-is-never-pushed)
 - [Wie die Synchronisierung funktioniert](#how-the-sync-works)
 - [Einrichtung](#setting-it-up)
 - [Anbieter](#providers)
-- [Die echte Client-IP hinter einer Edge](#the-real-client-ip-behind-an-edge)
+- [Die echte Client-IP hinter einem Edge](#the-real-client-ip-behind-an-edge)
 
 ## Was übertragen wird {#what-is-pushed}
 
 - **Dauerhafte Sperren und manuelle Sperren**: jede manuelle Sperre (mit
   oder ohne Ablaufzeit), temporäre Sperren, die zu dauerhaften eskaliert
-  wurden, sowie unbefristete Sperren, die eine Stage angefordert hat (die
+  wurden, sowie unbefristete Sperren, die eine Stufe angefordert hat (die
   des [Honeypots](honeypot.md) und der [Scanner-Probes](scanner-probes.md),
-  mit `ban_seconds=None`). Eine von einer Stage angeforderte Sperre mit
+  mit `ban_seconds=None`). Eine von einer Stufe angeforderte Sperre mit
   Ablaufzeit wird nicht übertragen: Sie würde zu ständiger Fluktuation auf
   der Edge-Liste führen und könnte die manuellen Sperren über die
   Obergrenze hinausdrängen.
 - **Temporäre Sperren bleiben in der Anwendung.** Die Firewall fordert
   diese Besucher mit einer Challenge heraus, und das Lösen des CAPTCHAs
-  hebt die Sperre auf – was ein an der Edge verworfener Client niemals
+  hebt die Sperre auf – was ein am Edge verworfener Client niemals
   tun könnte.
 - **Manuelle Sperren zuerst, dann die neuesten, bis zu einer Obergrenze**
   (`max_entries`, standardmäßig 1.000), sodass automatische Sperren
@@ -65,7 +65,7 @@ wird kein Cloud-SDK benötigt: Mit jedem Anbieter wird über den HTTP-Client
 der Standardbibliothek kommuniziert, AWS-Anfragen werden mit Signature
 Version 4 signiert und Googles Dienstkonto-Schlüssel mit einem
 eingebauten RSA-Signierer. Nichts davon läuft im Anfragepfad, sodass ein
-Ausfall an der Edge Ihre Website niemals verlangsamt.
+Ausfall am Edge Ihre Website niemals verlangsamt.
 
 ## Einrichtung {#setting-it-up}
 
@@ -123,7 +123,7 @@ for result in sync.run(dry_run="--dry-run" in sys.argv).values():
 - Führen Sie pro Liste immer nur eine Synchronisierung gleichzeitig aus:
   Halten Sie einen eigenen Lock, falls zwei Server sie gleichzeitig
   ausführen könnten.
-- Damit eine Sperre früher als beim nächsten Lauf an der Edge ankommt,
+- Damit eine Sperre früher als beim nächsten Lauf am Edge ankommt,
   führen Sie die Synchronisierung zusätzlich nach einer Sperre aus – aus
   einem Thread oder Ihrer Task-Queue, niemals innerhalb der Anfrage.
 
@@ -350,16 +350,16 @@ weigert sich, mehr als `azure_max_rules` x `azure_values_per_rule`
 Einträge zu schreiben (standardmäßig 6.000 bzw. 5.400); halten Sie
 `max_entries` darunter.
 
-## Die echte Client-IP hinter einer Edge {#the-real-client-ip-behind-an-edge}
+## Die echte Client-IP hinter einem Edge {#the-real-client-ip-behind-an-edge}
 
-Hinter einer Edge kommt die Verbindung von der Edge: Jede Sperre würde
-die Adresse der Edge treffen. Erstellen Sie die Besucher mit
+Hinter einem Edge kommt die Verbindung vom Edge: Jede Sperre würde
+die Adresse des Edge treffen. Erstellen Sie die Besucher mit
 `VisitorFactory.for_edge()` und übergeben Sie diese an die Middleware.
-Shieldon liest den Client dann aus dem Header der Edge – aber nur, wenn
-die Verbindung aus den veröffentlichten Bereichen der Edge stammt (oder
+Shieldon liest den Client dann aus dem Header des Edge – aber nur, wenn
+die Verbindung aus den veröffentlichten Bereichen des Edge stammt (oder
 von den `proxies`, die Sie angeben, etwa Ihrem eigenen Load Balancer
 zwischen Edge und Server), indem `X-Forwarded-For` von rechts durchlaufen
-wird. Immer nur eine Edge gleichzeitig: Die Edges senden unterschiedliche
+wird. Immer nur ein Edge gleichzeitig: Die Edges senden unterschiedliche
 Header.
 
 ```python
@@ -418,11 +418,11 @@ EdgeRanges.write(
 )
 ```
 
-Der Header der Edge gilt ausschließlich für Shieldons eigenen `Visitor`:
+Der Header des Edge gilt ausschließlich für Shieldons eigenen `Visitor`:
 Konfigurieren Sie für den Rest der Anwendung auch die Proxy-Behandlung
 Ihres Frameworks (Werkzeugs `ProxyFix`, Djangos
 `SECURE_PROXY_SSL_HEADER`, Uvicorns `--forwarded-allow-ips`). Mit einem
-Load Balancer zwischen der Edge und Ihrer Anwendung siehe
+Load Balancer zwischen dem Edge und Ihrer Anwendung siehe
 [Betrieb auf mehreren Servern](several-servers.md#trusted-proxies-behind-a-load-balancer-and-an-edge).
 
 ## Siehe auch {#see-also}

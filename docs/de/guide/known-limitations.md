@@ -2,7 +2,7 @@
 
 [Gesamte Dokumentation](README.md)
 
-Was Shieldon für Python nicht tut oder nur mit einem Kompromiss umsetzt,
+Was Shieldon for Python nicht tut oder nur mit einem Kompromiss umsetzt,
 den Sie kennen sollten, bevor Sie sich darauf verlassen.
 
 - **Sperren gelten pro Adresse, Zählungen pro Netz.** Temporäre Sperren

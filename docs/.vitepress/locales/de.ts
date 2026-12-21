@@ -52,7 +52,7 @@ export default {
         collapsed: true,
         items: [
           { text: 'Sperren, Freigaben & Bereinigung', link: '/guide/actions' },
-          { text: 'Speicherung', link: '/guide/storage' },
+          { text: 'Speicher', link: '/guide/storage' },
           { text: 'Benachrichtigungen', link: '/guide/alerts' },
           { text: 'Edge-Firewalls', link: '/guide/edge-firewalls' },
           { text: 'Blockieren mit fail2ban', link: '/guide/fail2ban' },
@@ -61,9 +61,9 @@ export default {
         ],
       },
       {
-        text: 'Erweiterung',
+        text: 'Erweitern',
         collapsed: true,
-        items: [{ text: 'Erweiterung', link: '/guide/extending' }],
+        items: [{ text: 'Erweitern', link: '/guide/extending' }],
       },
     ],
     editLinkText: 'Diese Seite auf GitHub bearbeiten',
@@ -153,7 +153,7 @@ export default {
     capabilities: [
       {
         title: 'Geordnete Prüfpipeline',
-        desc: 'Dreizehn integrierte Phasen laufen in der von Ihnen gewählten Reihenfolge; die erste Entscheidung gilt, und jede Entscheidung nennt die Phase, die sie getroffen hat.',
+        desc: 'Dreizehn integrierte Stufen laufen in der von Ihnen gewählten Reihenfolge; die erste Entscheidung gilt, und jede Entscheidung nennt die Stufe, die sie getroffen hat.',
       },
       {
         title: 'Jedes Python-Framework',
@@ -180,7 +180,7 @@ export default {
     setupTabsLabel: 'Einrichtungsoptionen',
     setupAsgiNote: ['Erstellen Sie die Firewall einmal, ', 'umhüllen Sie Ihre ASGI-App', ', und jede Anfrage wird zuerst geprüft.'],
     setupWsgiNote: ['Derselbe Schutz ', 'für eine WSGI-App', ': Flask, Django, Pyramid, Bottle oder Falcon.'],
-    setupEdgeNote: ['', 'Konfigurieren Sie einen Edge-Anbieter', ' und zeigen Sie die Synchronisation dann per Cron im Probelauf an.'],
+    setupEdgeNote: ['', 'Konfigurieren Sie einen Edge-Anbieter', ' und führen Sie die Synchronisation dann per Cron zunächst als Probelauf aus.'],
     defaultsTitle: 'Direkt einsatzbereit',
     defaults: [
       { strong: 'Keine Abhängigkeiten.', text: 'Nur die Standardbibliothek: sqlite3, urllib und ein integrierter PNG-Encoder.' },
@@ -195,10 +195,10 @@ export default {
     tabLayers: 'Schichten',
     tabPipeline: 'Pipeline',
     layersAlt: 'Die Schichten von Shieldon: das Edge, der Server und Ihre Python-App',
-    pipelineAlt: 'Die integrierten Phasen der Prüfpipeline in ihrer Standardreihenfolge',
+    pipelineAlt: 'Die integrierten Stufen der Prüfpipeline in ihrer Standardreihenfolge',
     openDiagram: 'Vollständiges Diagramm öffnen',
     layersNote: ['Das Edge, der Server und Ihre App, von außen nach innen. Siehe ', 'Funktionsweise', '.'],
-    pipelineNote: ['Die integrierten Phasen in ihrer Standardreihenfolge. ', 'Regelkomponenten', ' ordnen sie zur Laufzeit neu an.'],
+    pipelineNote: ['Die integrierten Stufen in ihrer Standardreihenfolge. ', 'Regelkomponenten', ' ordnen sie zur Laufzeit neu an.'],
     principlesLabel: 'Designprinzipien',
     principles: [
       { title: 'In Ihrer Anwendung', desc: 'Prüfungen laufen in Ihrem Prozess, vor Ihren Routen und Handlern.' },
@@ -221,7 +221,7 @@ export default {
       },
       {
         q: 'Sieht jeder Besucher ein CAPTCHA?',
-        a: 'Nein. Ein CAPTCHA erscheint nur, wenn eine Phase eine Challenge zurückgibt. Anfragen, die die Prüfung bestehen, gelangen direkt zu Ihrer Anwendung.',
+        a: 'Nein. Ein CAPTCHA erscheint nur, wenn eine Stufe eine Challenge zurückgibt. Anfragen, die die Prüfung bestehen, gelangen direkt zu Ihrer Anwendung.',
       },
       {
         q: 'Welche Sperren werden an das Edge gesendet?',

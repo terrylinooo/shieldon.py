@@ -26,7 +26,7 @@ Stufe benötigt, und ihre Optionen mit ihren Standardwerten:
 | `HeaderRule` | | `deny=None` (ein Header-Name, dem Teilzeichenketten zugeordnet sind), `require=()` (Header, die gesendet werden müssen, etwa `Accept-Language`). |
 | `RdnsRule` | Resolver | `deny=()` (Domains), `require_hostname=False`, `require_forward_match=False`. Ohne gesetzte Option schlägt sie nichts nach. |
 | `FrequencyFilter` | Zähler-Store, Uhr | `per_second`, `per_minute`, `per_hour`, `per_day`, jeweils standardmäßig `None` (aus); `ipv6_prefix=64`. |
-| `CookieFilter` | Zähler-Store, Uhr | `name="ssjd"`, `value="1"`, `limit=5`, `window=3600`, `ipv6_prefix=64`. Siehe [Der JavaScript-Cookie](javascript-cookie.md). |
+| `CookieFilter` | Zähler-Store, Uhr | `name="ssjd"`, `value="1"`, `limit=5`, `window=3600`, `ipv6_prefix=64`. Siehe [Das JavaScript-Cookie](javascript-cookie.md). |
 | `RefererFilter` | Zähler-Store, Uhr | `limit=10`, `window=3600`, `ipv6_prefix=64`. |
 | `MultiSessionFilter` | Zähler-Store | `limit=5`, `window=3600`, `ipv6_prefix=64`. |
 | `SessionLimitFilter` | Zähler-Store | `limit=1000` gleichzeitig aktive Besucher, `period=300` Sekunden nach ihrer letzten Anfrage, `ipv6_prefix=64`. |
@@ -159,7 +159,7 @@ update({}, forget=["filters.frequency.per_minute"])  # the static value applies 
 - Übergeben Sie einen Event-Dispatcher (`events=`), dann wird nach jeder
   Änderung `SettingsUpdated` ausgelöst.
 - Fügen Sie mit `schema.with_settings(...)` eigene Einstellungen hinzu;
-  siehe [Erweiterung](extending.md#your-own-settings).
+  siehe [Erweitern](extending.md#your-own-settings).
 
 ### Änderungen ohne Neustart anwenden {#applying-changes-without-a-restart}
 
@@ -304,4 +304,4 @@ debug_guard = Guard(firewall, captcha=captcha, resolve=resolve, pages=DefaultPag
 - [Installation](installation.md).
 - [Sperren, Freigaben und die Bereinigung](actions.md): die Aktionen, die
   Regeln und Einstellungen ändern.
-- [Erweiterung](extending.md#your-own-settings): eigene Einstellungen.
+- [Erweitern](extending.md#your-own-settings): eigene Einstellungen.

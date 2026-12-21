@@ -50,9 +50,9 @@ können.
 
 ![Die Schichten von Shieldon: Anfragen passieren zunächst die Edge-Firewall (Cloudflare, AWS WAF, Google Cloud Armor, Azure WAF), die gesperrte Clients verwirft, danach optional eine Server-Firewall mit fail2ban und anschließend die ASGI- oder WSGI-Middleware in Ihrer Python-App, deren Pipeline jede Anfrage zulässt, ablehnt, mit einem CAPTCHA herausfordert oder in die Warteschlange stellt. Ablaufende Sperren bleiben in der App; dauerhafte und manuelle Sperren werden an das Edge übertragen.](https://raw.githubusercontent.com/terrylinooo/shieldon.py/main/docs/images/layers.svg)
 
-Jede Anfrage durchläuft in Ihrer App eine Pipeline aus Phasen. Regeln
+Jede Anfrage durchläuft in Ihrer App eine Pipeline aus Stufen. Regeln
 entscheiden anhand der Merkmale der Anfrage, Filter anhand des Verhaltens des
-Clients. Die erste Phase, die zu einer Entscheidung kommt, entscheidet:
+Clients. Die erste Stufe, die zu einer Entscheidung kommt, entscheidet:
 
 | Entscheidung | Was der Besucher erhält |
 |---|---|
@@ -84,8 +84,8 @@ Firewall blockieren. Siehe [Funktionsweise](https://terrylinooo.github.io/shield
 - **[Scanner-Probes](https://terrylinooo.github.io/shieldon.py/de/guide/scanner-probes.html)**: `/.env`,
   `/wp-login.php` und die anderen Pfade, die Scanner ausprobieren, werden
   abgelehnt; ein Scanner, der es weiter versucht, wird gesperrt.
-- **[Regelkomponenten](https://terrylinooo.github.io/shieldon.py/de/guide/rule-components.html)**: Phasen zur
-  Laufzeit neu anordnen und umschalten, geprüft durch einen Reihenfolge-Prüfer,
+- **[Regelkomponenten](https://terrylinooo.github.io/shieldon.py/de/guide/rule-components.html)**: Stufen zur
+  Laufzeit neu anordnen und umschalten, geprüft durch einen Reihenfolgeprüfung,
   und Regeln aus Daten erstellen.
 - **[Edge-Firewalls](https://terrylinooo.github.io/shieldon.py/de/guide/edge-firewalls.html)**: Dauerhafte Sperren
   ohne Cloud-SDK an Cloudflare, AWS WAF, Google Cloud Armor oder Azure WAF
@@ -220,13 +220,13 @@ Die vollständige Dokumentation finden Sie unter
   [Das JavaScript-Cookie](https://terrylinooo.github.io/shieldon.py/de/guide/javascript-cookie.html),
   [CAPTCHA-Treiber](https://terrylinooo.github.io/shieldon.py/de/guide/captcha.html).
 - **Betrieb:** [Sperren, Freigaben und die Bereinigung](https://terrylinooo.github.io/shieldon.py/de/guide/actions.html),
-  [Speicherung](https://terrylinooo.github.io/shieldon.py/de/guide/storage.html),
+  [Speicher](https://terrylinooo.github.io/shieldon.py/de/guide/storage.html),
   [Benachrichtigungen](https://terrylinooo.github.io/shieldon.py/de/guide/alerts.html),
   [Edge-Firewalls](https://terrylinooo.github.io/shieldon.py/de/guide/edge-firewalls.html),
-  [Blockieren auf dem Server mit fail2ban](https://terrylinooo.github.io/shieldon.py/de/guide/fail2ban.html),
+  [Auf dem Server mit fail2ban blockieren](https://terrylinooo.github.io/shieldon.py/de/guide/fail2ban.html),
   [Betrieb auf mehreren Servern](https://terrylinooo.github.io/shieldon.py/de/guide/several-servers.html),
   [Bekannte Einschränkungen](https://terrylinooo.github.io/shieldon.py/de/guide/known-limitations.html).
-- **Erweiterung:** [Erweiterung](https://terrylinooo.github.io/shieldon.py/de/guide/extending.html).
+- **Erweitern:** [Erweitern](https://terrylinooo.github.io/shieldon.py/de/guide/extending.html).
 - **Mitwirkende:** [PORTING.md](https://github.com/terrylinooo/shieldon.py/blob/main/PORTING.md) erklärt, wie diese
   Portierung dem PHP-Quellcode folgt, und jede bewusste Abweichung;
   [CHANGELOG.md](https://github.com/terrylinooo/shieldon.py/blob/main/CHANGELOG.md) listet die Änderungen pro Release auf.

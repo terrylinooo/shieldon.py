@@ -91,9 +91,9 @@ akzeptiert `AlertKind`-Member oder deren Werte:
 | `ban_escalated` | Eine temporäre Sperre wurde dauerhaft ([Eskalation](how-it-works.md#bans)). |
 | `temporary_ban` | Ein herausgeforderter Besucher wurde vorübergehend gesperrt; häufig auf einer stark besuchten Website. |
 | `manual_ban` | `BanIp` hat eine Adresse gesperrt. |
-| `honeypot_ban` | Ein Client hat eine [Lock-URL](honeypot.md) angefordert und wurde gesperrt. |
+| `honeypot_ban` | Ein Client hat eine [Köder-URL](honeypot.md) angefordert und wurde gesperrt. |
 | `probe_ban` | Ein Client hat wiederholt nach [typischen Scanner-Pfaden](scanner-probes.md) gesucht und wurde gesperrt; häufig auf jeder öffentlichen Website. |
-| `stage_ban` | Eine [eigene Stage](extending.md#asking-for-a-ban) hat einen Besucher abgelehnt und eine Sperre angefordert. |
+| `stage_ban` | Eine [eigene Stufe](extending.md#asking-for-a-ban) hat einen Besucher abgelehnt und eine Sperre angefordert. |
 
 Standardmäßig ist nur `ban_escalated` aktiv. Die Laufzeiteinstellung
 `notifications.events` enthält dieselbe Liste, falls Sie einem
@@ -119,7 +119,7 @@ Administrator erlauben möchten, sie zu ändern.
   `alerts` auf dieselbe Weise erzeugt sein muss (derselbe Speicher,
   dieselben `window`, `scope` und `kinds`). Fenster folgen der Uhrzeit
   (10:00, 10:10, …), nicht der ersten Sperre. Der Zähler liegt im
-  Zählerspeicher, sodass jeder Worker und jeder Server, der ihn teilt,
+  Zähler-Store, sodass jeder Worker und jeder Server, der ihn teilt,
   dasselbe Limit teilt.
 - **Wartezeit.** Mit der Drosselung sendet eine Sperre höchstens zwei
   Nachrichten pro Kanal, sodass die auslösende Anfrage im schlimmsten Fall
@@ -211,4 +211,4 @@ können; siehe [Ereignisse](actions.md#events) und das
 - [Sperren, Freigaben und die Bereinigung](actions.md#events): die
   Ereignisse.
 - [Betrieb auf mehreren Servern](several-servers.md): der gemeinsame
-  Zählerspeicher, in dem die Drosselung zählt.
+  Zähler-Store, in dem die Drosselung zählt.

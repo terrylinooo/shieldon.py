@@ -15,7 +15,7 @@ Das Ändern der Server-Firewall erfordert Root-Rechte, die Ihre
 Webanwendung niemals haben darf; und hinter einem CDN, einem Load
 Balancer oder einem Reverse-Proxy sieht der Server nur die Adresse des
 Proxys, sodass eine Sperre dort den Proxy und damit jeden Besucher
-blockieren würde. Nutzen Sie hinter einer Edge stattdessen
+blockieren würde. Nutzen Sie hinter einem Edge stattdessen
 [Edge-Firewalls](edge-firewalls.md).
 
 fail2ban läuft eigenständig als root und liest eine Logdatei. Schreiben
@@ -60,8 +60,8 @@ firewall = Firewall(pipeline, events, TemporaryBans(rules, clock, seconds=3600))
 
 `DesiredBlocklist.pushes()` ist dieselbe Prüfung, die auch die
 [Edge-Synchronisierung](edge-firewalls.md#what-is-pushed) verwendet: Sie
-lässt manuelle Sperren und von einer Stage angeforderte Sperren ohne
-Ablaufzeit durch und ignoriert temporäre Sperren sowie Stage-Sperren, die
+lässt manuelle Sperren und von einer Stufe angeforderte Sperren ohne
+Ablaufzeit durch und ignoriert temporäre Sperren sowie Sperren von Stufen, die
 von selbst ablaufen, wie etwa die eintägigen Sperren von
 [Honeypot](honeypot.md) und [Scanner-Probes](scanner-probes.md). Diese
 würden sonst für die `bantime` von fail2ban (im Beispiel unten eine

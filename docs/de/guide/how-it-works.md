@@ -26,7 +26,7 @@ Sperren. Die hier verlinkten Seiten behandeln jeden Baustein im Detail.
 
 ## Schutzebenen {#layers}
 
-![Die Schutzebenen von Shieldon: Anfragen passieren zunächst die Edge-Sperrliste (Cloudflare, AWS WAF, Google Cloud Armor, Azure WAF), die gesperrte Clients verwirft, danach eine optionale Server-Ebene mit fail2ban und schließlich die ASGI- oder WSGI-Middleware sowie die Inspektions-Pipeline Ihrer Python-Anwendung mit den Ergebnissen allow, deny 403, challenge CAPTCHA oder queue 503; ablaufende Sperren bleiben in der Anwendung, während dauerhafte Sperren (durch Eskalation, standardmäßig deaktiviert) und manuelle Sperren an den Edge übertragen und für fail2ban in ein Protokoll geschrieben werden können.](../../images/layers.svg)
+![Die Schutzebenen von Shieldon: Anfragen passieren zunächst die Edge-Sperrliste (Cloudflare, AWS WAF, Google Cloud Armor, Azure WAF), die gesperrte Clients verwirft, danach eine optionale Server-Ebene mit fail2ban und schließlich die ASGI- oder WSGI-Middleware sowie die Inspektions-Pipeline Ihrer Python-Anwendung mit den Ergebnissen allow, deny 403, challenge CAPTCHA oder queue 503; ablaufende Sperren bleiben in der Anwendung, während dauerhafte Sperren (durch Eskalation, standardmäßig deaktiviert) und manuelle Sperren an das Edge übertragen und für fail2ban in ein Protokoll geschrieben werden können.](../../images/layers.svg)
 
 Shieldon verteidigt in mehreren Ebenen. Von außen nach innen trifft eine
 Anfrage auf:
@@ -97,8 +97,8 @@ mit `Verdict.allow()`.
 | challenge | Eine 403-Seite mit einem [CAPTCHA](captcha.md). Das Lösen hebt die temporäre Sperre des Besuchers auf, setzt seine Zähler zurück und leitet ihn zur ursprünglich angeforderten Seite weiter. |
 | queue | Eine 503-Seite mit dem Hinweis, dass die Website ausgelastet ist (das Besucherlimit). |
 
-`Retry-After` wird bewusst auch bei den 403-Seiten mitgesendet, sobald
-die Blockierung endet: Eine temporäre Sperre läuft ab, und Clients werten
+`Retry-After` wird bewusst auch bei den 403-Seiten mitgesendet, wenn
+die Blockierung ein Ende hat: Eine temporäre Sperre läuft ab, und Clients werten
 genau diesen Header bereits als „später wiederkommen“ aus. Bei einem
 Besucher, der gerade einen Filter ausgelöst hat, entspricht der Wert der
 Dauer der temporären Sperre, nicht dem Zeitfenster des Filters.
@@ -155,7 +155,7 @@ der einen Grenzwert überschreitet:
 - `FrequencyFilter`: Anfragen pro Sekunde, Minute, Stunde und Tag
   (`None`, der Standardwert, deaktiviert ein einzelnes Limit).
 - `CookieFilter`: ein per JavaScript gesetzter Cookie; siehe
-  [Der JavaScript-Cookie](javascript-cookie.md).
+  [Das JavaScript-Cookie](javascript-cookie.md).
 - `RefererFilter`: Anfragen ohne `Referer`.
 - `MultiSessionFilter`: unterschiedliche Sessions pro Client. Übergeben
   Sie der Middleware eine `session_id`-Funktion; siehe
@@ -163,7 +163,7 @@ der einen Grenzwert überschreitet:
 - `SessionLimitFilter`: gleichzeitig aktive Besucher. Statt einer
   Herausforderung wird ein Besucher oberhalb des Limits in die
   Warteschlange gestellt (503). Besucher werden anhand der Session
-  gezählt, sodass ein Bot, der seinen Session-Cookie verwirft, bei jeder
+  gezählt, sodass ein Bot, der sein Session-Cookie verwirft, bei jeder
   Anfrage einen neuen Platz belegt: Belassen Sie den Frequenzfilter
   davor.
 

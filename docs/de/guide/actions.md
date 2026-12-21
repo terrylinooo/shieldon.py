@@ -39,7 +39,7 @@ ResetCounters(pipeline, events)("192.0.2.10")  # the filters start counting over
 - Jede Aktion löst `ValueError` aus, wenn die Adresse ungültig ist oder die
   Dauer außerhalb von einer Sekunde bis hundert Jahren liegt (lassen Sie
   sie für eine dauerhafte Sperre weg).
-- Eine manuelle Sperre wird abgewiesen, nicht mit einem Challenge
+- Eine manuelle Sperre wird abgewiesen, nicht mit einer Challenge
   beantwortet: Ein CAPTCHA kann sie nicht aufheben. Sie wird an die
   [Edge-Firewalls](edge-firewalls.md) übertragen, mit oder ohne Ablauf.
 - Nach `UnbanIp` können die Filter die Adresse aufgrund ihrer bisherigen
@@ -48,7 +48,7 @@ ResetCounters(pipeline, events)("192.0.2.10")  # the filters start counting over
 - `KeepOffEdge(update)(["198.51.100.7"])` fügt Adressen zu
   `edge.never_block` hinzu, sodass der nächste Edge-Abgleich sie bei jedem
   Anbieter entfernt, während die Firewall sie weiterhin sperrt.
-- `ArrangePipeline` speichert eine neue Reihenfolge der Stages; siehe
+- `ArrangePipeline` speichert eine neue Reihenfolge der Stufen; siehe
   [Regelkomponenten](rule-components.md#changing-the-order-at-run-time).
 
 ## Die gespeicherten Regeln {#the-stored-rules}
@@ -124,8 +124,8 @@ Jede Aktion löst ihr Ereignis über den Dispatcher aus, den Sie ihr
 
 | Ereignis | Wann |
 |---|---|
-| `VisitorBlocked` | Die Firewall hat eine Anfrage blockiert (jedes Urteil außer allow). |
-| `IpBanned` | Eine Adresse wurde gesperrt: durch `BanIp` (`manual` ist true), eine temporäre Sperre oder eine von einer Stage angeforderte Sperre. |
+| `VisitorBlocked` | Die Firewall hat eine Anfrage blockiert (jede Entscheidung außer allow). |
+| `IpBanned` | Eine Adresse wurde gesperrt: durch `BanIp` (`manual` ist true), eine temporäre Sperre oder eine von einer Stufe angeforderte Sperre. |
 | `BanEscalated` | Eine temporäre Sperre wurde dauerhaft ([Eskalation](how-it-works.md#bans)). |
 | `IpUnbanned`, `IpAllowed`, `AllowRevoked` | `UnbanIp`, `AllowIp`, `RevokeAllow`. |
 | `CaptchaPassed` | Ein Besucher hat das CAPTCHA gelöst (`ban_lifted` gibt an, ob eine Sperre aufgehoben wurde). |

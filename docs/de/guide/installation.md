@@ -142,7 +142,7 @@ herausgeforderten Besucher antwortet.
 Hinter einem CDN oder Load Balancer kommt die Verbindung vom Proxy, nicht
 vom Besucher. Solange Shieldon davon nichts weiß, hat jeder Besucher die
 Adresse des Proxys: Alle teilen sich einen Satz Zähler, ein paar
-geschäftige Minuten fordern alle heraus, und eine Sperre trifft den Proxy
+Minuten mit viel Verkehr fordern alle heraus, und eine Sperre trifft den Proxy
 und damit jeden Besucher. Richten Sie dies ein, bevor Sie die Middleware
 vor Ihre Anwendung setzen, über die `VisitorFactory`, die Sie ihr
 übergeben:

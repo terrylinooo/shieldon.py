@@ -65,7 +65,7 @@ guard = Guard(firewall, captcha=captcha, resolve=ResolveChallenge(rules, pipelin
 ## Das Challenge-Formular {#the-challenge-form}
 
 Das Formular der Middleware sendet per POST an `/shieldon/challenge`
-(unterhalb des Einhängepunkts der App; `Guard(challenge_path=...)` ändert
+(unterhalb des Mount-Points der App; `Guard(challenge_path=...)` ändert
 den Pfad), mit der Seite, zu der zurückgekehrt werden soll, im Feld
 `return`, und leitet nach dem Lösen dorthin weiter. Die Middleware
 beantwortet diesen POST selbst, ohne ihn zu prüfen – so wie die
@@ -88,10 +88,10 @@ nginx).
 
 Die drei selbst gehosteten Treiber führen keine Session: Das Formular
 trägt ein Token, das an die IP-Adresse des Besuchers gebunden, für genau
-einen Versuch gültig ist und im Zählerspeicher entwertet wird. Es wird mit
+einen Versuch gültig ist und im Zähler-Store entwertet wird. Es wird mit
 dem `secret` signiert, das Sie dem Treiber übergeben – mindestens 16 Bytes,
 auf dem Server aufbewahrt. Beim Betrieb auf mehreren Servern benötigt
-jeder denselben Schlüssel und denselben Zählerspeicher; siehe
+jeder denselben Schlüssel und denselben Zähler-Store; siehe
 [Betrieb auf mehreren Servern](several-servers.md).
 
 ## Proof of Work {#proof-of-work}
@@ -107,7 +107,7 @@ externe Datei, kein Cookie und kein Tracking.
 - Bewiesen wird lediglich, dass der Client JavaScript ausführt; CPU-Last
   zu erzeugen ist nicht das Ziel. Ein automatisierter Solver (dieselbe
   Suche in nativem Code) zahlt pro Token nur wenige Millisekunden, und das
-  Lösen hebt das Challenge auf und setzt die Filterzähler zurück. Ein
+  Lösen hebt die Challenge auf und setzt die Filterzähler zurück. Ein
   solcher Client wird also nur durch ein Rate-Limit für die Antworten
   gebremst; auch die Eskalation greift bei ihm nicht. Um Scraper
   aufzuhalten, verwenden Sie `ImageCaptcha`, `Turnstile` oder `ReCaptcha`.
@@ -142,7 +142,7 @@ Touchscreens, nicht mehr:
   einen beliebigen x-Wert innerhalb des Bereichs absendet, besteht in
   (2 x tolerance + 1) / Positionen seiner Versuche: etwa 5 % bei den
   Standardwerten. Der Treiber lehnt Einstellungen über 6 % ab
-  (`MAX_BLIND_RATE`). Jeder Erfolg hebt das Challenge auf und setzt die
+  (`MAX_BLIND_RATE`). Jeder Erfolg hebt die Challenge auf und setzt die
   Zähler zurück.
 - **Finden der Lücke.** Sie ist im Bild deutlich sichtbar. Die
   Schattierung der Lücke ändert sich bei jedem Rendern, was einen

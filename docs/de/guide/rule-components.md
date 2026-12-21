@@ -8,7 +8,7 @@ erstellt neue Komponenten ohne Code. Die Python-Portierung hat kein Panel,
 liefert aber jeden Baustein, auf dem diese Seite aufbaut. So können Sie
 Ihren eigenen Administratoren dasselbe anbieten oder alles im Code
 belassen. Diese Seite erklärt, woher die Reihenfolge stammt, welche
-Reihenfolgenprüfung eine Reihenfolge bewertet, wie Sie die Reihenfolge zur
+Reihenfolgeprüfung eine Reihenfolge bewertet, wie Sie die Reihenfolge zur
 Laufzeit ändern, welche Komponenten sich aus Daten aufbauen lassen und wie
 der Testlauf eine Anfrage gegen die Pipeline prüft. Zu den Stufen selbst
 siehe [Funktionsweise](how-it-works.md).
@@ -104,7 +104,7 @@ Anfrage kostet) – genau das, was eine eigene Admin-Seite anzeigen würde.
 Geben Sie dem `PipelineEntry` einer eigenen Stufe die Quelle
 `StageSource.APP`.
 
-## Die Reihenfolgenprüfung {#the-order-check}
+## Die Reihenfolgeprüfung {#the-order-check}
 
 `OrderJudge().judge(layout, temporary_bans)` bewertet die eingeschalteten
 Stufen in ihrer Reihenfolge und gibt seine Befunde zurück;
@@ -302,7 +302,7 @@ for step in result["steps"]:
 ## Siehe auch {#see-also}
 
 - [Funktionsweise](how-it-works.md): die Stufen und ihre Entscheidungen.
-- [Erweiterung](extending.md): eigene Stufen, die am Layout und an der
+- [Erweitern](extending.md): eigene Stufen, die am Layout und an der
   Prüfung teilnehmen.
 - [Konfiguration](configuration.md#run-time-settings): die Einstellungen,
   die das Layout liest.

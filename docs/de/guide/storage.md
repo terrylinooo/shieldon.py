@@ -6,8 +6,8 @@ Shieldon verwaltet zwei Arten von Zustand: Datensätze, die bestehen
 bleiben müssen (Regeln, Protokolle, Einstellungen, der Zustand des
 Edge-Abgleichs), in einer SQL-Datenbank, und kurzlebige Zähler (die
 Zählungen der Filter, CAPTCHA-Token, Lookup-Budgets) in einem
-Zählerspeicher, den alle Worker gemeinsam nutzen. Diese Seite behandelt
-die SQL-Speicher für jede Datenbank, die Zählerspeicher, einen eigenen
+Zähler-Store, den alle Worker gemeinsam nutzen. Diese Seite behandelt
+die SQL-Speicher für jede Datenbank, die Zähler-Stores, einen eigenen
 Cache und die Tabellen.
 
 ## Die SQL-Speicher {#the-sql-stores}
@@ -68,7 +68,7 @@ SqlSchema(db).create()
   bleiben müssen, geben Sie jedem Thread eine eigene.
 - **MySQL.** `SqlCounterStore` liest seinen neuen Wert über
   `LAST_INSERT_ID()` auf derselben Verbindung: Geben Sie dem
-  Zählerspeicher eine eigene Verbindung. Der Upsert verwendet
+  Zähler-Store eine eigene Verbindung. Der Upsert verwendet
   `VALUES(column)`, das seit MySQL 8.0.20 als veraltet gilt, aber weiterhin
   unterstützt wird, sodass MariaDB und MySQL 5.7 weiter funktionieren.
 - **Eine Datenbank für alle Server.** Führen Sie `SqlSchema(db).create()`
@@ -96,7 +96,7 @@ Zeitangaben sind Unix-Zeitstempel, sodass keine Zeitzone der Datenbank im
 Spiel ist. Session-IDs werden als SHA-256-Hashes gespeichert, niemals im
 Klartext.
 
-## Zählerspeicher {#counter-stores}
+## Zähler-Stores {#counter-stores}
 
 Die Filter, die CAPTCHA-Token, das Fehlerlimit des Sliders, die
 Lookup-Budgets der vertrauenswürdigen Crawler, die Zählungen der

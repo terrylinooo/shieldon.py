@@ -30,7 +30,7 @@ Browser geben in `Sec-Fetch-Site` an, woher eine Anfrage stammt:
 
 Standardmäßig wird eine Anfrage für eine andere Website oder einen anderen
 Origin (`cross-site` oder `same-site`) abgelehnt, sperrt aber niemanden.
-Jede Stage hat einen Schalter, um auch diese Anfragen zu sperren; beide
+Jede Stufe hat einen Schalter, um auch diese Anfragen zu sperren; beide
 sind standardmäßig deaktiviert:
 
 ```python

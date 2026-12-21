@@ -150,7 +150,7 @@ abschließendes `/` ignoriert werden.
 
 Belassen Sie `HoneypotRule` unterhalb der IP-Regel, der gespeicherten
 Regeln und der vertrauenswürdigen Crawler (die
-[Reihenfolgenprüfung](rule-components.md#the-order-check) warnt
+[Reihenfolgeprüfung](rule-components.md#the-order-check) warnt
 andernfalls): Eine zugelassene Adresse und ein vertrauenswürdiger Crawler,
 der Skripte rendert und möglicherweise einer gefundenen URL folgt,
 überspringen die Stufe dadurch.

@@ -2,7 +2,7 @@
 
 [Gesamte Dokumentation](README.md)
 
-`CookieFilter` fordert Clients mit einem Challenge auf, die kein JavaScript
+`CookieFilter` fordert Clients mit einer Challenge auf, die kein JavaScript
 ausführen. Diese Seite beschreibt das Aktivieren des Filters, das Skript,
 das das Cookie setzt, welche Anfragen es mitsenden (AJAX, Single-Page-Apps,
 andere Hosts, API-Clients) und was der Filter nicht aufhält.
@@ -50,7 +50,7 @@ einschließlich `fetch`- und XHR-Aufrufen von der Seite, sodass diese
 durchgehen. Anfragen ohne dieses Cookie werden pro Client gezählt: `limit`
 solcher Anfragen (5) innerhalb von `window` Sekunden (eine Stunde) gehen
 durch, da ein erster Besuch noch kein Cookie hat; die nächste Anfrage
-erhält ein Challenge, und der Client wird wie jeder andere herausgeforderte
+erhält eine Challenge, und der Client wird wie jeder andere herausgeforderte
 Besucher gesperrt.
 
 ## AJAX und APIs {#ajax-and-apis}
@@ -65,11 +65,11 @@ um eine AJAX-Anfrage handelt:
 | Ein Frontend auf einem anderen Host (`app.example.com` ruft `api.example.com` auf) | Nein: Das Cookie wird nur für den Host der Seite gesetzt. |
 | curl, mobile Apps, Webhooks, andere Server, API-Clients | Nein. |
 
-Clients ohne Cookie erhalten nach `limit` Anfragen ein Challenge, das ein
+Clients ohne Cookie erhalten nach `limit` Anfragen eine Challenge, die ein
 API-Client nicht lösen kann. Halten Sie Routen für solche Clients daher aus
 der Middleware der Firewall heraus: Umschließen Sie nur den Teil Ihrer
 Website, der Seiten ausliefert, und binden Sie die API daneben ein (siehe
-[Einhängepunkte](middleware.md#mount-points)). Die Stages gelten für jede
+[Mount-Points](middleware.md#mount-points)). Die Stufen gelten für jede
 Anfrage, die die Middleware sieht, sodass der Filter nicht nur für
 einzelne Routen abgeschaltet werden kann.
 
