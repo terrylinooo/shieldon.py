@@ -7,7 +7,7 @@ export default {
   dir: 'ltr',
   title: 'Shieldon for Python — 專為 Python 打造的應用層防火牆',
   description:
-    '專為 Python 打造的網頁應用程式防火牆：適用於任何框架的 ASGI 與 WSGI 中介軟體，內建驗證碼、蜜罐陷阱、掃描探測攔截與邊緣封鎖名單同步，且無任何外部相依套件。',
+    '專為 Python 打造的網頁應用程式防火牆：適用於任何框架的 ASGI 與 WSGI 中介軟體，內建驗證碼、誘捕陷阱、掃描器探測攔截與邊緣封鎖名單同步，且無任何外部相依套件。',
   themeConfig: {
     nav: [
       { text: '入門', link: '/guide/installation' },
@@ -31,7 +31,7 @@ export default {
           { text: '總覽', link: '/guide/' },
           { text: '安裝', link: '/guide/installation' },
           { text: '運作原理', link: '/guide/how-it-works' },
-          { text: '組態設定', link: '/guide/configuration' },
+          { text: '設定', link: '/guide/configuration' },
           { text: '中介軟體與框架', link: '/guide/middleware' },
         ],
       },
@@ -40,9 +40,9 @@ export default {
         collapsed: true,
         items: [
           { text: '規則元件', link: '/guide/rule-components' },
-          { text: '蜜罐陷阱', link: '/guide/honeypot' },
-          { text: '掃描探測', link: '/guide/scanner-probes' },
-          { text: '跨站封鎖', link: '/guide/cross-site-bans' },
+          { text: '誘捕陷阱', link: '/guide/honeypot' },
+          { text: '掃描器探測', link: '/guide/scanner-probes' },
+          { text: '封鎖為其他網站發出的請求', link: '/guide/cross-site-bans' },
           { text: 'JavaScript Cookie', link: '/guide/javascript-cookie' },
           { text: '驗證碼驅動程式', link: '/guide/captcha' },
         ],
@@ -52,18 +52,18 @@ export default {
         collapsed: true,
         items: [
           { text: '封鎖、允許與清理', link: '/guide/actions' },
-          { text: '儲存', link: '/guide/storage' },
-          { text: '警報通知', link: '/guide/alerts' },
+          { text: '儲存區', link: '/guide/storage' },
+          { text: '警示通知', link: '/guide/alerts' },
           { text: '邊緣防火牆', link: '/guide/edge-firewalls' },
-          { text: '使用 fail2ban 阻擋', link: '/guide/fail2ban' },
-          { text: '多伺服器部署', link: '/guide/several-servers' },
+          { text: '使用 fail2ban 在伺服器上封鎖', link: '/guide/fail2ban' },
+          { text: '在多台伺服器上執行', link: '/guide/several-servers' },
           { text: '已知限制', link: '/guide/known-limitations' },
         ],
       },
       {
         text: '擴充',
         collapsed: true,
-        items: [{ text: '擴充', link: '/guide/extending' }],
+        items: [{ text: '擴充功能', link: '/guide/extending' }],
       },
     ],
     editLinkText: '在 GitHub 上編輯此頁',
@@ -103,7 +103,7 @@ export default {
     badge: '{version} · Python 3.12+ · ASGI & WSGI · 零相依套件',
     title: '專為 Python 打造的應用層防火牆',
     subtitle:
-      '依序執行的規則與行為過濾器、自架驗證碼、蜜罐陷阱與邊緣封鎖名單同步 — 直接在您的 Python 應用程式內執行，只需要標準函式庫。',
+      '依序執行的規則與行為過濾器、自架驗證碼、誘捕陷阱與邊緣封鎖名單同步 — 直接在您的 Python 應用程式內執行，只需要標準函式庫。',
     getStarted: '立即開始',
     readDocs: '閱讀文件',
     copied: '已複製',
@@ -129,8 +129,8 @@ export default {
       },
       {
         num: '03',
-        label: '蜜罐與探測',
-        inspection: '比對路徑與誘餌網址及掃描探測清單。',
+        label: '誘捕陷阱與探測',
+        inspection: '比對路徑與誘餌網址及掃描器探測清單。',
         trigger: '請求誘餌網址或 /.env。',
         verdict: '拒絕 403 + 封鎖',
       },
@@ -152,7 +152,7 @@ export default {
     capabilitiesTitle: '核心功能',
     capabilities: [
       {
-        title: '依序執行的檢查管線',
+        title: '依序執行的檢測管線',
         desc: '十三個內建階段依您選擇的順序執行；第一個做出判定的階段即為最終結果，且每項判定都會標明是由哪個階段做出。',
       },
       {
@@ -164,7 +164,7 @@ export default {
         desc: '無需任何雲端 SDK，即可將永久封鎖推送至 Cloudflare、AWS WAF、Google Cloud Armor 或 Azure WAF，或交由 fail2ban 處理。',
       },
       {
-        title: '蜜罐陷阱與掃描探測',
+        title: '誘捕陷阱與掃描器探測',
         desc: '藏在 JavaScript 中的誘餌網址，加上掃描器常試探的路徑清單，會封鎖前來請求的機器人。',
       },
       {
@@ -193,9 +193,9 @@ export default {
     previewTitle: '架構',
     previewTabsLabel: '架構圖',
     tabLayers: '防禦層',
-    tabPipeline: '檢查管線',
+    tabPipeline: '檢測管線',
     layersAlt: 'Shieldon 的防禦層：邊緣、伺服器與您的 Python 應用程式',
-    pipelineAlt: '檢查管線的內建階段及其預設順序',
+    pipelineAlt: '檢測管線的內建階段及其預設順序',
     openDiagram: '開啟完整圖表',
     layersNote: ['由外而內依序為邊緣、伺服器與您的應用程式。請參閱', '運作原理', '。'],
     pipelineNote: ['內建階段及其預設順序。', '規則元件', '可在執行期間重新排序。'],
@@ -239,11 +239,11 @@ export default {
     footerAlso: '其他程式語言版本',
     footerDocIndex: '文件索引',
     footerInstall: '安裝',
-    footerConfig: '組態設定',
+    footerConfig: '設定',
     footerMiddleware: '中介軟體與框架',
     footerEdge: '邊緣防火牆',
     footerFail2ban: 'fail2ban',
-    footerSeveralServers: '多伺服器部署',
+    footerSeveralServers: '在多台伺服器上執行',
     footerIssues: '問題回報',
     footerChangelog: '更新紀錄',
     footerAuthor: '作者',

@@ -2,9 +2,7 @@
 
 [所有文件](README.md)
 
-Shieldon 只提供兩個轉接器，沒有任何專屬於特定框架的程式碼：
-`shieldon.middleware.WsgiMiddleware`（PEP 3333）與
-`shieldon.middleware.AsgiMiddleware`（ASGI 3）。下列每個框架都執行在這兩種協定之一上，因此做法永遠相同：在啟動時建立一次 `Guard`，然後包住應用程式。不需要安裝額外的套件。本頁說明中介軟體會回應什麼、各框架的設定方式、掛載點、工作階段、用戶端位址、執行期間變更的設定，以及如何在您自己的程式碼中依據判定結果處理請求。
+Shieldon 只提供兩個轉接器，沒有任何專屬於特定框架的程式碼：`shieldon.middleware.WsgiMiddleware`（PEP 3333）與 `shieldon.middleware.AsgiMiddleware`（ASGI 3）。下列每個框架都執行在這兩種協定之一上，因此做法永遠相同：在啟動時建立一次 `Guard`，然後包住應用程式。不需要安裝額外的套件。本頁說明中介軟體會回應什麼、各框架的設定方式、掛載點、工作階段、用戶端位址、執行期間變更的設定，以及如何在您自己的程式碼中依據判定結果處理請求。
 
 - [中介軟體會回應什麼](#what-the-middleware-answers)
 - [Django](#django)
@@ -48,7 +46,7 @@ guard = Guard(firewall, captcha=captcha, resolve=resolve)
 
 判定結果會留給您的應用程式，放在 `environ["shieldon.verdict"]`（WSGI）或 `scope["state"]["shieldon.verdict"]`（ASGI；在 Starlette 中為 `request.state`），鍵名即為 `Guard.VERDICT`。已經帶有判定結果的請求不會再被檢查一次，因此將應用程式包兩層也不會讓請求被重複計數。
 
-ASGI 中介軟體會在工作執行緒（`asyncio.to_thread`）中執行檢查與回應，讓事件迴圈永遠不必等待資料庫；也因此儲存區與驗證碼會在多個執行緒中使用：請以 `check_same_thread=False` 開啟 SQLite 連線（`Database` 會將陳述式序列化執行），或為每個儲存區提供各自的執行緒安全連線。頁面由 `Guard` 繪製；若要讓頁面符合您網站的風格，請參閱[組態設定](configuration.md#the-pages-visitors-see)。
+ASGI 中介軟體會在工作執行緒（`asyncio.to_thread`）中執行檢查與回應，讓事件迴圈永遠不必等待資料庫；也因此儲存區與驗證碼會在多個執行緒中使用：請以 `check_same_thread=False` 開啟 SQLite 連線（`Database` 會將陳述式序列化執行），或為每個儲存區提供各自的執行緒安全連線。頁面由 `Guard` 繪製；若要讓頁面符合您網站的風格，請參閱[設定](configuration.md#the-pages-visitors-see)。
 
 ## Django {#django}
 
@@ -102,8 +100,7 @@ app = FastAPI()
 app.add_middleware(AsgiMiddleware, guard=guard)
 ```
 
-Starlette 的做法相同（`Starlette(middleware=[Middleware(AsgiMiddleware,
-guard=guard)])` 也可以）。最後加入的中介軟體會最先執行，因此請在其他中介軟體之後再加入 Shieldon。
+Starlette 的做法相同（`Starlette(middleware=[Middleware(AsgiMiddleware, guard=guard)])` 也可以）。最後加入的中介軟體會最先執行，因此請在其他中介軟體之後再加入 Shieldon。
 
 ## Litestar {#litestar}
 
@@ -116,7 +113,7 @@ from myproject.firewall import guard
 app = AsgiMiddleware(Litestar(route_handlers=[...]), guard)
 ```
 
-請如上所示包住整個應用程式。Litestar 只會對符合某條路由的請求執行傳給它的中介軟體（`middleware=[DefineMiddleware(...)]`），因此若以這種方式註冊，Shieldon 永遠看不到驗證挑戰表單的 `POST`，訪客永遠無法通過驗證碼，而且沒有對應路由的路徑（`/.env`、蜜罐陷阱）也永遠不會被檢查。
+請如上所示包住整個應用程式。Litestar 只會對符合某條路由的請求執行傳給它的中介軟體（`middleware=[DefineMiddleware(...)]`），因此若以這種方式註冊，Shieldon 永遠看不到驗證挑戰表單的 `POST`，訪客永遠無法通過驗證碼，而且沒有對應路由的路徑（`/.env`、誘捕陷阱）也永遠不會被檢查。
 
 ## Quart {#quart}
 
@@ -263,14 +260,13 @@ app = WsgiMiddleware(app, guard, session_id=session_id)
 
 ## 用戶端位址 {#the-client-address}
 
-兩個轉接器的第三個參數都是 `VisitorFactory`，負責讀取用戶端的位址。若您的網站位於負載平衡器或 CDN 後方，請將其列出，否則所有訪客看起來都會像是代理伺服器：
-`VisitorFactory(trusted_proxies=["10.0.0.0/8"])`；位於 Cloudflare 後方時則使用 `VisitorFactory.for_edge(TrustedEdge.CLOUDFLARE)`（另有 `AWS`、`GOOGLE`、`AZURE`）；請參閱[安裝指南](installation.md#behind-a-cdn-or-a-load-balancer)。
+兩個轉接器的第三個參數都是 `VisitorFactory`，負責讀取用戶端的位址。若您的網站位於負載平衡器或 CDN 後方，請將其列出，否則所有訪客看起來都會像是代理伺服器：`VisitorFactory(trusted_proxies=["10.0.0.0/8"])`；位於 Cloudflare 後方時則使用 `VisitorFactory.for_edge(TrustedEdge.CLOUDFLARE)`（另有 `AWS`、`GOOGLE`、`AZURE`）；請參閱[安裝指南](installation.md#behind-a-cdn-or-a-load-balancer)。
 
 沒有用戶端位址（`REMOTE_ADDR`，或 ASGI scope 的 `client`）的請求會引發 `ValueError`：防火牆沒有位址就無法運作。代理伺服器透過 Unix socket 連到伺服器時（nginx 位於 `gunicorn --bind unix:...` 或 `uvicorn --uds ...` 前方）就會發生這種情況：請讓代理伺服器送出用戶端位址（在 nginx 中設定 `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`），並信任該 socket：`VisitorFactory(trust_unix_socket=True)` 會在連線對象沒有位址時，從標頭讀取位址。請僅在除了您的代理伺服器之外沒有任何程式能連到該 socket 時才這麼做。
 
 ## 執行期間變更的設定 {#settings-changed-at-run-time}
 
-兩個轉接器都能以一個函式取代 `Guard`，該函式會在每筆請求時呼叫一次，因此依新設定重新建立的 Guard 會從下一筆請求開始生效；請參閱[組態設定](configuration.md#applying-changes-without-a-restart)。
+兩個轉接器都能以一個函式取代 `Guard`，該函式會在每筆請求時呼叫一次，因此依新設定重新建立的 Guard 會從下一筆請求開始生效；請參閱[設定](configuration.md#applying-changes-without-a-restart)。
 
 ## 自行依據判定結果處理 {#acting-on-the-verdict-yourself}
 
@@ -313,5 +309,5 @@ else:
 ## 延伸閱讀 {#see-also}
 
 - [安裝指南](installation.md)：建立 `Guard`。
-- [組態設定](configuration.md#the-pages-visitors-see)：頁面。
+- [設定](configuration.md#the-pages-visitors-see)：頁面。
 - [驗證碼驅動程式](captcha.md)。

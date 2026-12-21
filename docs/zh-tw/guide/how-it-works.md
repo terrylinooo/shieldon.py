@@ -34,7 +34,7 @@ Shieldon 採用多層式防禦。由外而內，一筆請求會依序經過：
 
 ![請求在檢測管線中的流動方式：各階段依序執行，首先是 IP 規則與已儲存的規則，接著是受信任爬蟲、誘捕陷阱、掃描器探測與其他規則，最後是過濾器；第一個回傳判定的階段決定結果；允許會將請求放行至應用程式，拒絕會回應 403，驗證挑戰會顯示驗證碼並開始暫時封鎖，排隊則會回應 503；沒有任何階段做出判定的請求會被允許。](../../images/pipeline.svg)
 
-每一筆請求都會成為一個 `Visitor`（IP、User-Agent、標頭、Session、HTTP 方法、路徑），由 `VisitorFactory` 從 WSGI environ 或 ASGI scope 建構而成。`Firewall` 會讓它通過 `InspectionPipeline`：也就是您所列出的各個階段，依序執行。第一個回傳判定的階段即決定結果；通過所有階段的訪客則予以允許。
+每一筆請求都會成為一個 `Visitor`（IP、User-Agent、標頭、工作階段、HTTP 方法、路徑），由 `VisitorFactory` 從 WSGI environ 或 ASGI scope 建構而成。`Firewall` 會讓它通過 `InspectionPipeline`：也就是您所列出的各個階段，依序執行。第一個回傳判定的階段即決定結果；通過所有階段的訪客則予以允許。
 
 Shieldon 內建階段合理的排列順序（`BuiltinStages.CLASSES`），以及 PHP 套件的預設順序如下：
 
@@ -51,7 +51,7 @@ Shieldon 內建階段合理的排列順序（`BuiltinStages.CLASSES`），以及
 | `FrequencyFilter` | 是 | 用戶端送出的請求次數。 |
 | `CookieFilter` | 否 | 用戶端是否執行了 [JavaScript Cookie](javascript-cookie.md) 指令碼。 |
 | `RefererFilter` | 否 | 沒有 `Referer` 的請求。 |
-| `MultiSessionFilter` | 否 | 每個用戶端的 Session 數量。 |
+| `MultiSessionFilter` | 否 | 每個用戶端的工作階段數量。 |
 | `SessionLimitFilter` | 否 | 同時在線的訪客數。 |
 
 在 Python 中，管線只會包含您所列出的階段。請將規則放在過濾器之前：被允許的 IP 或受信任爬蟲會略過其規則之後的所有階段。`OrderJudge` 會檢查順序，並指出找到的錯誤；請參閱[規則元件](rule-components.md#the-order-check)。沒有任何階段做出判定的請求會得到 `Verdict.undecided_allow()`，也就是允許：請使用 `verdict.is_allowed()` 檢驗判定結果，絕不要拿它與 `Verdict.allow()` 比較。
@@ -91,10 +91,10 @@ Shieldon 內建階段合理的排列順序（`BuiltinStages.CLASSES`），以及
 - `FrequencyFilter`：每秒、每分鐘、每小時與每天的請求數（預設值 `None` 會關閉該項限制）。
 - `CookieFilter`：由 JavaScript 設定的 Cookie；請參閱 [JavaScript Cookie](javascript-cookie.md)。
 - `RefererFilter`：沒有 `Referer` 的請求。
-- `MultiSessionFilter`：每個用戶端的不同 Session 數量。請為中介軟體提供一個 `session_id` 函式；請參閱[中介軟體與框架](middleware.md#sessions)。
-- `SessionLimitFilter`：同時在線的訪客數。超過上限的訪客不會收到驗證挑戰，而是進入排隊（503）。訪客是以 Session 計算，因此捨棄 Session Cookie 的機器人每次請求都會佔用一個新名額：請將頻率過濾器放在它前面。
+- `MultiSessionFilter`：每個用戶端的不同工作階段數量。請為中介軟體提供一個 `session_id` 函式；請參閱[中介軟體與框架](middleware.md#sessions)。
+- `SessionLimitFilter`：同時在線的訪客數。超過上限的訪客不會收到驗證挑戰，而是進入排隊（503）。訪客是以工作階段計算，因此捨棄工作階段 Cookie 的機器人每次請求都會佔用一個新名額：請將頻率過濾器放在它前面。
 
-一個用戶端是指一個 IPv4 位址或一個 IPv6 網段（預設為 `/64`，由 `ipv6_prefix` 設定）。計數存放在計數器儲存中，所有 worker 都必須共用：可以是 `SqlCounterStore`，或建立在您自己快取之上的 `CacheCounterStore`。請參閱[儲存](storage.md#counter-stores)。
+一個用戶端是指一個 IPv4 位址或一個 IPv6 網段（預設為 `/64`，由 `ipv6_prefix` 設定）。計數存放在計數器儲存區中，所有 worker 都必須共用：可以是 `SqlCounterStore`，或建立在您自己快取之上的 `CacheCounterStore`。請參閱[儲存區](storage.md#counter-stores)。
 
 ## 封鎖 {#bans}
 

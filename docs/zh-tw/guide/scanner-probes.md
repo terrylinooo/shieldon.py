@@ -1,4 +1,4 @@
-# 掃描探測
+# 掃描器探測
 
 [所有文件](README.md)
 
@@ -11,11 +11,11 @@
 - 計數保存在您提供給 `RequestedBans` 的計數器儲存區中，因此當儲存區由多台伺服器共用時，計數也會共用。沒有計數器儲存區時，`RequestedBans` 會在第一次探測時就執行封鎖。
 - 它會將目前的時間窗口與前一個時間窗口加總，因此刻意配合時間窗口邊界調整探測節奏的掃描器仍會被計入。
 - 與頻率過濾器相同，它會依網段計算 IPv6 用戶端（`ipv6_prefix`，預設為 /64）；計數所涵蓋的每個位址都會遭到封鎖。
-- 封鎖會以 `probe_ban` 發出[警報](alerts.md)；在公開網站上，請將它排除在警報的 `kinds` 之外，因為探測是任何公開網站都有的背景雜訊。
+- 封鎖會以 `probe_ban` 發出[警示](alerts.md)；在公開網站上，請將它排除在警示的 `kinds` 之外，因為探測是任何公開網站都有的背景雜訊。
 
 中介軟體會看到每一筆請求，因此無論您的路由為何，每一次探測都會抵達此階段。
 
-![掃描探測如何遇上防火牆：中介軟體會在您的路由器之前看到每一筆請求；掃描探測階段會將路徑與目錄比對，放行您的應用程式實際提供的路徑（AppRoutes），並以 403 拒絕其他路徑、記錄為 scan_probe，且在 10 分鐘內第三次探測時將該位址封鎖一天。](../../images/probes.svg)
+![掃描器探測如何遇上防火牆：中介軟體會在您的路由器之前看到每一筆請求；掃描器探測階段會將路徑與目錄比對，放行您的應用程式實際提供的路徑（AppRoutes），並以 403 拒絕其他路徑、記錄為 scan_probe，且在 10 分鐘內第三次探測時將該位址封鎖一天。](../../images/probes.svg)
 
 ## 路徑目錄 {#the-catalogue}
 
@@ -74,7 +74,7 @@ firewall = Firewall(
 print(probes.find("/api/.env"))  # which group and pattern take a path, or None
 ```
 
-請在啟動時建立一次目錄：它會在那時編譯所有樣式。`probes.find(path)` 會告訴您哪個樣式攔下某個路徑，相當於 PHP 面板提供的測試工具。它接受的是此階段所看到的路徑，也就是已解碼並解析後的形式（`/.env`，而非 `/%2eenv`）；若是原始的請求路徑，請傳入訪客的 `visitor.normalized_path`。執行期間設定 `probes.disabled_groups`、`probes.enabled_groups`、`probes.patterns`、`probes.exceptions` 以及封鎖相關的鍵保存的是相同的選擇，方便您讓管理員變更它們；請參閱[組態設定](configuration.md#run-time-settings)。
+請在啟動時建立一次目錄：它會在那時編譯所有樣式。`probes.find(path)` 會告訴您哪個樣式攔下某個路徑，相當於 PHP 面板提供的測試工具。它接受的是此階段所看到的路徑，也就是已解碼並解析後的形式（`/.env`，而非 `/%2eenv`）；若是原始的請求路徑，請傳入訪客的 `visitor.normalized_path`。執行期設定 `probes.disabled_groups`、`probes.enabled_groups`、`probes.patterns`、`probes.exceptions` 以及封鎖相關的鍵保存的是相同的選擇，方便您讓管理員變更它們；請參閱[設定](configuration.md#run-time-settings)。
 
 ## 撰寫樣式 {#writing-a-pattern}
 
@@ -133,7 +133,7 @@ stage = ProbeRule(probes, routes=FlaskRoutes())
 
 ## 不會觸發封鎖的請求 {#hits-that-do-not-ban}
 
-其餘部分的運作方式與[蜜罐陷阱](honeypot.md#hits-that-do-not-ban)相同：
+其餘部分的運作方式與[誘捕陷阱](honeypot.md#hits-that-do-not-ban)相同：
 
 - 內部位址會被拒絕，但絕不會遭到封鎖。
 - 手動封鎖會維持原狀。
@@ -144,6 +144,6 @@ stage = ProbeRule(probes, routes=FlaskRoutes())
 
 ## 延伸閱讀 {#see-also}
 
-- [蜜罐陷阱](honeypot.md)。
+- [誘捕陷阱](honeypot.md)。
 - [封鎖為其他網站發出的請求](cross-site-bans.md)。
 - [規則元件](rule-components.md#try-a-request)：針對管線試跑某個路徑。

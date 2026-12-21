@@ -12,23 +12,23 @@ Shieldon for Python 是透過程式碼進行設定的：您以各自的選項建
 |---|---|---|
 | `IpRule` | | `allow=()`、`deny=()`、`deny_all=False`。位址與 CIDR 網段，支援 IPv4 與 IPv6。 |
 | `RuleListRule` | 規則儲存庫、時鐘 | `escalation=None`：傳入 `Escalation(attempts=10, within=5, reset_after=1800)` 會將反覆的暫時封鎖轉為永久封鎖。 |
-| `TrustedBotRule` | 解析器、計數器儲存、時鐘 | `bots=None`（`TrustedBot.defaults()`：Google、Bing、Yahoo、Yandex、Facebook、Twitter）、`deny_impostors=True`、`lookups_per_client=10` 與 `lookups_total=100`（每分鐘；設為 `None` 表示不設整體上限）、`remember_verified=3600`、`remember_impostors=300`、`ipv6_prefix=64`。 |
+| `TrustedBotRule` | 解析器、計數器儲存區、時鐘 | `bots=None`（`TrustedBot.defaults()`：Google、Bing、Yahoo、Yandex、Facebook、Twitter）、`deny_impostors=True`、`lookups_per_client=10` 與 `lookups_total=100`（每分鐘；設為 `None` 表示不設整體上限）、`remember_verified=3600`、`remember_impostors=300`、`ipv6_prefix=64`。 |
 | `HoneypotRule` | 陷阱檔案或陷阱集合 | `ban_seconds=86400`（設為 `None` 表示永久）、`crawlers=()`、`ban_cross_site=False`。請參閱[誘捕陷阱](honeypot.md)。 |
 | `ProbeRule` | 探測目錄 | `ban_seconds=86400`、`ban_after=3`、`ban_window=600`、`crawlers=()`、`ban_cross_site=False`、`routes=None`。請參閱[掃描器探測](scanner-probes.md)。 |
 | `UserAgentRule` | | `deny=()`（純文字片段，不區分大小寫）、`deny_empty=False`。 |
 | `HeaderRule` | | `deny=None`（標頭名稱對應到片段）、`require=()`（必須送出的標頭，例如 `Accept-Language`）。 |
 | `RdnsRule` | 解析器 | `deny=()`（網域）、`require_hostname=False`、`require_forward_match=False`。未設定任何選項時，它不會進行任何查詢。 |
-| `FrequencyFilter` | 計數器儲存、時鐘 | `per_second`、`per_minute`、`per_hour`、`per_day`，預設皆為 `None`（關閉）；`ipv6_prefix=64`。 |
-| `CookieFilter` | 計數器儲存、時鐘 | `name="ssjd"`、`value="1"`、`limit=5`、`window=3600`、`ipv6_prefix=64`。請參閱 [JavaScript Cookie](javascript-cookie.md)。 |
-| `RefererFilter` | 計數器儲存、時鐘 | `limit=10`、`window=3600`、`ipv6_prefix=64`。 |
-| `MultiSessionFilter` | 計數器儲存 | `limit=5`、`window=3600`、`ipv6_prefix=64`。 |
-| `SessionLimitFilter` | 計數器儲存 | `limit=1000` 位同時在線訪客、`period=300`（自最後一次請求起算的秒數）、`ipv6_prefix=64`。 |
+| `FrequencyFilter` | 計數器儲存區、時鐘 | `per_second`、`per_minute`、`per_hour`、`per_day`，預設皆為 `None`（關閉）；`ipv6_prefix=64`。 |
+| `CookieFilter` | 計數器儲存區、時鐘 | `name="ssjd"`、`value="1"`、`limit=5`、`window=3600`、`ipv6_prefix=64`。請參閱 [JavaScript Cookie](javascript-cookie.md)。 |
+| `RefererFilter` | 計數器儲存區、時鐘 | `limit=10`、`window=3600`、`ipv6_prefix=64`。 |
+| `MultiSessionFilter` | 計數器儲存區 | `limit=5`、`window=3600`、`ipv6_prefix=64`。 |
+| `SessionLimitFilter` | 計數器儲存區 | `limit=1000` 位同時在線訪客、`period=300`（自最後一次請求起算的秒數）、`ipv6_prefix=64`。 |
 
 除了管線之外，`Firewall` 還接受以下引數：
 
 | 引數 | 作用 |
 |---|---|
-| `events` | 事件分派器，用於日誌與[警報通知](alerts.md)。`EventDispatcher` 是一個最精簡的實作。 |
+| `events` | 事件分派器，用於日誌與[警示通知](alerts.md)。`EventDispatcher` 是一個最精簡的實作。 |
 | `temporary_bans` | `TemporaryBans(rules, clock, seconds=3600)`：封鎖收到驗證挑戰的訪客，直到其通過驗證碼為止。請參閱[封鎖](how-it-works.md#bans)。 |
 | `requested_bans` | `RequestedBans(rules, clock, counters=None, ipv6_prefix=64)`：儲存誘捕陷阱、掃描器探測與您自訂階段所要求的封鎖。若未提供 `counters`，會在第一次請求時就封鎖，而不會等到 `ban_after`。 |
 | `clock` | 事件時間所使用的時鐘；預設為 `SystemClock`。 |
@@ -86,7 +86,7 @@ firewall = Firewall(
 | `filters.frequency.per_second` ... `per_day`、`filters.cookie.*`、`filters.referer.*`、`filters.multi_session.*`、`filters.session_limit.*` | 各個過濾器的限制與時間窗。 |
 | `bans.temporary_seconds`、`bans.escalation.*` | 暫時封鎖的時長與升級封鎖。 |
 | `honeypot.*`、`probes.*` | 誘捕陷阱與掃描器探測的封鎖、群組、模式與例外。 |
-| `captcha.driver`、`pages.show_reason`、`pages.contact_url`、`logs.retention_days`、`notifications.events` | 驗證碼驅動程式的名稱、頁面的選項、日誌保留天數，以及警報通知的事件。 |
+| `captcha.driver`、`pages.show_reason`、`pages.contact_url`、`logs.retention_days`、`notifications.events` | 驗證碼驅動程式的名稱、頁面的選項、日誌保留天數，以及警示通知的事件。 |
 | `pipeline.order`、`pipeline.enabled`、`pipeline.disabled` | 各階段的順序與開關；請參閱[規則元件](rule-components.md)。 |
 | `edge.*` | [邊緣防火牆](edge-firewalls.md)，包含其憑證。 |
 
@@ -188,7 +188,7 @@ update = UpdateSettings(store, schema, static, events)
 app = AsgiMiddleware(app, current_guard)  # or WsgiMiddleware
 ```
 
-請將各種儲存（資料庫連線、計數器儲存）放在 `build_guard()` 之外並共用它們：只有各個階段與其限制需要重新建構。
+請將各種儲存區（資料庫連線、計數器儲存區）放在 `build_guard()` 之外並共用它們：只有各個階段與其限制需要重新建構。
 
 ### 憑證 {#credentials}
 

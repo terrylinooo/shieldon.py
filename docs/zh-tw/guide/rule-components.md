@@ -6,16 +6,16 @@
 
 ## 順序的來源 {#where-the-order-comes-from}
 
-最簡單的管線就是您傳給 `InspectionPipeline` 的清單：各階段依照該順序執行，而您沒有列入的階段不會消耗任何資源。若要不經部署就能變更順序，請改用 `PipelineLayout` 描述管線：包含您設定的階段、Shieldon 內建的階段（`BuiltinStages.CLASSES`）以及您的元件，再加上儲存在三個執行期間設定中、覆蓋於其上的變更：
+最簡單的管線就是您傳給 `InspectionPipeline` 的清單：各階段依照該順序執行，而您沒有列入的階段不會消耗任何資源。若要不經部署就能變更順序，請改用 `PipelineLayout` 描述管線：包含您設定的階段、Shieldon 內建的階段（`BuiltinStages.CLASSES`）以及您的元件，再加上儲存在三個執行期設定中、覆蓋於其上的變更：
 
 - `pipeline.order`：順序，僅在與預設不同時才會儲存。
-- `pipeline.enabled` 與 `pipeline.disabled`：相對於預設狀態被開啟或關閉的階段。從未切換過的階段會持續跟隨組態設定。
+- `pipeline.enabled` 與 `pipeline.disabled`：相對於預設狀態被開啟或關閉的階段。從未切換過的階段會持續跟隨設定。
 
-每次您排列配置時，這些設定都會與組態設定合併：
+每次您排列配置時，這些設定都會與設定合併：
 
-- 若尚未儲存任何變更，已設定的階段會依其順序執行。組態設定未列出的 Shieldon 內建階段也會列出（狀態為關閉），排在預設順序中其前一個內建階段之後；元件則排在第一個過濾器之前，狀態為關閉。
-- 已儲存的順序會被保留。之後才新增的階段（加入組態設定的類別、新的元件）會被安插在預設順序中其前一個階段之後；已不存在的階段會被略過，並列在 `layout.unknown` 中。
-- 位於 `pipeline.disabled` 中的階段為關閉，位於 `pipeline.enabled` 中者為開啟，其餘階段則在組態設定有列出時開啟。
+- 若尚未儲存任何變更，已設定的階段會依其順序執行。設定未列出的 Shieldon 內建階段也會列出（狀態為關閉），排在預設順序中其前一個內建階段之後；元件則排在第一個過濾器之前，狀態為關閉。
+- 已儲存的順序會被保留。之後才新增的階段（加入設定的類別、新的元件）會被安插在預設順序中其前一個階段之後；已不存在的階段會被略過，並列在 `layout.unknown` 中。
+- 位於 `pipeline.disabled` 中的階段為關閉，位於 `pipeline.enabled` 中者為開啟，其餘階段則在設定有列出時開啟。
 
 ```python
 from shieldon.components.component_stage import ComponentStage
@@ -100,17 +100,17 @@ for finding in OrderJudge().judge(layout, temporary_bans=True):
 | 已儲存的規則排在 IP 規則上方 | 警告 | 封鎖會優先於 IP 允許名單。 |
 | 可允許請求的元件或應用程式階段排在 IP 規則上方 | 警告 | 它放行的對象會略過 IP 拒絕名單。 |
 | 會攔截請求（非過濾器）且無法允許請求的階段（IP 規則、已儲存的規則與會要求封鎖的階段除外）排在受信任的爬蟲上方 | 警告 | 它所比對到的真正搜尋引擎會在驗證身分之前就被攔截。 |
-| 會要求封鎖的階段（蜜罐陷阱、掃描探測）排在 IP 規則與已儲存的規則以外、可允許請求的階段上方 | 警告 | 原本會被該階段放行的對象（例如受信任的爬蟲）反而會遭到封鎖。 |
+| 會要求封鎖的階段（誘捕陷阱、掃描器探測）排在 IP 規則與已儲存的規則以外、可允許請求的階段上方 | 警告 | 原本會被該階段放行的對象（例如受信任的爬蟲）反而會遭到封鎖。 |
 | 線上人數限制的上方沒有頻率過濾器 | 警告 | 丟棄 Cookie 的機器人每次請求都會占用一個名額。 |
 | 暫時封鎖開啟時，已儲存的規則卻是關閉的 | 警告 | 封鎖會被儲存，卻沒有任何階段依此處理。 |
 
-因此，請將[蜜罐陷阱](honeypot.md#where-it-sits-in-the-order)與[掃描探測](scanner-probes.md#hits-that-do-not-ban)放在 IP 規則、已儲存的規則與受信任的爬蟲下方。
+因此，請將[誘捕陷阱](honeypot.md#where-it-sits-in-the-order)與[掃描器探測](scanner-probes.md#hits-that-do-not-ban)放在 IP 規則、已儲存的規則與受信任的爬蟲下方。
 
 會放寬防火牆的警告（排在已儲存的規則或 IP 規則上方、可允許請求的元件或應用程式階段；暫時封鎖開啟時已儲存的規則卻是關閉的；所有階段皆為關閉）會透過 `finding.problem.needs_confirmation()` 指出：您自己的管理頁面在儲存這類變更前，應如同 PHP 面板一樣要求再次輸入密碼。
 
 ## 在執行期間變更順序 {#changing-the-order-at-run-time}
 
-`ArrangePipeline` 會儲存新的順序與開關狀態：先執行審查，若順序含有錯誤就會引發 `PipelineRefused`（其 `findings` 會說明原因），且不會儲存任何內容；否則只會透過 [`UpdateSettings`](configuration.md#changing-a-setting) 寫入與組態設定不同的部分，讓每台伺服器從下一筆請求開始讀取：
+`ArrangePipeline` 會儲存新的順序與開關狀態：先執行審查，若順序含有錯誤就會引發 `PipelineRefused`（其 `findings` 會說明原因），且不會儲存任何內容；否則只會透過 [`UpdateSettings`](configuration.md#changing-a-setting) 寫入與設定不同的部分，讓每台伺服器從下一筆請求開始讀取：
 
 ```python
 from shieldon.actions.arrange_pipeline import ArrangePipeline
@@ -182,7 +182,7 @@ component=component)`；新元件一開始處於關閉狀態。請將元件保�
 
 ## 試跑一筆請求 {#try-a-request}
 
-`PipelineTrial` 會讓一筆範例請求通過某個配置，並告訴您哪個階段會做出判定以及原因。只有在記憶體中檢查的階段會執行（IP、User-Agent 與標頭規則、蜜罐陷阱、掃描探測、元件，以及宣告自己屬於此類的自訂階段）：已儲存的規則、受信任的爬蟲、反向 DNS 規則與過濾器都會略過，因此試跑不會計數、不會儲存，也不會進行任何查詢。
+`PipelineTrial` 會讓一筆範例請求通過某個配置，並告訴您哪個階段會做出判定以及原因。只有在記憶體中檢查的階段會執行（IP、User-Agent 與標頭規則、誘捕陷阱、掃描器探測、元件，以及宣告自己屬於此類的自訂階段）：已儲存的規則、受信任的爬蟲、反向 DNS 規則與過濾器都會略過，因此試跑不會計數、不會儲存，也不會進行任何查詢。
 
 ```python
 from shieldon.inspection.visitor import Visitor
@@ -200,4 +200,4 @@ for step in result["steps"]:
 
 - [運作原理](how-it-works.md)：各階段及其判定結果。
 - [擴充功能](extending.md)：您自己的階段，它們同樣會納入配置與順序檢查。
-- [組態設定](configuration.md#run-time-settings)：配置所讀取的設定。
+- [設定](configuration.md#run-time-settings)：配置所讀取的設定。

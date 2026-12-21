@@ -7,10 +7,10 @@
 ## 系統需求 {#requirements}
 
 - Python 3.12 或更新版本。Shieldon **沒有任何執行期相依套件**：只使用標準函式庫（透過 `sqlite3` 使用 SQLite、透過 `urllib` 處理 HTTP，圖形驗證碼與滑塊拼圖則透過一個小型的內建 PNG 編碼器）。
-- 一個用來存放已儲存規則、日誌與設定的資料庫：可以是標準函式庫內建的 SQLite，或是透過您自行安裝的 DB-API 2.0 驅動程式（PyMySQL、mysqlclient、MySQL Connector、MariaDB Connector、psycopg、psycopg2 或 pg8000）連線的 MySQL、MariaDB 與 PostgreSQL。請參閱[儲存](storage.md)。
-- 一個所有 worker 共用的計數器儲存：可以是資料庫（`SqlCounterStore`），或是您自己的快取，例如 Redis（`CacheCounterStore`）。
+- 一個用來存放已儲存規則、日誌與設定的資料庫：可以是標準函式庫內建的 SQLite，或是透過您自行安裝的 DB-API 2.0 驅動程式（PyMySQL、mysqlclient、MySQL Connector、MariaDB Connector、psycopg、psycopg2 或 pg8000）連線的 MySQL、MariaDB 與 PostgreSQL。請參閱[儲存區](storage.md)。
+- 一個所有 worker 共用的計數器儲存區：可以是資料庫（`SqlCounterStore`），或是您自己的快取，例如 Redis（`CacheCounterStore`）。
 - 任何支援 WSGI（PEP 3333）或 ASGI 3 的框架，或不使用框架。
-- Google reCAPTCHA 與 Cloudflare Turnstile 需要各自的金鑰；三種自行託管的驗證碼只需要一組密鑰。請參閱[驗證碼驅動程式](captcha.md)。
+- Google reCAPTCHA 與 Cloudflare Turnstile 需要各自的金鑰；三種自架的驗證碼只需要一組密鑰。請參閱[驗證碼驅動程式](captcha.md)。
 
 ## 安裝套件 {#install-the-package}
 
@@ -41,7 +41,7 @@ SqlSchema(db).create()
 
 ## 建構防火牆 {#build-the-firewall}
 
-在處理程序啟動時，於您自己的模組（下例為 `myapp/firewall.py`）中建構一次儲存、各個階段與 `Firewall`：
+在處理程序啟動時，於您自己的模組（下例為 `myapp/firewall.py`）中建構一次儲存區、各個階段與 `Firewall`：
 
 ```python
 from shieldon.actions.resolve_challenge import ResolveChallenge
@@ -86,7 +86,7 @@ guard = Guard(firewall, captcha=captcha, resolve=resolve)
 
 ## 包裝您的應用程式 {#wrap-your-application}
 
-將中介軟體放在應用程式的最外層，讓它在任何實際處理工作的元件（Session、身分驗證、資料庫）之前執行：
+將中介軟體放在應用程式的最外層，讓它在任何實際處理工作的元件（工作階段、身分驗證、資料庫）之前執行：
 
 ```python
 from shieldon.middleware import AsgiMiddleware, WsgiMiddleware
@@ -137,4 +137,4 @@ counters.prune()  # SqlCounterStore only: expired counters
 
 - [運作原理](how-it-works.md)：中介軟體如何處理每一筆請求。
 - [設定](configuration.md)：各個階段的所有選項。
-- [儲存](storage.md)：MySQL、MariaDB 與 PostgreSQL。
+- [儲存區](storage.md)：MySQL、MariaDB 與 PostgreSQL。

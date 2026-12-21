@@ -1,25 +1,25 @@
-# 蜜罐陷阱
+# 誘捕陷阱
 
 [所有文件](README.md)
 
-掃描器會從網站的腳本中擷取 API 端點並逐一嘗試。蜜罐陷阱刻意讓它們找到一些端點：這些誘餌網址看起來像付款、訂單與帳號端點，藏在您建置後的 JavaScript 中，而真人永遠不會請求它們。本頁說明當誘餌被請求時會發生什麼事、哪些請求只會被拒絕而不會遭到封鎖、如何設置陷阱，以及如何讓陷阱持續發揮作用。
+掃描器會從網站的腳本中擷取 API 端點並逐一嘗試。誘捕陷阱刻意讓它們找到一些端點：這些誘餌網址看起來像付款、訂單與帳號端點，藏在您建置後的 JavaScript 中，而真人永遠不會請求它們。本頁說明當誘餌被請求時會發生什麼事、哪些請求只會被拒絕而不會遭到封鎖、如何設定陷阱，以及如何讓陷阱持續發揮作用。
 
-![蜜罐陷阱：TrapGenerator 將誘餌路徑寫入 shieldon-honeypot.json；您的前端建置流程將它們寫入建置後的 JavaScript；請求誘餌的掃描器會抵達中介軟體並遭到拒絕與封鎖，而跨站的瀏覽器請求預設只會被拒絕、不會遭到封鎖。](../../images/honeypot.svg)
+![誘捕陷阱：TrapGenerator 將誘餌路徑寫入 shieldon-honeypot.json；您的前端建置流程將它們寫入建置後的 JavaScript；請求誘餌的掃描器會抵達中介軟體並遭到拒絕與封鎖，而跨站的瀏覽器請求預設只會被拒絕、不會遭到封鎖。](../../images/honeypot.svg)
 
 ## 陷阱的作用 {#what-a-trap-does}
 
-對陷阱發出的請求（無論使用何種方法）都會被拒絕，該位址也會被封鎖 `ban_seconds` 秒（預設為一天；設為 `None` 則為永久封鎖，同時會推送至[邊緣防火牆](edge-firewalls.md)；會過期的封鎖則留在應用程式內）。其原因為 `honeypot`，並會以 `honeypot_ban` 發出[警報](alerts.md)。此階段只會要求封鎖：請為 `Firewall` 提供 `RequestedBans` 來儲存封鎖。
+對陷阱發出的請求（無論使用何種方法）都會被拒絕，該位址也會被封鎖 `ban_seconds` 秒（預設為一天；設為 `None` 則為永久封鎖，同時會推送至[邊緣防火牆](edge-firewalls.md)；會過期的封鎖則留在應用程式內）。其原因為 `honeypot`，並會以 `honeypot_ban` 發出[警示](alerts.md)。此階段只會要求封鎖：請為 `Firewall` 提供 `RequestedBans` 來儲存封鎖。
 
 ## 不會觸發封鎖的請求 {#hits-that-do-not-ban}
 
-部分命中陷阱的請求只會被拒絕而不會遭到封鎖，避免有人利用蜜罐陷阱對付您自己的訪客：
+部分命中陷阱的請求只會被拒絕而不會遭到封鎖，避免有人利用誘捕陷阱對付您自己的訪客：
 
 - 並非由網站自身腳本發出的瀏覽器請求：只有 `Sec-Fetch-Site` 為 `same-origin`（或 `none`）、`Sec-Fetch-Dest` 為 `empty`、`Sec-Fetch-Mode` 為 `cors`（或 `same-origin`），且沒有 `Sec-Purpose` 的請求才會遭到封鎖。其他網站上指向陷阱的 `<img>`、指向陷阱的連結，以及您的使用者所張貼 HTML 中的 `<a ping>` 或 `<link rel=prefetch>`，都不會讓任何人遭到封鎖。完全沒有這些標頭的請求（掃描器、腳本、命令列用戶端）會遭到封鎖，除非它送出了 `Sec-Purpose`（預先擷取或預先轉譯）。
 
   這些標頭只是用戶端的一面之詞：每筆請求都送出 `Sec-Fetch-Site: cross-site` 的掃描器就能逃過封鎖。它對陷阱發出的每筆請求仍會被拒絕，但其位址不會在網站其他部分遭到封鎖。若仍要封鎖它，請傳入 `ban_cross_site=True`：如此一來，宣稱 `Sec-Fetch-Site: cross-site` 或 `same-site` 的請求無論其他標頭為何都會遭到封鎖。代價是預設設定所防範的攻擊：您的訪客開啟的任何頁面，都可以把陷阱放進 `<img>`，讓他們遭到封鎖。陷阱藏在您的腳本中，因此頁面必須讀取您的打包檔才能找到陷阱；請參閱[封鎖為其他網站發出的請求](cross-site-bans.md)。
 - 內部位址（loopback、私有位址、CGNAT）。位於 `VisitorFactory` 未信任的代理伺服器後方時，所有用戶端看起來都像是該代理伺服器；封鎖它就等於封鎖所有人。請先信任您的代理伺服器；請參閱[安裝指南](installation.md#behind-a-cdn-or-a-load-balancer)。
 
-## 設置方式 {#setting-it-up}
+## 設定方式 {#setting-it-up}
 
 1. 建立一次陷阱檔案，並與應用程式一起提交：
 
@@ -92,5 +92,5 @@
 
 ## 延伸閱讀 {#see-also}
 
-- [掃描探測](scanner-probes.md)：另一個會因訪客不會請求的網址而執行封鎖的階段。
+- [掃描器探測](scanner-probes.md)：另一個會因訪客不會請求的網址而執行封鎖的階段。
 - [封鎖為其他網站發出的請求](cross-site-bans.md)。

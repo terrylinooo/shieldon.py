@@ -1,4 +1,4 @@
-# 使用 fail2ban 在伺服器上進行封鎖
+# 使用 fail2ban 在伺服器上封鎖
 
 [所有文件](README.md)
 
@@ -43,7 +43,7 @@ events = EventDispatcher({IpBanned: [on_ban], BanEscalated: [on_escalation]})
 firewall = Firewall(pipeline, events, TemporaryBans(rules, clock, seconds=3600))
 ```
 
-`DesiredBlocklist.pushes()` 即為[邊緣同步](edge-firewalls.md#what-is-pushed)所使用的判斷依據：它會放行手動封鎖與階段所要求的無期限封鎖，並排除暫時封鎖及會自動過期的階段封鎖（例如[蜜罐](honeypot.md)與[掃描器探測](scanner-probes.md)為期一天的封鎖）。若未排除，這些封鎖在 fail2ban 中會持續整個 `bantime`（下方範例為一週），而非原本的一天。由暫時封鎖升級而成的封鎖則以 `BanEscalated` 事件送達。請將同一個 dispatcher 也交給 `BanIp`，手動封鎖才會一併寫入。
+`DesiredBlocklist.pushes()` 即為[邊緣同步](edge-firewalls.md#what-is-pushed)所使用的判斷依據：它會放行手動封鎖與階段所要求的無期限封鎖，並排除暫時封鎖及會自動過期的階段封鎖（例如[誘捕陷阱](honeypot.md)與[掃描器探測](scanner-probes.md)為期一天的封鎖）。若未排除，這些封鎖在 fail2ban 中會持續整個 `bantime`（下方範例為一週），而非原本的一天。由暫時封鎖升級而成的封鎖則以 `BanEscalated` 事件送達。請將同一個 dispatcher 也交給 `BanIp`，手動封鎖才會一併寫入。
 
 每筆封鎖會以伺服器的當地時間寫入如下的一行紀錄：`[2026-12-12 08:30:00] WARNING: Shieldon ban 203.0.113.7`。
 

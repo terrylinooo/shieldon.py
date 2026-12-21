@@ -33,9 +33,9 @@ Shieldon 會在您的應用程式處理之前檢查每一筆請求。它能拒�
 
 ## 防禦機制
 
-![Shieldon 防禦層架構：請求先經過邊緣防火牆（Cloudflare、AWS WAF、Google Cloud Armor、Azure WAF）丟棄已被封鎖的用戶端，接著是可選配、由 fail2ban 執行的伺服器防火牆，再進入您 Python 應用程式中的 ASGI 或 WSGI 中介軟體，由其檢查管線對每一筆請求做出允許、拒絕、以驗證碼驗證或排隊的判定。會過期的封鎖留在應用程式內；永久封鎖與手動封鎖則會推送至邊緣。](https://raw.githubusercontent.com/terrylinooo/shieldon.py/main/docs/images/layers.svg)
+![Shieldon 防禦層架構：請求先經過邊緣防火牆（Cloudflare、AWS WAF、Google Cloud Armor、Azure WAF）丟棄已被封鎖的用戶端，接著是可選配、由 fail2ban 執行的伺服器防火牆，再進入您 Python 應用程式中的 ASGI 或 WSGI 中介軟體，由其檢測管線對每一筆請求做出允許、拒絕、以驗證碼驗證或排隊的判定。會過期的封鎖留在應用程式內；永久封鎖與手動封鎖則會推送至邊緣。](https://raw.githubusercontent.com/terrylinooo/shieldon.py/main/docs/images/layers.svg)
 
-每一筆請求都會在您的應用程式內依序通過由多個階段組成的檢查管線。規則依據請求的外觀進行判斷，過濾器則依據用戶端的行為進行判斷。第一個做出判定的階段即決定結果：
+每一筆請求都會在您的應用程式內依序通過由多個階段組成的檢測管線。規則依據請求的外觀進行判斷，過濾器則依據用戶端的行為進行判斷。第一個做出判定的階段即決定結果：
 
 | 判定 | 訪客會得到 |
 |---|---|
@@ -52,14 +52,14 @@ Shieldon 會在您的應用程式處理之前檢查每一筆請求。它能拒�
 - **[受信任的爬蟲](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/how-it-works.html#rules)**：透過 DNS 驗證 Google、Bing 等爬蟲；冒充者一律拒絕。
 - **[行為過濾器](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/how-it-works.html#filters)**：請求頻率、[JavaScript Cookie](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/javascript-cookie.html)、Referer、單一用戶端的工作階段數量與線上訪客人數。
 - **[驗證碼](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/captcha.html)**：無需第三方服務的圖形驗證碼、工作量證明（Proof of Work）或滑塊拼圖，亦支援 reCAPTCHA 與 Turnstile。
-- **[蜜罐陷阱](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/honeypot.html)**：隱藏於 JavaScript 中的誘餌網址，會封鎖前來請求的掃描器。
-- **[掃描探測](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/scanner-probes.html)**：拒絕對 `/.env`、`/wp-login.php` 等掃描器常試探路徑的請求，並封鎖持續嘗試的掃描器。
+- **[誘捕陷阱](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/honeypot.html)**：隱藏於 JavaScript 中的誘餌網址，會封鎖前來請求的掃描器。
+- **[掃描器探測](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/scanner-probes.html)**：拒絕對 `/.env`、`/wp-login.php` 等掃描器常試探路徑的請求，並封鎖持續嘗試的掃描器。
 - **[規則元件](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/rule-components.html)**：在執行期間重新排序與開關各個階段（由順序檢查器把關），並可從資料建立規則。
 - **[邊緣防火牆](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/edge-firewalls.html)**：無需任何雲端 SDK，即可將永久封鎖推送至 Cloudflare、AWS WAF、Google Cloud Armor 或 Azure WAF。
-- **[警報通知](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/alerts.html)**：支援 Slack、Discord 與 Telegram，並具備防洗版保護機制。
-- **[執行期間設定與操作](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/actions.html)**：封鎖、解除封鎖、允許、清理，以及調整限制，皆無需重新部署。
+- **[警示通知](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/alerts.html)**：支援 Slack、Discord 與 Telegram，並具備防洗版保護機制。
+- **[執行期設定與操作](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/actions.html)**：封鎖、解除封鎖、允許、清理，以及調整限制，皆無需重新部署。
 - **[中介軟體](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/middleware.html)**：一個 ASGI 與一個 WSGI 中介軟體，並提供 Django、Flask、FastAPI、Starlette、Litestar、Quart、Falcon、Pyramid、Bottle、Sanic 與 aiohttp 的使用範例。
-- **[多伺服器部署](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/several-servers.html)**：透過您安裝的 DB-API 驅動程式使用 SQLite、MySQL、MariaDB 或 PostgreSQL，由所有伺服器與 Worker 共用。
+- **[在多台伺服器上執行](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/several-servers.html)**：透過您安裝的 DB-API 驅動程式使用 SQLite、MySQL、MariaDB 或 PostgreSQL，由所有伺服器與 Worker 共用。
 
 ## 安裝
 
@@ -159,10 +159,10 @@ counters.prune()
 
 完整文件請見 [terrylinooo.github.io/shieldon.py](https://terrylinooo.github.io/shieldon.py/zh-tw/)。
 
-- **入門：**[安裝](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/installation.html)、[運作原理](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/how-it-works.html)、[組態設定](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/configuration.html)、[中介軟體與框架](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/middleware.html)。
-- **防護：**[規則元件](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/rule-components.html)、[蜜罐陷阱](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/honeypot.html)、[掃描探測](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/scanner-probes.html)、[封鎖針對其他網站的請求](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/cross-site-bans.html)、[JavaScript Cookie](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/javascript-cookie.html)、[驗證碼驅動程式](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/captcha.html)。
-- **維運：**[封鎖、允許與清理](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/actions.html)、[儲存](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/storage.html)、[警報通知](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/alerts.html)、[邊緣防火牆](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/edge-firewalls.html)、[使用 fail2ban 在伺服器上阻擋](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/fail2ban.html)、[多伺服器部署](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/several-servers.html)、[已知限制](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/known-limitations.html)。
-- **擴充：**[擴充](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/extending.html)。
+- **入門：**[安裝](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/installation.html)、[運作原理](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/how-it-works.html)、[設定](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/configuration.html)、[中介軟體與框架](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/middleware.html)。
+- **防護：**[規則元件](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/rule-components.html)、[誘捕陷阱](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/honeypot.html)、[掃描器探測](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/scanner-probes.html)、[封鎖為其他網站發出的請求](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/cross-site-bans.html)、[JavaScript Cookie](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/javascript-cookie.html)、[驗證碼驅動程式](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/captcha.html)。
+- **維運：**[封鎖、允許與清理](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/actions.html)、[儲存區](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/storage.html)、[警示通知](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/alerts.html)、[邊緣防火牆](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/edge-firewalls.html)、[使用 fail2ban 在伺服器上封鎖](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/fail2ban.html)、[在多台伺服器上執行](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/several-servers.html)、[已知限制](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/known-limitations.html)。
+- **擴充：**[擴充功能](https://terrylinooo.github.io/shieldon.py/zh-tw/guide/extending.html)。
 - **貢獻者：**[PORTING.md](https://github.com/terrylinooo/shieldon.py/blob/main/PORTING.md) 說明此移植版本如何對應 PHP 原始碼，以及每一項刻意的差異；[CHANGELOG.md](https://github.com/terrylinooo/shieldon.py/blob/main/CHANGELOG.md) 列出每個版本的變更。
 
 ## 開發

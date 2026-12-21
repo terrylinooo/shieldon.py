@@ -13,7 +13,7 @@ Shieldon 負責決定誰該被封鎖；邊緣防火牆（Cloudflare、AWS WAF、
 
 ## 會推送哪些項目 {#what-is-pushed}
 
-- **永久封鎖與手動封鎖**：所有手動封鎖（無論是否設有到期時間）、由暫時封鎖升級而成的永久封鎖，以及階段所要求的無期限封鎖（[蜜罐](honeypot.md)與[掃描器探測](scanner-probes.md)以 `ban_seconds=None` 觸發的封鎖）。階段所要求但帶有到期時間的封鎖不會被推送：這類封鎖會造成邊緣清單頻繁變動，並可能將手動封鎖擠出上限之外。
+- **永久封鎖與手動封鎖**：所有手動封鎖（無論是否設有到期時間）、由暫時封鎖升級而成的永久封鎖，以及階段所要求的無期限封鎖（[誘捕陷阱](honeypot.md)與[掃描器探測](scanner-probes.md)以 `ban_seconds=None` 觸發的封鎖）。階段所要求但帶有到期時間的封鎖不會被推送：這類封鎖會造成邊緣清單頻繁變動，並可能將手動封鎖擠出上限之外。
 - **暫時封鎖留在應用程式內。** 防火牆會對這些訪客要求驗證，只要解開 CAPTCHA 就能解除封鎖；如果在邊緣層就直接丟棄連線，用戶端將永遠無法做到這一點。
 - **手動封鎖優先，其次為最新封鎖，最多推送至上限為止**（`max_entries`，預設 1,000 筆），確保自動封鎖絕不會取代手動封鎖的位置。超過上限的較舊封鎖仍會保留在防火牆中，繼續拒絕該用戶端。請將此上限控制在供應商允許的限制內（參閱各[供應商](#providers)說明）。
 
@@ -91,7 +91,7 @@ for record in state.syncs():
     print(record.name, record.synced_at, record.held)
 ```
 
-模擬執行（dry run）不會變更任何東西，也不會留下紀錄。執行階段設定 `edge.drivers`、`edge.max_entries`、`edge.never_block`、`edge.dry_run`、`edge.skip_trusted_bots` 與 `edge.providers.<provider>.<field>`（即下方各欄位，憑證會加密保存；參閱[設定](configuration.md#credentials)）保存的是相同的選項，方便您讓管理員修改這些設定。
+模擬執行（dry run）不會變更任何東西，也不會留下紀錄。執行期設定 `edge.drivers`、`edge.max_entries`、`edge.never_block`、`edge.dry_run`、`edge.skip_trusted_bots` 與 `edge.providers.<provider>.<field>`（即下方各欄位，憑證會加密保存；參閱[設定](configuration.md#credentials)）保存的是相同的選項，方便您讓管理員修改這些設定。
 
 ## 供應商 {#providers}
 
@@ -157,7 +157,7 @@ Cloud Armor 安全性政策規則單條僅能容納 10 個網段，因此封鎖�
 
 3. 在後端安全性政策中新增一條拒絕規則，運算式為 `evaluateAddressGroup('shieldon-v4', origin.ip) || evaluateAddressGroup('shieldon-v6', origin.ip)`。
 4. 建立一個服務帳戶與其 JSON 金鑰，並在專案層級授予一個自訂角色，僅包含 `networksecurity.addressGroups.get`、`networksecurity.addressGroups.update` 與 `networksecurity.operations.get` 權限。預先定義的 Compute Network Admin 角色雖然也可運作，但授予的權限多出許多。
-5. 設定 `google_credentials`（JSON 金鑰內容本身，或存放該金鑰且僅供同步程序讀取的檔案路徑）、`google_ipv4_group` 及／或 `google_ipv6_group`，以及選填的 `google_project_id`（預設為金鑰內的 `project_id`）和 `google_location`（`global`）。
+5. 設定 `google_credentials`（JSON 金鑰內容本身，或存放該金鑰且僅供同步處理程序讀取的檔案路徑）、`google_ipv4_group` 及／或 `google_ipv6_group`，以及選填的 `google_project_id`（預設為金鑰內的 `project_id`）和 `google_location`（`global`）。
 
 限制（[配額說明](https://docs.cloud.google.com/armor/quotas)）：單一群組最多可容納建立時設定的容量，上限為 150,000 個 IPv4 網段或 50,000 個 IPv6 網段；單次呼叫最多變更 50,000 個 IPv4 或 20,000 個 IPv6 網段。請將 `max_entries` 控制在群組容量之內；若超過容量，Google 會拒絕變更，結果中也會註明。
 
@@ -181,7 +181,7 @@ Cloud Armor 安全性政策規則單條僅能容納 10 個網段，因此封鎖�
 
 ## 邊緣防火牆後方的真實用戶端 IP {#the-real-client-ip-behind-an-edge}
 
-在邊緣服務後方，所有連線都來自邊緣節點：每一筆封鎖都會落在邊緣節點的位址上。請以 `VisitorFactory.for_edge()` 建立訪客，並將它傳給中介層。Shieldon 就會從邊緣服務的標頭讀取用戶端位址——但僅在連線確實來自該邊緣服務公佈的 IP 範圍（或您列出的 `proxies`，例如位於邊緣服務與伺服器之間的自有負載平衡器）時才會採信，並從右側開始逐層解析 `X-Forwarded-For`。同一時間只能使用一個邊緣服務，因為各邊緣服務傳送的標頭不同。
+在邊緣服務後方，所有連線都來自邊緣節點：每一筆封鎖都會落在邊緣節點的位址上。請以 `VisitorFactory.for_edge()` 建立訪客，並將它傳給中介軟體。Shieldon 就會從邊緣服務的標頭讀取用戶端位址——但僅在連線確實來自該邊緣服務公佈的 IP 範圍（或您列出的 `proxies`，例如位於邊緣服務與伺服器之間的自有負載平衡器）時才會採信，並從右側開始逐層解析 `X-Forwarded-For`。同一時間只能使用一個邊緣服務，因為各邊緣服務傳送的標頭不同。
 
 ```python
 from shieldon.enums.trusted_edge import TrustedEdge

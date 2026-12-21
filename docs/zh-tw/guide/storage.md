@@ -47,7 +47,7 @@ SqlSchema(db).create()
 ```
 
 - **交易。** 連線不能處於自動提交（autocommit）模式：`Database` 會在每個陳述式執行時提交，並將部分陳述式合併在同一筆交易中（`db.atomically()`）。請將連線的交易交給它管理，並提供儲存區專屬的連線，而不要與您的應用程式共用連線。
-- **執行緒。** 每個陳述式都會持有一把鎖，因此在驅動程式允許的情況下（`sqlite3.connect(check_same_thread=False)`），同一處理程序中的執行緒可以共用連線。ASGI 中介層會在 worker 執行緒中執行防火牆，所以這點在那裡很重要；若驅動程式的連線必須留在單一執行緒中，請為每個執行緒提供各自的連線。
+- **執行緒。** 每個陳述式都會持有一把鎖，因此在驅動程式允許的情況下（`sqlite3.connect(check_same_thread=False)`），同一處理程序中的執行緒可以共用連線。ASGI 中介軟體會在 worker 執行緒中執行防火牆，所以這點在那裡很重要；若驅動程式的連線必須留在單一執行緒中，請為每個執行緒提供各自的連線。
 - **MySQL。** `SqlCounterStore` 會在同一連線上透過 `LAST_INSERT_ID()` 讀取新值：請為計數器儲存區提供專屬的連線。upsert 使用 `VALUES(column)`，這個語法自 MySQL 8.0.20 起已被棄用但仍受支援，因此 MariaDB 與 MySQL 5.7 仍可正常運作。
 - **所有伺服器共用一個資料庫。** 每次部署時執行一次 `SqlSchema(db).create()`；請參閱[在多台伺服器上執行](several-servers.md)。
 
@@ -62,10 +62,10 @@ SqlSchema(db).create()
 | `shieldon_rules` | 封鎖、允許、暫時封鎖及其升級嘗試次數。 | `SqlRuleRepository` |
 | `shieldon_logs` | 遭阻擋的請求（若您有記錄它們，請參閱[記錄遭阻擋的請求](actions.md#logging-blocked-requests)）。 | `SqlLogRepository` |
 | `shieldon_settings` | 執行期設定。 | `SqlSettingsRepository` |
-| `shieldon_counters`、`shieldon_pool_members` | 計數器與 Session 池。 | `SqlCounterStore` |
+| `shieldon_counters`、`shieldon_pool_members` | 計數器與工作階段池。 | `SqlCounterStore` |
 | `shieldon_edge_syncs`、`shieldon_edge_entries` | 邊緣同步最近一次執行的結果，以及各供應商上保存的內容。 | `SqlEdgeStateRepository` |
 
-時間皆以 Unix 時間戳記儲存，因此不會牽涉資料庫的時區。Session ID 以 SHA-256 雜湊值儲存，絕不會以原始值保存。
+時間皆以 Unix 時間戳記儲存，因此不會牽涉資料庫的時區。工作階段 ID 以 SHA-256 雜湊值儲存，絕不會以原始值保存。
 
 ## 計數器儲存區 {#counter-stores}
 

@@ -29,20 +29,19 @@
 | 文件 | 涵蓋內容 |
 |---|---|
 | [封鎖、允許與清理](actions.md) | 從您的程式碼封鎖與允許位址，以及清除已過期的資料。 |
-| [儲存](storage.md) | 使用 SQLite、MySQL、MariaDB 或 PostgreSQL 的 SQL 儲存、計數器儲存，以及資料表。 |
-| [警報通知](alerts.md) | 透過 Slack、Discord 與 Telegram 發送封鎖警報，以及防洗版保護機制。 |
+| [儲存區](storage.md) | 使用 SQLite、MySQL、MariaDB 或 PostgreSQL 的 SQL 儲存區、計數器儲存區，以及資料表。 |
+| [警示通知](alerts.md) | 透過 Slack、Discord 與 Telegram 發送封鎖警示，以及防洗版保護機制。 |
 | [邊緣防火牆](edge-firewalls.md) | 將永久封鎖推送至 Cloudflare、AWS WAF、Google Cloud Armor 或 Azure WAF，以及在邊緣服務後方讀取用戶端位址。 |
-| [搭配 fail2ban 在伺服器層封鎖](fail2ban.md) | 在訪客直接連線的單一伺服器上丟棄已封鎖的位址。 |
-| [多伺服器部署](several-servers.md) | 各項狀態存放在哪裡，以及所有伺服器必須共用哪些資源。 |
+| [使用 fail2ban 在伺服器上封鎖](fail2ban.md) | 在訪客直接連線的單一伺服器上丟棄已封鎖的位址。 |
+| [在多台伺服器上執行](several-servers.md) | 各項狀態存放在哪裡，以及所有伺服器必須共用哪些資源。 |
 | [已知限制](known-limitations.md) | 需要了解的取捨。 |
 
 ## 擴充 {#extending}
 
 | 文件 | 涵蓋內容 |
 |---|---|
-| [擴充功能](extending.md) | 自訂階段、驗證碼驅動程式、儲存與設定。 |
+| [擴充功能](extending.md) | 自訂階段、驗證碼驅動程式、儲存區與設定。 |
 
 ## 給貢獻者 {#for-contributors}
 
-[PORTING.md](../../../PORTING.md) 說明本移植版本如何追隨 PHP 原始碼，並列出每一項刻意的差異。
-[CHANGELOG.md](../../../CHANGELOG.md) 列出每個版本的變更內容。
+[PORTING.md](../../../PORTING.md) 說明本移植版本如何追隨 PHP 原始碼，並列出每一項刻意的差異。[CHANGELOG.md](../../../CHANGELOG.md) 列出每個版本的變更內容。
