@@ -20,13 +20,13 @@ dietro un edge.
 
 - **Ban permanenti e ban manuali**: ogni ban manuale (con o senza
   scadenza), i ban temporanei convertiti in permanenti tramite
-  escalation e i ban definitivi richiesti da uno stage (quelli
+  escalation e i ban definitivi richiesti da una fase (quelli
   dell'[honeypot](honeypot.md) e delle [sonde degli scanner](scanner-probes.md),
-  con `ban_seconds=None`). Un ban con scadenza richiesto da uno stage non
+  con `ban_seconds=None`). Un ban con scadenza richiesto da una fase non
   viene inviato: farebbe ruotare continuamente la lista edge e potrebbe
   spingere i ban manuali oltre il limite massimo.
 - **I ban temporanei restano nell'applicazione.** Il firewall sottopone a
-  verifica quei visitatori e risolvere il CAPTCHA rimuove il ban, cosa
+  una sfida quei visitatori e risolvere il CAPTCHA rimuove il ban, cosa
   che un client bloccato sull'edge non potrebbe mai fare.
 - **Prima i ban manuali, poi i più recenti, fino a un limite massimo**
   (`max_entries`, 1.000 per impostazione predefinita), così i ban
@@ -348,7 +348,7 @@ valore.
 
 Dietro un edge, la connessione proviene dall'edge stesso: ogni ban
 cadrebbe sull'indirizzo dell'edge. Costruisci i visitatori con
-`VisitorFactory.for_edge()` e passali al middleware. Shieldon leggerà
+`VisitorFactory.for_edge()` e passa la factory al middleware. Shieldon leggerà
 quindi il client dall'header dell'edge solo quando la connessione
 proviene dagli intervalli pubblicati dall'edge (o dai `proxies` che
 elenchi, come un tuo load balancer tra l'edge e il server), scorrendo
@@ -422,4 +422,4 @@ applicazione, consulta
 
 - [fail2ban](fail2ban.md): il blocco su un singolo server raggiunto
   direttamente, senza un edge.
-- [Ban, allow e la pulizia](actions.md): i ban che vengono inviati.
+- [Ban, consensi e pulizia](actions.md): i ban che vengono inviati.

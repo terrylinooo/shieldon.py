@@ -293,7 +293,7 @@ for step in result["steps"]:
 ## Vedi anche {#see-also}
 
 - [Come funziona](how-it-works.md): le fasi e i loro verdetti.
-- [Estendere](extending.md): fasi tue, che partecipano al layout e al
+- [Estensione](extending.md): fasi tue, che partecipano al layout e al
   controllo.
 - [Configurazione](configuration.md#run-time-settings): le impostazioni lette
   dal layout.

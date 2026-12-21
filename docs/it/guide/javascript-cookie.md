@@ -2,7 +2,7 @@
 
 [Tutta la documentazione](README.md)
 
-`CookieFilter` sottopone a verifica i client che non eseguono JavaScript.
+`CookieFilter` sottopone a una sfida i client che non eseguono JavaScript.
 Questa pagina spiega come attivarlo, lo script che imposta il cookie, quali
 richieste lo trasportano (AJAX, applicazioni a pagina singola, altri host,
 client API) e cosa il filtro non ferma.
@@ -48,8 +48,8 @@ comprese le chiamate `fetch` e XHR dalla pagina, che quindi superano il
 controllo. Una richiesta priva del cookie viene conteggiata per client:
 `limit` richieste (5) entro `window` secondi (un'ora) passano, poiché alla
 prima visita il cookie non è ancora presente; la successiva viene
-sottoposta a verifica e il client viene bannato come qualsiasi altro
-visitatore sottoposto a verifica.
+sottoposta a una sfida e il client viene bannato come qualsiasi altro
+visitatore sottoposto a una sfida.
 
 ## AJAX e API {#ajax-and-apis}
 
@@ -63,8 +63,8 @@ AJAX:
 | Un front-end su un altro host (`app.example.com` che chiama `api.example.com`) | No: il cookie è impostato solo per l'host della pagina. |
 | curl, app mobili, webhook, altri server, client API | No. |
 
-I client privi del cookie vengono sottoposti a verifica dopo `limit`
-richieste, e un client API non può risolvere la verifica. Tieni quindi le
+I client privi del cookie vengono sottoposti a una sfida dopo `limit`
+richieste, e un client API non può risolvere la sfida. Tieni quindi le
 rotte per questi client fuori dal middleware del firewall: avvolgi solo la
 parte del sito che serve pagine e monta l'API accanto a essa (consulta
 [Punti di montaggio](middleware.md#mount-points)). Le fasi si applicano a
@@ -91,4 +91,4 @@ frequenza continua comunque a conteggiare tutti.
 ## Vedi anche {#see-also}
 
 - [Come funziona](how-it-works.md#filters): gli altri filtri.
-- [Driver CAPTCHA](captcha.md): cosa vede un client sottoposto a verifica.
+- [Driver CAPTCHA](captcha.md): cosa vede un client sottoposto a una sfida.

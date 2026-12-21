@@ -58,9 +58,9 @@ firewall = Firewall(pipeline, events, TemporaryBans(rules, clock, seconds=3600))
 
 `DesiredBlocklist.pushes()` è la stessa verifica usata dalla
 [sincronizzazione edge](edge-firewalls.md#what-is-pushed): lascia passare
-i ban manuali e i ban senza scadenza richiesti da uno stage, e tralascia
-i ban temporanei e i ban di uno stage che scadono da soli, come il giorno
-dell'[honeypot](honeypot.md) e delle [sonde degli scanner](scanner-probes.md).
+i ban manuali e i ban senza scadenza richiesti da una fase, e tralascia
+i ban temporanei e i ban di una fase che scadono da soli, come il ban di un
+giorno dell'[honeypot](honeypot.md) e delle [sonde degli scanner](scanner-probes.md).
 Altrimenti questi durerebbero il `bantime` di fail2ban (una settimana,
 nell'esempio sotto) invece di un giorno. Un ban convertito tramite
 escalation arriva come `BanEscalated`. Passa lo stesso dispatcher a
@@ -114,5 +114,5 @@ ignoreip    = 127.0.0.1/8 ::1
 
 - [Firewall edge](edge-firewalls.md): gli stessi ban inviati a una CDN o
   a un WAF cloud.
-- [Ban, allow e la pulizia](actions.md#events): gli eventi emessi da
+- [Ban, consensi e pulizia](actions.md#events): gli eventi emessi da
   Shieldon.

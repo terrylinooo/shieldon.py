@@ -20,7 +20,7 @@ Questo pacchetto è il port di [Shieldon](https://github.com/terrylinooo/shieldo
 | [Componenti delle regole](rule-components.md) | Ordinare e attivare o disattivare le fasi, il controllo dell'ordine, i componenti costruiti a partire dai dati, provare una richiesta. |
 | [Honeypot](honeypot.md) | URL esca nascosti nel tuo JavaScript che bannano chiunque ne richieda uno. |
 | [Sonde degli scanner](scanner-probes.md) | Rifiutare i percorsi provati dagli scanner di vulnerabilità e bannare chi continua a provarli. |
-| [Bannare le richieste fatte per altri siti](cross-site-bans.md) | Perché una richiesta che un browser ha fatto per un altro sito non viene bannata per impostazione predefinita, e l'opzione che la banna. |
+| [Bannare le richieste effettuate per altri siti](cross-site-bans.md) | Perché una richiesta che un browser ha fatto per un altro sito non viene bannata per impostazione predefinita, e l'opzione che la banna. |
 | [Il cookie JavaScript](javascript-cookie.md) | Sottoporre una sfida ai client che non eseguono JavaScript, mantenendo funzionanti i client AJAX e API. |
 | [Driver CAPTCHA](captcha.md) | Immagine, proof of work, puzzle a scorrimento, reCAPTCHA e Turnstile: cosa dimostra e quanto costa ciascuno. |
 
@@ -28,7 +28,7 @@ Questo pacchetto è il port di [Shieldon](https://github.com/terrylinooo/shieldo
 
 | Documento | Cosa tratta |
 |---|---|
-| [Ban, autorizzazioni e pulizia](actions.md) | Bannare e autorizzare indirizzi dal tuo codice ed eliminare ciò che è scaduto. |
+| [Ban, consensi e pulizia](actions.md) | Bannare e consentire indirizzi dal tuo codice ed eliminare ciò che è scaduto. |
 | [Archiviazione](storage.md) | Gli store SQL su SQLite, MySQL, MariaDB o PostgreSQL, gli store dei contatori e le tabelle. |
 | [Avvisi](alerts.md) | Avvisi di ban su Slack, Discord e Telegram, e la protezione dalle raffiche di messaggi. |
 | [Firewall edge](edge-firewalls.md) | Inviare i ban permanenti a Cloudflare, AWS WAF, Google Cloud Armor o Azure WAF, e leggere l'indirizzo del client dietro un edge. |

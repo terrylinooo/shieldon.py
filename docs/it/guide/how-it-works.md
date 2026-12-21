@@ -40,8 +40,8 @@ L'ordine in cui le fasi proprie di Shieldon hanno senso (`BuiltinStages.CLASSES`
 
 | Fase | Attiva nei valori predefiniti del pacchetto PHP | In base a cosa decide |
 |---|---|---|
-| `IpRule` | Sì | Le liste di autorizzazione e rifiuto IP. |
-| `RuleListRule` | Sì | Le autorizzazioni e i ban salvati nel database. |
+| `IpRule` | Sì | Le liste di consenso e di negazione IP. |
+| `RuleListRule` | Sì | I consensi e i ban salvati nel database. |
 | `TrustedBotRule` | Sì | Crawler attendibili: motori di ricerca, verificati tramite DNS. |
 | `HoneypotRule` | Sì (non fa nulla finché non esiste il file trappola) | Una richiesta verso un [URL esca](honeypot.md). |
 | `ProbeRule` | Sì | Un percorso provato dagli [scanner di vulnerabilità](scanner-probes.md). |
@@ -54,7 +54,7 @@ L'ordine in cui le fasi proprie di Shieldon hanno senso (`BuiltinStages.CLASSES`
 | `MultiSessionFilter` | No | Sessioni per client. |
 | `SessionLimitFilter` | No | Visitatori online contemporaneamente. |
 
-In Python la pipeline contiene esattamente le fasi che elenchi. Mantieni le regole prima dei filtri: un IP consentito o un crawler attendibile salta tutte le fasi successive alla propria regola. `OrderJudge` verifica un ordine e indica gli errori che trova; consulta [Componenti delle regole](rule-components.md#the-order-check). Una richiesta su cui nessuna fase decide ottiene `Verdict.undecided_allow()`, cioè un'autorizzazione: verifica un verdetto con `verdict.is_allowed()`, mai confrontandolo con `Verdict.allow()`.
+In Python la pipeline contiene esattamente le fasi che elenchi. Mantieni le regole prima dei filtri: un IP consentito o un crawler attendibile salta tutte le fasi successive alla propria regola. `OrderJudge` verifica un ordine e indica gli errori che trova; consulta [Componenti delle regole](rule-components.md#the-order-check). Una richiesta su cui nessuna fase decide ottiene `Verdict.undecided_allow()`, cioè un consenso: verifica un verdetto con `verdict.is_allowed()`, mai confrontandolo con `Verdict.allow()`.
 
 ## Verdetti {#verdicts}
 
@@ -73,8 +73,8 @@ I codici di motivazione interni (come `minutely_limit`) non vengono mai mostrati
 
 Le **regole** decidono in base all'aspetto della richiesta:
 
-- `IpRule`: indirizzi IPv4 e IPv6 e intervalli CIDR. Vince la lista di autorizzazione; `deny_all=True` rifiuta tutti quelli non consentiti.
-- `RuleListRule`: le autorizzazioni e i ban salvati nel database (autorizzazioni e ban manuali, ban temporanei, i ban richiesti dalle fasi). Passale un `Escalation` per trasformare i ban temporanei in permanenti (vedi sotto).
+- `IpRule`: indirizzi IPv4 e IPv6 e intervalli CIDR. Vince la lista di consenso; `deny_all=True` rifiuta tutti quelli non consentiti.
+- `RuleListRule`: i consensi e i ban salvati nel database (consensi e ban manuali, ban temporanei, i ban richiesti dalle fasi). Passale un `Escalation` per trasformare i ban temporanei in permanenti (vedi sotto).
 - `TrustedBotRule`: Google, Bing, Yahoo, Yandex, Facebook e Twitter, più qualsiasi crawler aggiunto da te, verificati tramite DNS inverso e diretto. Un crawler attendibile viene consentito; gli impostori che usano il suo user agent vengono rifiutati. Ogni esito viene ricordato per indirizzo e i nuovi indirizzi vengono verificati entro un budget di lookup per client e complessivo, così un'ondata di finti crawler non può bloccare tutti i worker in ricerche DNS.
 - `HoneypotRule`: banna un client che richiede un URL esca; consulta [Honeypot](honeypot.md).
 - `ProbeRule`: rifiuta i percorsi provati dagli scanner di vulnerabilità, come `/.env` o `/wp-login.php`, e banna un client che continua a provare; consulta [Sonde degli scanner](scanner-probes.md).
@@ -100,7 +100,7 @@ Un client è un indirizzo IPv4 o una rete IPv6 (un `/64` per impostazione predef
 
 - **Ban temporanei.** Passa al `Firewall` un `TemporaryBans` e un visitatore sfidato da una fase (di solito un filtro) viene bannato per i suoi `seconds` (un'ora) e vede il CAPTCHA a ogni richiesta finché non lo risolve o il ban termina. Senza di esso, la sfida dura solo quanto la finestra che è scattata.
 - **Escalation** (disattivata a meno che tu non passi a `RuleListRule` un `Escalation`). Un visitatore bannato che continua a inviare richieste in rapida successione viene bannato definitivamente: `attempts` (10) richieste, ciascuna al massimo `within` (5) secondi dopo la precedente; una pausa più lunga di `reset_after` (1.800) secondi fa ripartire il conteggio. Costa una scrittura su database per ogni richiesta proveniente da un visitatore bannato. Usala con cautela: un ban permanente non scade mai e anche gli utenti reali possono farlo scattare (chi ricarica la pagina di sfida, una single-page app che invia più richieste per vista, molti utenti dietro un unico IP condiviso, crawler dei social media che recuperano un link più volte). Le risposte al CAPTCHA non contano: il middleware accetta il modulo della sfida senza ispezionarlo.
-- **Ban manuali**: si creano con `BanIp` e si rimuovono con `UnbanIp`; consulta [Ban, autorizzazioni e pulizia](actions.md). Un CAPTCHA non può rimuoverli.
+- **Ban manuali**: si creano con `BanIp` e si rimuovono con `UnbanIp`; consulta [Ban, consensi e pulizia](actions.md). Un CAPTCHA non può rimuoverli.
 - **Ban richiesti da una fase.** L'[honeypot](honeypot.md) e le [sonde degli scanner](scanner-probes.md) bannano direttamente il client, per un giorno di default, tramite il `RequestedBans` che passi al `Firewall`; anche una [tua fase personalizzata](extending.md#asking-for-a-ban) può farlo.
 
 ```python

@@ -1,4 +1,4 @@
-# Storage
+# Archiviazione
 
 [Tutta la documentazione](README.md)
 
@@ -85,7 +85,7 @@ e un'app PHP possono condividere lo stesso database:
 
 | Tabella | Contenuto | Store |
 |---|---|---|
-| `shieldon_rules` | Ban, consentimenti, ban temporanei e i relativi tentativi di escalation. | `SqlRuleRepository` |
+| `shieldon_rules` | Ban, consensi, ban temporanei e i relativi tentativi di escalation. | `SqlRuleRepository` |
 | `shieldon_logs` | Richieste bloccate, se le registri (consulta [Registrare le richieste bloccate](actions.md#logging-blocked-requests)). | `SqlLogRepository` |
 | `shieldon_settings` | Impostazioni di runtime. | `SqlSettingsRepository` |
 | `shieldon_counters`, `shieldon_pool_members` | Contatori e pool di sessioni. | `SqlCounterStore` |
@@ -160,4 +160,4 @@ cache per singolo server si limita a ripetere il lookup.
 
 - [Installazione](installation.md#create-the-tables).
 - [Esecuzione su più server](several-servers.md): cosa deve essere condiviso.
-- [Estendere](extending.md#other-stores): store personalizzati.
+- [Estensione](extending.md#other-stores): store personalizzati.

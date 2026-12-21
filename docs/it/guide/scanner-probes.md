@@ -127,7 +127,7 @@ Un pattern si scrive come quelli del catalogo, senza espressioni regolari:
 |---|---|
 | `/wp-login.php` | Quel percorso, dalla radice. |
 | `/wp-admin/` | Una `/` finale: il percorso e tutto ciò che sta sotto. |
-| `/*.sql` | `*` sta per qualsiasi carattere all'interno di un segmento. |
+| `/*.sql` | `*` sta per qualsiasi sequenza di caratteri all'interno di un segmento. |
 | `**/.env` | Un primo segmento `**` corrisponde a qualsiasi profondità: `/.env`, `/api/.env` e `/django/core/.env` allo stesso modo. |
 
 Maiuscole e minuscole vengono ignorate. Un pattern richiede almeno 3

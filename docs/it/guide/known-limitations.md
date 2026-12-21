@@ -35,7 +35,7 @@ bene conoscere prima di farvi affidamento.
   fornisce le azioni, le query e i controlli su cui si basano (`BanIp`,
   `UpdateSettings`, `ArrangePipeline`, `OrderJudge`, `PipelineTrial`,
   `Dashboard`), per una tua pagina di amministrazione.
-- **Nessun rate limit sul modulo di verifica.** Il middleware non può
+- **Nessun rate limit sul modulo di sfida.** Il middleware non può
   aggiungere un throttle davanti a `/shieldon/challenge` come fa la route
   del pacchetto PHP; aggiungine uno nel tuo proxy (consulta
   [Driver CAPTCHA](captcha.md#the-challenge-form)).

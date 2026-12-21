@@ -1,22 +1,22 @@
-# Estendere Shieldon
+# Estensione
 
 [Tutta la documentazione](README.md)
 
 Shieldon è progettato per essere esteso in alcuni punti ben definiti.
-Questa pagina spiega come scrivere un tuo stage e descriverlo, come
-richiedere un ban da uno stage, aggiungere un driver CAPTCHA, aggiungere
+Questa pagina spiega come scrivere una tua fase e descriverla, come
+richiedere un ban da una fase, aggiungere un driver CAPTCHA, aggiungere
 impostazioni a runtime e sostituire gli store.
 
-## Un tuo stage {#your-own-stage}
+## Una tua fase {#your-own-stage}
 
-Uno stage è qualsiasi oggetto con `inspect(visitor)` che restituisce un
+Una fase è qualsiasi oggetto con `inspect(visitor)` che restituisce un
 `Verdict` o `None` (il contratto `shieldon.inspection.stage.Stage`).
-Inseriscilo nella pipeline nel punto in cui deve stare. Dagli anche un
+Inseriscila nella pipeline nel punto in cui deve stare. Dalle anche un
 metodo `reset(visitor)` (`Resettable`) se conta per visitatore, così un
 CAPTCHA risolto fa ripartire il suo conteggio. Assegna ai suoi verdetti
 `Reason.CUSTOM_RULE` e indica nel dettaglio quale regola ha trovato
 corrispondenza: i log mostrano entrambi, e i motivi integrati restano
-riservati agli stage integrati.
+riservati alle fasi integrate.
 
 ```python
 from shieldon.enums.reason import Reason
@@ -36,28 +36,28 @@ pipeline = InspectionPipeline(
 )
 ```
 
-Restituisci `None` per lasciare decidere lo stage successivo. Quando
-nessuno stage decide, il verdetto della pipeline è
+Restituisci `None` per lasciare decidere la fase successiva. Quando
+nessuna fase decide, il verdetto della pipeline è
 `Verdict.undecided_allow()`, la cui azione è `Action.ALLOW`: verifica un
 verdetto con `is_allowed()` o con la sua `action`, mai confrontandolo con
 `Verdict.allow()`.
 
-Uno stage viene eseguito a ogni richiesta, nel thread della richiesta:
-mantienilo leggero e metti dietro una cache tutto ciò che è lento (un
+Una fase viene eseguita a ogni richiesta, nel thread della richiesta:
+mantienila leggera e metti dietro una cache tutto ciò che è lento (un
 database, il DNS). Non deve sollevare eccezioni per una richiesta che non
-sa classificare; uno stage che solleva un'eccezione fa fallire la
+sa classificare; una fase che solleva un'eccezione fa fallire la
 richiesta, dato che il firewall fallisce in modalità chiusa.
 
-### Descrivere il tuo stage {#describing-your-stage}
+### Descrivere la tua fase {#describing-your-stage}
 
-Per dargli un nome, una descrizione, le sue opzioni e ciò che decide,
+Per darle un nome, una descrizione, le sue opzioni e ciò che decide,
 estendi invece `DescribedStage`: il suo metodo di classe `describe()`
-viene letto senza costruire lo stage, quindi uno stage disattivato non
-costa nulla. L'id è il nome con cui un ordine memorizzato lo indica (una
+viene letto senza costruire la fase, quindi una fase disattivata non
+costa nulla. L'id è il nome con cui un ordine memorizzato la indica (una
 lettera minuscola, seguita da lettere minuscole, cifre, `_`, `.` e `-`,
 al massimo 64 caratteri), quindi non cambiarlo dopo il rilascio; il
-[controllo dell'ordine](rule-components.md#the-order-check) valuta lo
-stage in base al suo tipo, ai suoi verdetti e al suo costo.
+[controllo dell'ordine](rule-components.md#the-order-check) valuta la
+fase in base al suo tipo, ai suoi verdetti e al suo costo.
 
 ```python
 from shieldon.enums.action import Action
@@ -97,18 +97,18 @@ stage = BlockCountries(lambda ip: "XX", {"XX"})
 
 `settings` elenca i prefissi delle chiavi delle impostazioni a runtime
 che costituiscono le sue opzioni ([le tue impostazioni](#your-own-settings)),
-affinché una tua pagina di amministrazione possa mostrarle accanto allo
-stage. `StageCost.MEMORY` indica a `PipelineTrial` che può eseguire lo
-stage su una richiesta di esempio; dichiaralo solo quando lo stage legge
+affinché una tua pagina di amministrazione possa mostrarle accanto alla
+fase. `StageCost.MEMORY` indica a `PipelineTrial` che può eseguire la
+fase su una richiesta di esempio; dichiaralo solo quando la fase legge
 esclusivamente la richiesta e non conserva nulla.
 
 ### Richiedere un ban {#asking-for-a-ban}
 
-Uno stage può chiedere al firewall di bannare il visitatore, come fanno
+Una fase può chiedere al firewall di bannare il visitatore, come fanno
 l'honeypot e le sonde degli scanner: restituisci
 `Verdict.deny(reason, ban=BanRequest.for_seconds(3600))` (oppure
 `BanRequest.for_good()`) e descrivilo con `bans=True`, così il controllo
-dell'ordine avvisa quando viene eseguito sopra uno stage che lascia
+dell'ordine avvisa quando viene eseguito sopra una fase che lascia
 passare i visitatori. `BanRequest.for_seconds(3600).waiting_for(3, 600)`
 attende la terza richiesta di questo tipo dallo stesso indirizzo entro
 600 secondi, conteggiata nello store dei contatori che passi a
@@ -139,11 +139,11 @@ firewall = Firewall(
 ## Un tuo CAPTCHA {#your-own-captcha}
 
 Un driver è qualsiasi oggetto con `form(visitor, options)`, che
-restituisce l'HTML dei campi da inserire nel modulo di verifica, e
+restituisce l'HTML dei campi da inserire nel modulo di sfida, e
 `verify(visitor, input)`, che indica se i campi inviati lo risolvono (il
 contratto `CaptchaInterface`). Estendi `HasStyles` (un solo metodo,
 `styles()`) quando il suo modulo ha bisogno di un foglio di stile; il
-middleware lo inserisce nel `<head>` della pagina di verifica. Passalo a
+middleware lo inserisce nel `<head>` della pagina di sfida. Passalo a
 `Guard` come qualsiasi altro driver:
 
 ```python
@@ -202,7 +202,7 @@ quindi un tuo store non ha bisogno di alcuna classe base:
 | `SettingsRepository` | `SqlSettingsRepository`, `InMemorySettingsRepository` | Impostazioni a runtime. |
 | `EdgeStateRepository` | `SqlEdgeStateRepository`, `InMemoryEdgeStateRepository` | Le esecuzioni della sincronizzazione edge. |
 | `CounterStore` | `SqlCounterStore`, `CacheCounterStore`, `InMemoryCounterStore` | Contatori e pool. |
-| `Cache` | nessuno: scrivine uno sopra la tua cache, consulta [Storage](storage.md#a-cache-of-your-own) | Ciò che conservano `CacheCounterStore` e `CachedResolver`. |
+| `Cache` | nessuno: scrivine uno sopra la tua cache, consulta [Archiviazione](storage.md#a-cache-of-your-own) | Ciò che conservano `CacheCounterStore` e `CachedResolver`. |
 | `ComponentRepository` | nessuno | [Componenti](rule-components.md#components-built-from-data). |
 | `HostnameResolver` | `SystemResolver`, `CachedResolver` | Lookup DNS. |
 | `EventDispatcherInterface` | `EventDispatcher` | Eventi: qualsiasi oggetto con `dispatch(event)`. |
@@ -213,8 +213,8 @@ pacchetto.
 
 ## Vedi anche {#see-also}
 
-- [Come funziona](how-it-works.md): la pipeline a cui si aggiunge il tuo
-  stage.
+- [Come funziona](how-it-works.md): la pipeline a cui si aggiunge la tua
+  fase.
 - [Componenti delle regole](rule-components.md): il controllo dell'ordine
   e il dry run.
 - [PORTING.md](../../../PORTING.md): come il port segue il sorgente PHP.

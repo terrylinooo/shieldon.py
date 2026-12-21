@@ -89,7 +89,7 @@ for name, failure in channels.send(AlertComposer().test(datetime.now(UTC))).item
 | Tipo | Quando |
 |---|---|
 | `ban_escalated` | Un ban temporaneo è diventato permanente ([escalation](how-it-works.md#bans)). |
-| `temporary_ban` | Un visitatore sottoposto a verifica è stato bannato temporaneamente; frequente su un sito trafficato. |
+| `temporary_ban` | Un visitatore sottoposto a una sfida è stato bannato temporaneamente; frequente su un sito trafficato. |
 | `manual_ban` | `BanIp` ha bannato un indirizzo. |
 | `honeypot_ban` | Un client ha richiesto un [URL esca](honeypot.md) ed è stato bannato. |
 | `probe_ban` | Un client ha continuato a sondare [percorsi cercati dagli scanner](scanner-probes.md) ed è stato bannato; frequente su qualsiasi sito pubblico. |
@@ -170,9 +170,9 @@ occupato finché non sono stati inviati.
 Crea un bot con @BotFather, aggiungilo al gruppo o al canale (oppure
 avvia una chat con esso) e usa l'ID numerico della chat (`-100...` per
 gruppi e canali) o il `@name` di un canale pubblico. `telegram_api_base`
-punta al tuo eventuale server Bot API. Telegram non può impedire a un
-messaggio di menzionare utenti, quindi un `@username` nel nome del tuo
-sito notifica quel membro; Discord non menziona nessuno.
+punta al tuo eventuale server Bot API. Telegram non permette di inviare
+un messaggio senza notificare gli utenti menzionati, quindi un `@username` nel nome del tuo
+sito notifica quel membro; Discord non notifica nessuno.
 
 ## Altri canali {#other-channels}
 
@@ -204,6 +204,6 @@ consulta [Eventi](actions.md#events) e l'esempio [fail2ban](fail2ban.md).
 
 ## Vedi anche {#see-also}
 
-- [Ban, consentimenti e pulizia](actions.md#events): gli eventi.
+- [Ban, consensi e pulizia](actions.md#events): gli eventi.
 - [Esecuzione su più server](several-servers.md): lo store dei contatori
   condiviso in cui conta il throttle.

@@ -2,7 +2,7 @@
 
 [Tutta la documentazione](README.md)
 
-Un visitatore sottoposto a verifica vede una pagina con un CAPTCHA.
+Un visitatore sottoposto a una sfida vede una pagina con un CAPTCHA.
 Risolverlo rimuove il suo ban temporaneo e azzera i conteggi dei filtri,
 così la richiesta successiva passa. Questa pagina confronta i driver,
 spiega come quelli self-hosted gestiscono i propri token e approfondisce
@@ -11,7 +11,7 @@ non ferma e quanto costa.
 
 ## Scegliere un driver {#choosing-a-driver}
 
-Passa a `Guard` il driver che un visitatore sottoposto a verifica deve
+Passa a `Guard` il driver che un visitatore sottoposto a una sfida deve
 risolvere, insieme al `ResolveChallenge` che controlla le risposte:
 
 | Driver | Cosa fa il visitatore | Terze parti |
@@ -50,23 +50,23 @@ guard = Guard(firewall, captcha=captcha, resolve=ResolveChallenge(rules, pipelin
 - I driver a immagine e a scorrimento disegnano le proprie immagini con un
   piccolo encoder PNG della libreria standard; non c'è nulla da installare.
 - Con `ReCaptchaV3`, un visitatore con punteggio inferiore a `min_score`
-  (0.5) non ha alcun puzzle di riserva e continua a vedere "the check
-  failed" finché il ban non scade, quindi non affidarti esclusivamente a
+  (0.5) non ha alcun puzzle di riserva e continua a vedere il messaggio "verifica
+  non riuscita" finché il ban non scade, quindi non affidarti esclusivamente a
   esso per pagine che le persone devono poter raggiungere.
 - Gli script dei provider devono essere consentiti dalla tua
   Content-Security-Policy; passa il tuo nonce nelle `FormOptions`
   restituite da `Guard(form_options=...)` (consulta
   [Configurazione](configuration.md#the-pages-visitors-see)).
 - Per aggiungere un tuo driver, consulta
-  [Estendere](extending.md#your-own-captcha).
+  [Estensione](extending.md#your-own-captcha).
 
-## Il modulo di verifica {#the-challenge-form}
+## Il modulo di sfida {#the-challenge-form}
 
 Il modulo del middleware invia i dati a `/shieldon/challenge` (sotto il
 punto di montaggio dell'app; `Guard(challenge_path=...)` lo modifica) con
 la pagina a cui tornare nel campo `return`, e reindirizza lì una volta
 risolto. Il middleware risponde da solo a quella POST senza ispezionarla,
-come fa la rotta di verifica del pacchetto PHP, quindi una risposta non
+come fa la rotta di sfida del pacchetto PHP, quindi una risposta non
 viene mai conteggiata a carico del visitatore (né dai filtri né
 dall'escalation) e non viene mai registrata come visita bloccata. Non
 richiede sessione né token CSRF: agisce solo per l'IP che effettua la
@@ -75,10 +75,10 @@ richiesta, e solo dopo un CAPTCHA risolto.
 Ogni risposta costa al server un controllo; i token dei driver self-hosted
 valgono per un solo tentativo, e il limite di errori dello slider (vedi
 sotto) frena un client dopo alcune risposte errate. Il pacchetto PHP
-limita la sua rotta di verifica a 10 risposte al minuto; il middleware non
+limita la sua rotta di sfida a 10 risposte al minuto; il middleware non
 può farlo, quindi per limitare la frequenza con cui un client può
 rispondere, imposta nel tuo proxy un rate limit per le richieste POST al
-percorso di verifica (ad esempio `limit_req` di nginx).
+percorso di sfida (ad esempio `limit_req` di nginx).
 
 ## Token self-hosted {#self-hosted-tokens}
 
@@ -101,7 +101,7 @@ pagine HTTP; non ci sono file esterni, cookie o tracciamento.
 - Ciò che dimostra è che il client esegue JavaScript; consumare CPU non
   è l'obiettivo. Un risolutore automatico (la stessa ricerca in codice
   nativo) paga pochi millisecondi per token, e la risoluzione rimuove la
-  verifica e azzera i conteggi dei filtri, quindi un client del genere è
+  sfida e azzera i conteggi dei filtri, quindi un client del genere è
   frenato solo da un rate limit sulle risposte; nemmeno l'escalation lo
   ferma. Per fermare gli scraper, usa `ImageCaptcha`, `Turnstile` o
   `ReCaptcha`.
@@ -136,7 +136,7 @@ schermi touch, nulla di più:
   invia una coordinata x qualsiasi nell'intervallo disponibile supera la
   verifica in (2 x tolerance + 1) / posizioni dei suoi tentativi: circa
   il 5% con i valori predefiniti. Il driver rifiuta impostazioni superiori
-  al 6% (`MAX_BLIND_RATE`). Ogni successo rimuove la verifica e azzera i
+  al 6% (`MAX_BLIND_RATE`). Ogni successo rimuove la sfida e azzera i
   conteggi.
 - **Individuazione dello spazio mancante.** È chiaramente visibile
   nell'immagine. L'ombreggiatura dello spazio cambia a ogni rendering, il
@@ -168,7 +168,7 @@ Il costo del limite di errori: **tutti coloro che condividono uno stesso
 indirizzo sono un unico client.** I visitatori dietro il NAT di un
 operatore, in un ufficio o su una /64 di una scuola lo condividono;
 quando uno di loro sbaglia tre volte, ogni visitatore sottoposto a
-verifica lì attende fino a dieci minuti. Aumenta `max_misses`, accorcia
+una sfida lì attende fino a dieci minuti. Aumenta `max_misses`, accorcia
 `miss_window` (da 60 a 86.400), imposta `max_misses=0` per disattivare il
 limite, oppure scegli un altro driver per un sito con molti visitatori
 dietro indirizzi condivisi.
@@ -199,18 +199,18 @@ se manca e l'utente del sito deve poterci scrivere.
 
 - L'immagine si ridimensiona con la pagina. I suoi stili provengono da
   `styles()` (il driver implementa `HasStyles`), che il middleware
-  inserisce nel `<head>` della pagina di verifica; una tua pagina
+  inserisce nel `<head>` della pagina di sfida; una tua pagina
   personale ne ha bisogno nel proprio `<style>`. Come per la proof of
   work, una CSP richiede il nonce.
 - Il cursore ha `role="slider"` con il relativo valore, le istruzioni da
   tastiera vengono lette quando riceve il focus e ogni spostamento da
   tastiera abilita il pulsante del modulo. Un visitatore che non può
   vedere l'immagine non può risolverlo: offri un modo per contattarti
-  nella tua pagina di verifica, oppure scegli un altro driver.
+  nella tua pagina di sfida, oppure scegli un altro driver.
 
 ## Vedi anche {#see-also}
 
 - [Come funziona](how-it-works.md#bans): il ban temporaneo che un CAPTCHA rimuove.
 - [Middleware e framework](middleware.md#what-the-middleware-answers):
-  la pagina di verifica.
-- [Estendere](extending.md#your-own-captcha): un proprio driver.
+  la pagina di sfida.
+- [Estensione](extending.md#your-own-captcha): un proprio driver.

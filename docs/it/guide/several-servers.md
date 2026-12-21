@@ -23,9 +23,9 @@ le richieste tra di essi resta sotto i limiti. Esegui i job pianificati
 
 | Stato | Dove | Condiviso tramite |
 |---|---|---|
-| Regole (ban, allow, ban temporanei e relativi tentativi di escalation) | il database, `shieldon_rules` (`SqlRuleRepository`) | il database |
+| Regole (ban, consensi, ban temporanei e relativi tentativi di escalation) | il database, `shieldon_rules` (`SqlRuleRepository`) | il database |
 | Log, se li scrivi | il database, `shieldon_logs` (`SqlLogRepository`) | il database |
-| Impostazioni a runtime, ordine della pipeline e interruttori | il database, `shieldon_settings` (`SqlSettingsRepository`) | il database; ogni processo le legge quando costruisce i propri stage |
+| Impostazioni a runtime, ordine della pipeline e interruttori | il database, `shieldon_settings` (`SqlSettingsRepository`) | il database; ogni processo le legge quando costruisce le proprie fasi |
 | Stato della sincronizzazione edge (ultima esecuzione, voci mantenute) | il database, `shieldon_edge_syncs`, `shieldon_edge_entries` | il database |
 | Contatori dei filtri (frequenza, cookie, referer, sessioni multiple), le sonde contate prima di un ban, i pool del limite di sessioni, i token CAPTCHA usati, il limite di errori dello slider, i budget di lookup e gli esiti memorizzati dei crawler attendibili, il throttle degli avvisi | lo store dei contatori (`SqlCounterStore` o `CacheCounterStore`) | lo store dei contatori |
 | Risposte DNS per la regola rDNS | la cache che passi a `CachedResolver` | nulla: una cache per server si limita a ripetere il lookup |
@@ -42,7 +42,7 @@ emesso da un server viene accettato da un altro solo quando ogni server
 ha lo stesso `secret` e lo stesso store dei contatori. reCAPTCHA e
 Turnstile vengono verificati presso il provider.
 
-Disegnare un CAPTCHA consuma CPU a ogni pagina di verifica: il CAPTCHA a
+Disegnare un CAPTCHA consuma CPU a ogni pagina di sfida: il CAPTCHA a
 immagine e lo slider disegnano i loro PNG in Python puro, pochi
 millisecondi ciascuno; il proof of work non costa nulla al server, il suo
 costo ricade sul browser.
@@ -73,8 +73,8 @@ costo ricade sul browser.
   ciascuno consuma il proprio budget di lookup dei crawler attendibili.
 - **Impostazioni lette una sola volta all'avvio.** Una modifica salvata
   con `UpdateSettings` raggiunge subito il processo che l'ha effettuata
-  (tramite `SettingsUpdated`), e gli altri quando ricostruiscono i propri
-  stage; consulta
+  (tramite `SettingsUpdated`), e gli altri quando ricostruiscono le proprie
+  fasi; consulta
   [Applicare le modifiche senza riavvio](configuration.md#applying-changes-without-a-restart).
 - **Due sincronizzazioni edge contemporanee.** La sincronizzazione
   converge comunque, ma alcuni provider rifiutano modifiche concorrenti
@@ -120,4 +120,4 @@ L'indirizzo del client deve sopravvivere a ogni hop:
 ## Vedi anche {#see-also}
 
 - [Installazione](installation.md).
-- [Storage](storage.md).
+- [Archiviazione](storage.md).

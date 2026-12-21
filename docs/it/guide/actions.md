@@ -1,4 +1,4 @@
-# Ban, consentimenti e pulizia
+# Ban, consensi e pulizia
 
 [Tutta la documentazione](README.md)
 
@@ -7,13 +7,13 @@ consentirne uno, eliminare ciò che è scaduto) è un'*azione*: una piccola
 classe che costruisci una volta con i suoi store e chiami con i valori
 della richiesta. Le azioni emettono un evento per ogni modifica, così
 [avvisi](alerts.md), log e la [sincronizzazione edge](edge-firewalls.md)
-si adeguano. Questa pagina tratta ban e consentimenti, la lettura delle
+si adeguano. Questa pagina tratta ban e consensi, la lettura delle
 regole salvate e dei log, e la pulizia. Il pacchetto PHP offre le stesse
 funzioni tramite il pannello di amministrazione, i comandi Artisan e
 l'API REST; qui le richiami dalle tue viste di amministrazione, dai tuoi
 script o da una shell.
 
-## Ban e consentimenti {#bans-and-allows}
+## Ban e consensi {#bans-and-allows}
 
 ```python
 from shieldon.actions.allow_ip import AllowIp
@@ -34,15 +34,15 @@ ResetCounters(pipeline, events)("192.0.2.10")  # the filters start counting over
 ```
 
 - Un ban sostituisce qualsiasi regola avesse l'indirizzo, compreso un
-  consentimento, e viceversa. `UnbanIp` non tocca un consentimento e
+  consenso, e viceversa. `UnbanIp` non tocca un consenso e
   `RevokeAllow` non tocca un ban.
 - Ciascuna solleva `ValueError` per un indirizzo non valido o per una
   durata al di fuori dell'intervallo da un secondo a cento anni (omettila
   per un ban definitivo).
-- Un ban manuale viene rifiutato, non sottoposto a verifica: un CAPTCHA
-  non può rimuoverlo. Viene inviato ai [firewall edge](edge-firewalls.md),
+- Un indirizzo bannato manualmente viene rifiutato, non sottoposto a una
+  sfida: un CAPTCHA non può rimuovere il ban. Viene inviato ai [firewall edge](edge-firewalls.md),
   con o senza scadenza.
-- Dopo `UnbanIp` i filtri possono ancora sottoporre a verifica l'indirizzo
+- Dopo `UnbanIp` i filtri possono ancora sottoporre a una sfida l'indirizzo
   per ciò che hanno conteggiato; `ResetCounters` azzera quei conteggi.
 - `KeepOffEdge(update)(["198.51.100.7"])` aggiunge indirizzi a
   `edge.never_block`, così la successiva sincronizzazione edge li rimuove
@@ -140,4 +140,4 @@ segnali del tuo framework.
 - [Avvisi](alerts.md): i listener che inviano gli avvisi sui ban.
 - [fail2ban](fail2ban.md): un listener che scrive i ban permanenti in un
   log.
-- [Storage](storage.md).
+- [Archiviazione](storage.md).

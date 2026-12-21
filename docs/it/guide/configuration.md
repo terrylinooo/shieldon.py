@@ -230,5 +230,5 @@ debug_guard = Guard(firewall, captcha=captcha, resolve=resolve, pages=DefaultPag
 ## Vedi anche {#see-also}
 
 - [Installazione](installation.md).
-- [Ban, autorizzazioni e pulizia](actions.md): le azioni che modificano regole e impostazioni.
+- [Ban, consensi e pulizia](actions.md): le azioni che modificano regole e impostazioni.
 - [Estensione](extending.md#your-own-settings): impostazioni personalizzate.

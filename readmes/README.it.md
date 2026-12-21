@@ -212,7 +212,7 @@ La documentazione completa è disponibile su
 - **Protezione:** [Componenti delle regole](https://terrylinooo.github.io/shieldon.py/it/guide/rule-components.html),
   [Honeypot](https://terrylinooo.github.io/shieldon.py/it/guide/honeypot.html),
   [Sonde degli scanner](https://terrylinooo.github.io/shieldon.py/it/guide/scanner-probes.html),
-  [Bannare le richieste destinate ad altri siti](https://terrylinooo.github.io/shieldon.py/it/guide/cross-site-bans.html),
+  [Bannare le richieste effettuate per altri siti](https://terrylinooo.github.io/shieldon.py/it/guide/cross-site-bans.html),
   [Il cookie JavaScript](https://terrylinooo.github.io/shieldon.py/it/guide/javascript-cookie.html),
   [Driver CAPTCHA](https://terrylinooo.github.io/shieldon.py/it/guide/captcha.html).
 - **Operazioni:** [Ban, consensi e pulizia](https://terrylinooo.github.io/shieldon.py/it/guide/actions.html),
