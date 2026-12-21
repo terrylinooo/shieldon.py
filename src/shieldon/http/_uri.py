@@ -2,6 +2,8 @@
 
 from typing import Final
 
+from shieldon import _php
+
 # RFC 3986's pchar and "/", besides letters and digits: a path quoted back.
 PATH_SAFE: Final = "/!$&'()*+,;=:@-._~"
 # The same and "?": a query string quoted back.
@@ -20,4 +22,5 @@ def native_bytes(value: str) -> bytes:
         return value.encode("latin-1")
     except UnicodeEncodeError:
         # Not a native string after all: a server that decoded the target as text.
-        return value.encode("utf-8", "surrogateescape")
+        # utf8_bytes never raises, even on a lone surrogate no bytes decode to.
+        return _php.utf8_bytes(value)

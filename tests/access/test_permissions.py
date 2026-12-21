@@ -118,3 +118,9 @@ def test_checks_what_its_constructor_is_given_as_of_does() -> None:
         Permissions(("bogus", "users:create"))
     with pytest.raises(ValueError, match='"int" is not a permission'):
         Permissions([7])
+
+
+@pytest.mark.parametrize("build", [Permissions, Permissions.of])
+def test_refuses_one_string_where_a_list_of_permissions_is_wanted(build: object) -> None:
+    with pytest.raises(TypeError, match=r"^The permissions must be a list, not one string\.$"):
+        build("rules:view")  # type: ignore[operator]

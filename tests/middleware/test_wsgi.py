@@ -245,6 +245,13 @@ def test_encodes_a_path_that_is_not_a_native_string_as_utf8(
     assert b'value="/%E7%AE%A1%E7%90%86%20x?q=%E7%AE%A1%E7%90%86"' in page.body
 
 
+def test_serves_a_target_with_a_lone_surrogate_instead_of_raising(
+    middleware: WsgiMiddleware,
+) -> None:
+    # A server that breaks PEP 3333 and decodes the target with surrogatepass.
+    assert call(middleware, path="/a\ud800b", query="q=\ud800").status == "200 OK"
+
+
 def test_records_the_verdict_and_inspects_a_request_once(site: ProtectedSite) -> None:
     environs: list[WSGIEnvironment] = []
 

@@ -3,6 +3,7 @@
 from collections.abc import Iterable
 from typing import final
 
+from shieldon import _php
 from shieldon.inspection.visitor import Visitor
 from shieldon.probes.probe_catalogue import ProbeCatalogue
 
@@ -27,7 +28,11 @@ class StaticAppRoutes:
     """
 
     def __init__(self, paths: Iterable[object]) -> None:
-        """Raise InvalidProbePattern when a path does not fit the patterns' syntax."""
+        """Raise InvalidProbePattern when a path does not fit the patterns' syntax.
+
+        Raise TypeError when ``paths`` is one string rather than a list.
+        """
+        _php.refuse_one_string(paths, "The app's paths")
         self._paths = ProbeCatalogue({"app": list(paths)})
 
     def answering(self, visitor: Visitor) -> str | None:

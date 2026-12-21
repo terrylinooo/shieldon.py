@@ -118,3 +118,9 @@ def test_checks_what_its_constructor_is_given_as_of_does() -> None:
 
     with pytest.raises(ValueError, match="IP lists must contain strings"):
         IpSet([7])
+
+
+@pytest.mark.parametrize("build", [IpSet, IpSet.of])
+def test_refuses_one_string_where_a_list_of_entries_is_wanted(build: object) -> None:
+    with pytest.raises(TypeError, match=r"^The IP list must be a list, not one string\.$"):
+        build("10.0.0.1")  # type: ignore[operator]

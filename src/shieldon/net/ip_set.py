@@ -24,7 +24,11 @@ class IpSet:
     _ranges: tuple[IpRange, ...]
 
     def __init__(self, entries: Iterable[object] = ()) -> None:
-        """Raise ValueError when an entry is not a valid address or range."""
+        """Raise ValueError when an entry is not a valid address or range.
+
+        Raise TypeError when ``entries`` is one string rather than a list.
+        """
+        _php.refuse_one_string(entries, "The IP list")
         addresses: dict[bytes, str] = {}
         ranges: list[IpRange] = []
 

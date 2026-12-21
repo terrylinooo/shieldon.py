@@ -31,3 +31,8 @@ def test_lets_the_apps_paths_through_the_probes_stage() -> None:
 def test_refuses_a_path_that_is_not_a_pattern() -> None:
     with pytest.raises(InvalidProbePattern, match="must start with"):
         StaticAppRoutes(["info.php"])
+
+
+def test_refuses_one_string_where_a_list_of_paths_is_wanted() -> None:
+    with pytest.raises(TypeError, match=r"^The app's paths must be a list, not one string\.$"):
+        StaticAppRoutes("/admin")

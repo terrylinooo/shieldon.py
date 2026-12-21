@@ -62,6 +62,16 @@ def test_reads_the_raw_path_a_wsgi_server_gives_or_encodes_path_info_back() -> N
     assert factory.from_wsgi_environ(base).path == "/"
 
 
+def test_keeps_a_lone_surrogate_from_a_server_that_breaks_pep_3333() -> None:
+    # A server that decoded the target with surrogatepass: no latin-1, no
+    # surrogateescape. The path must still be read, never raise.
+    factory = VisitorFactory()
+    base = {"REMOTE_ADDR": "192.0.2.1"}
+
+    assert factory.from_wsgi_environ({**base, "RAW_URI": "/a\ud800b"}).path == "/a%ED%A0%80b"
+    assert factory.from_wsgi_environ({**base, "PATH_INFO": "/a\ud800b"}).path == "/a%ED%A0%80b"
+
+
 def test_defaults_the_method_and_path_and_handles_absolute_form_targets() -> None:
     factory = VisitorFactory()
 

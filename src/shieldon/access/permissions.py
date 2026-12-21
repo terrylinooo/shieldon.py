@@ -28,7 +28,11 @@ class Permissions:
     _list: tuple[str, ...]
 
     def __init__(self, permissions: Iterable[object] = ()) -> None:
-        """Raise ValueError when one is not a permission of the matrix."""
+        """Raise ValueError when one is not a permission of the matrix.
+
+        Raise TypeError when ``permissions`` is one string rather than a list.
+        """
+        _php.refuse_one_string(permissions, "The permissions")
         wanted: set[str] = set()
 
         for permission in permissions:
