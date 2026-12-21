@@ -53,13 +53,13 @@ probes = ProbeRule(ProbeCatalogue(DefaultCatalogue.groups()), ban_cross_site=Fal
 - **Kapalı** (varsayılan): URL'yi bir sayfaya gömerek hiç kimse
   ziyaretçilerinizi yasaklatamaz. Ancak bu başlık istemcinin beyanına
   dayandığı için, her istekle `Sec-Fetch-Site: cross-site` gönderen bir
-  tarama aracı her seferinde reddedilir ve hiçbir zaman yasaklanmaz.
-- **Açık**: Bu tür tarama araçları yasaklanır; ancak aynı şekilde, herhangi
+  tarayıcı her seferinde reddedilir ve hiçbir zaman yasaklanmaz.
+- **Açık**: Bu tür tarayıcılar yasaklanır; ancak aynı şekilde, herhangi
   bir sitedeki bir sayfanın tarayıcısına bu URL'yi istettiği (bir görsel, bir
   bağlantı ping'i, bir ön getirme veya izlenen bir bağlantı yoluyla) her
   ziyaretçi de o sayfa yayında kaldığı sürece yasaklanır.
 
-Anahtar yalnızca `cross-site` değerini sahteleyen basit tarama araçlarını
+Anahtar yalnızca `cross-site` değerini sahteleyen basit tarayıcıları
 yakalar. Doğrudan yazılmış bir adresin gönderdiği başlıkları
 (`Sec-Fetch-Site: none` ile `Sec-Fetch-Dest: document`) gönderen bir araç,
 anahtar ne şekilde ayarlanırsa ayarlansın her seferinde reddedilir ancak
@@ -72,7 +72,7 @@ Anahtarlar ayrıdır, çünkü riskleri farklıdır. Bir yoklama yolu herkes
 tarafından bilinir, bu nedenle herhangi bir sayfa bunu gömebilir. Bir
 honeypot tuzağı ise betiklerinizin içinde gizlidir ve bir sayfanın onu
 bulmak için önce paket dosyanızı okuması gerekir; honeypot anahtarını açmanın
-bedeli daha düşüktür. Bu tür tarama araçları sizi söz konusu riskten daha
+bedeli daha düşüktür. Bu tür tarayıcılar sizi söz konusu riskten daha
 fazla rahatsız etmiyorsa yoklamaların anahtarını kapalı bırakın.
 
 `Sec-Fetch-*` göndermeyecek kadar eski bir tarayıcı (2023 öncesi Safari),

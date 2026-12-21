@@ -3,7 +3,7 @@
 [Tüm dokümantasyon](README.md)
 
 Doğrulamaya tabi tutulan bir ziyaretçi bir CAPTCHA sayfası görür. Bunu
-çözmek geçici yasağını kaldırır ve filtre sayaçlarını sıfırlar; böylece bir
+çözmek geçici yasaklamasını kaldırır ve filtre sayaçlarını sıfırlar; böylece bir
 sonraki isteği geçer. Bu sayfa sürücüleri karşılaştırır, kendi sunucunuzda
 barındırılan sürücülerin belirteçlerini nasıl tuttuğunu açıklar ve iş kanıtı
 (proof of work) ile kaydırmalı bulmacayı ayrıntılı olarak ele alır: her
@@ -50,7 +50,7 @@ guard = Guard(firewall, captcha=captcha, resolve=ResolveChallenge(rules, pipelin
 - Görsel ve kaydırmalı sürücüler resimlerini standart kütüphanedeki küçük
   bir PNG kodlayıcıyla çizer; kurulması gereken hiçbir şey yoktur.
 - `ReCaptchaV3` kullanıldığında, `min_score` (0.5) altında puan alan bir
-  ziyaretçinin başvurabileceği yedek bir bulmaca yoktur ve yasak süresi
+  ziyaretçinin başvurabileceği yedek bir bulmaca yoktur ve yasaklama süresi
   dolana kadar "doğrulama başarısız" mesajını görmeye devam eder; bu nedenle
   insanların mutlaka erişmesi gereken sayfalar için tek başına buna
   güvenmeyin.
@@ -63,10 +63,10 @@ guard = Guard(firewall, captcha=captcha, resolve=ResolveChallenge(rules, pipelin
 
 ## Doğrulama formu {#the-challenge-form}
 
-Ara katman yazılımının formu, geri dönülecek sayfayı `return` alanında
+Middleware'in formu, geri dönülecek sayfayı `return` alanında
 taşıyarak `/shieldon/challenge` yoluna (uygulamanın bağlama noktasının
 altında; `Guard(challenge_path=...)` ile değiştirilebilir) gönderilir ve
-çözüldüğünde ziyaretçiyi oraya yönlendirir. Ara katman yazılımı, PHP
+çözüldüğünde ziyaretçiyi oraya yönlendirir. Middleware, PHP
 paketinin doğrulama rotasında olduğu gibi bu POST isteğini incelemeden
 kendisi yanıtlar; böylece bir yanıt hiçbir zaman ziyaretçinin aleyhine
 sayılmaz (ne filtreler ne de kademeli yükseltme tarafından) ve hiçbir zaman
@@ -78,7 +78,7 @@ Her yanıt sunucuya bir kontrol maliyeti getirir; kendi sunucunuzda
 barındırılan sürücülerin belirteçleri tek denemelik geçerlidir ve
 kaydırmalı bulmacanın hatalı deneme sınırı (aşağıda) birkaç yanlış yanıttan
 sonra istemciyi durdurur. PHP paketi doğrulama rotasını dakikada 10 yanıtla
-sınırlar; ara katman yazılımı bunu yapamaz. Bu nedenle bir istemcinin ne
+sınırlar; middleware bunu yapamaz. Bu nedenle bir istemcinin ne
 sıklıkla yanıt gönderebileceğini sınırlamak için proxy'nizde doğrulama
 yoluna yapılan POST isteklerine bir hız sınırı koyun (örneğin nginx'in
 `limit_req` yönergesi).
@@ -201,7 +201,7 @@ yoksa oluşturulur ve sitenin kullanıcısı tarafından yazılabilir olmalıdı
 ### Stiller ve erişilebilirlik {#styles-and-accessibility}
 
 - Resim sayfayla birlikte küçülür. Stilleri `styles()` yönteminden gelir
-  (sürücü `HasStyles` arayüzünü uygular); ara katman yazılımı bunları
+  (sürücü `HasStyles` arayüzünü uygular); middleware bunları
   doğrulama sayfasının `<head>` bölümüne koyar, kendi sayfanızda ise
   `<style>` içine eklemeniz gerekir. İş kanıtında olduğu gibi CSP bir nonce
   gerektirir.
@@ -213,7 +213,7 @@ yoksa oluşturulur ve sitenin kullanıcısı tarafından yazılabilir olmalıdı
 ## Ayrıca bakınız {#see-also}
 
 - [Nasıl çalışır](how-it-works.md#bans): bir CAPTCHA'nın kaldırdığı geçici
-  yasak.
-- [Ara katman yazılımı ve framework'ler](middleware.md#what-the-middleware-answers):
+  yasaklama.
+- [Middleware ve framework'ler](middleware.md#what-the-middleware-answers):
   doğrulama sayfası.
 - [Genişletme](extending.md#your-own-captcha): kendi sürücünüz.

@@ -289,7 +289,7 @@ guard = Guard(firewall, captcha=captcha, resolve=resolve, pages=SitePages(), for
 debug_guard = Guard(firewall, captcha=captcha, resolve=resolve, pages=DefaultPages(show_reason=True))
 ```
 
-## Ayrıca bkz. {#see-also}
+## Ayrıca bakınız {#see-also}
 
 - [Kurulum](installation.md).
 - [Yasaklamalar, izinler ve temizlik](actions.md): kuralları ve ayarları

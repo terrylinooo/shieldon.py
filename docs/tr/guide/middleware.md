@@ -27,7 +27,7 @@ uygulamayı kapsar.
 - [Oturumlar](#sessions)
 - [İstemci adresi](#the-client-address)
 - [Çalışma anında değiştirilen ayarlar](#settings-changed-at-run-time)
-- [Karara kendiniz göre davranmak](#acting-on-the-verdict-yourself)
+- [Kararı kendi kodunuzda uygulamak](#acting-on-the-verdict-yourself)
 
 Tarifler `guard` nesnesini kendi modülünüzden içe aktarır; bu modül
 [Kurulum](installation.md#build-the-firewall) sayfasında anlatıldığı gibi
@@ -344,7 +344,7 @@ arkasında `VisitorFactory.for_edge(TrustedEdge.CLOUDFLARE)` (ayrıca
 [Kurulum](installation.md#behind-a-cdn-or-a-load-balancer).
 
 İstemci adresi olmayan bir istek (`REMOTE_ADDR` veya ASGI scope'undaki
-`client`) `ValueError` yükseltir: güvenlik duvarı adres olmadan
+`client`) `ValueError` fırlatır: güvenlik duvarı adres olmadan
 çalışamaz. Sunucuya bir Unix soketi üzerinden ulaşan bir proxy'nin
 arkasında olan budur (`gunicorn --bind unix:...` veya `uvicorn --uds ...`
 önündeki nginx): proxy'nin istemcinin adresini göndermesini sağlayın
@@ -360,7 +360,7 @@ fonksiyon alabilir; böylece yeni ayarlardan yeniden oluşturulan bir Guard
 bir sonraki istekten itibaren geçerli olur; bkz.
 [Yapılandırma](configuration.md#applying-changes-without-a-restart).
 
-## Karara kendiniz göre davranmak {#acting-on-the-verdict-yourself}
+## Kararı kendi kodunuzda uygulamak {#acting-on-the-verdict-yourself}
 
 Middleware ince bir katmandır; yaptığını kendi view'unuzda veya
 handler'ınızda da yapabilirsiniz. Aynı akış, açıkça yazılmış haliyle:
@@ -402,7 +402,7 @@ Bir kararı bir allow kararıyla karşılaştırarak değil,
 `verdict.is_allowed()` ile test edin: hiçbir aşamanın karar vermediği bir
 istek, kendine ait bir kararla (`Verdict.undecided_allow()`) içeri alınır.
 
-## Ayrıca bkz. {#see-also}
+## Ayrıca bakınız {#see-also}
 
 - [Kurulum](installation.md): `Guard` oluşturma.
 - [Yapılandırma](configuration.md#the-pages-visitors-see): sayfalar.

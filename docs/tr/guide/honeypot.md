@@ -134,7 +134,7 @@ Süreç için tek bir `TrapFile` tutun: dosyayı bir kez okur ve dosya aynı
 kaldığı sürece okuduğunu saklar, böylece her istek yalnızca bir `stat()`
 çağrısına mal olur. `traps.problem()` bir dosyanın neden kullanılamadığını
 söyler (eksik, okunamıyor, geçerli bir tuzak kümesi değil);
-`traps.load()` asla istisna yükseltmez ve tuzak olmadan aşama herkesi
+`traps.load()` asla istisna fırlatmaz ve tuzak olmadan aşama herkesi
 içeri alır.
 
 Tuzakları döndürmek (rotate) için yeni bir dosya yazın, ön yüzü yeniden
@@ -160,7 +160,7 @@ tuzakta da herhangi bir sayfada olduğu gibi doğrulama sayfası alır:
 yasaklama geçici yasaklamadan sonra gelir. Kendi izleme araçlarınıza ve
 güvenlik tarayıcılarınıza siteye yönlendirmeden önce izin verin.
 
-## Ayrıca bkz. {#see-also}
+## Ayrıca bakınız {#see-also}
 
 - [Tarayıcı yoklamaları](scanner-probes.md): hiçbir ziyaretçinin
   istemediği bir URL için yasaklama yapan diğer aşama.

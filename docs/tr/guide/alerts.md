@@ -88,11 +88,11 @@ bunların değerlerini kabul eder:
 
 | Tür | Ne zaman |
 |---|---|
-| `ban_escalated` | Geçici bir yasak kalıcı hâle geldiğinde ([kademeli yükseltme](how-it-works.md#bans)). |
+| `ban_escalated` | Geçici bir yasaklama kalıcı hâle geldiğinde ([kademeli yükseltme](how-it-works.md#bans)). |
 | `temporary_ban` | Doğrulamaya tabi tutulan bir ziyaretçi bir süreliğine yasaklandığında; yoğun bir sitede sık gerçekleşir. |
 | `manual_ban` | `BanIp` bir adresi yasakladığında. |
 | `honeypot_ban` | Bir istemci bir [tuzak URL'si](honeypot.md) talep edip yasaklandığında. |
-| `probe_ban` | Bir istemci [tarama araçlarının denediği yolları](scanner-probes.md) yoklamaya devam edip yasaklandığında; herkese açık her sitede sık gerçekleşir. |
+| `probe_ban` | Bir istemci [tarayıcıların denediği yolları](scanner-probes.md) yoklamaya devam edip yasaklandığında; herkese açık her sitede sık gerçekleşir. |
 | `stage_ban` | [Kendi yazdığınız bir aşama](extending.md#asking-for-a-ban) bir ziyaretçiyi reddedip yasaklama istediğinde. |
 
 Varsayılan değer yalnızca `ban_escalated` olayıdır. Bir yöneticinin bunu
@@ -101,7 +101,7 @@ zamanı ayarı aynı listeyi tutar.
 
 ## Uyarılar nasıl gönderilir? {#how-alerts-are-sent}
 
-- **İstek sırasında.** `SendBanAlerts`, yasağa neden olan istek içinde
+- **İstek sırasında.** `SendBanAlerts`, yasaklamaya neden olan istek içinde
   çalışır ve hiçbir zaman o isteğe hata fırlatmaz: başarısız olan bir kanal
   diğerlerini durdurmaz ve hata `report` çağrılabilirine,
   `(exception, channel) -> None` (varsayılan olarak `shieldon.alerts`
@@ -110,17 +110,17 @@ zamanı ayarı aynı listeyi tutar.
   kaydedin. Hiçbir şey yeniden denenmez.
 - **Aşırı uyarı koruması.** Bir `AlertThrottle` ile pencere başına (varsayılan
   olarak 10 dakika) her türden bir uyarı gönderilir. Bundan sonraki
-  yasaklar sayılır ve pencere bittiğinde kaç tane olduğunu belirten tek bir
+  yasaklamalar sayılır ve pencere bittiğinde kaç tane olduğunu belirten tek bir
   özet gönderilir ("example.com: 37 more temporary bans during this
   period"). Özet, sonraki bir pencerenin ilk uyarısıyla birlikte gider;
-  ardından hiç yasak gelmese bile gönderilmesi için, aynı şekilde
+  ardından hiç yasaklama gelmese bile gönderilmesi için, aynı şekilde
   oluşturulmuş `alerts` ile (aynı depo, `window`, `scope` ve `kinds`)
   zamanlanmış bir işten pencere başına en az bir kez `alerts.flush()`
-  çağırın. Pencereler ilk yasağı değil saati izler (10:00, 10:10, ...).
+  çağırın. Pencereler ilk yasaklamayı değil saati izler (10:00, 10:10, ...).
   Sayım sayaç deposunda tutulur; bu nedenle onu paylaşan her işçi süreç ve
   sunucu sınırı da paylaşır.
-- **Bekleme.** Kısıtlama ile bir yasak kanal başına en fazla iki ileti
-  gönderir; dolayısıyla yasağa neden olan istek en kötü durumda yaklaşık
+- **Bekleme.** Kısıtlama ile bir yasaklama kanal başına en fazla iki ileti
+  gönderir; dolayısıyla yasaklamaya neden olan istek en kötü durumda yaklaşık
   2 x kanal sayısı x istemcinin zaman aşımı kadar bekler. Zaman aşımını
   kısa tutun veya uyarıları yanıttan sonra gönderin (aşağıda).
 - **Gizli bilgiler.** Webhook URL'leri ve bot belirteci, gönderenlerin
@@ -144,7 +144,7 @@ zamanı ayarı aynı listeyi tutar.
 
 ## Uyarıları yanıttan sonra gönderme {#sending-alerts-after-the-response}
 
-Ziyaretçinin kanalları hiç beklememesi için yasak olaylarını
+Ziyaretçinin kanalları hiç beklememesi için yasaklama olaylarını
 `DeferredAlerts` ile bekletin ve uyarılarını yanıt gönderildikten sonra
 yollayın:
 
@@ -199,12 +199,12 @@ channels = AlertChannels(
 )
 ```
 
-Başka her şey için, her yasak dinleyebileceğiniz bir olay yayınlar;
+Başka her şey için, her yasaklama dinleyebileceğiniz bir olay yayınlar;
 [Olaylar](actions.md#events) bölümüne ve [fail2ban](fail2ban.md) örneğine
 bakın.
 
 ## Ayrıca bakınız {#see-also}
 
-- [Yasaklar, izinler ve temizlik](actions.md#events): olaylar.
+- [Yasaklamalar, izinler ve temizlik](actions.md#events): olaylar.
 - [Birden fazla sunucuda çalıştırma](several-servers.md): kısıtlamanın
   sayım yaptığı paylaşılan sayaç deposu.

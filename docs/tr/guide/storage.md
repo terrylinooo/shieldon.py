@@ -3,7 +3,7 @@
 [Tüm dokümantasyon](README.md)
 
 Shieldon iki tür durum tutar: kalıcı olması gereken kayıtlar (kurallar,
-günlükler, ayarlar, edge senkronizasyonunun durumu) bir SQL veritabanında;
+günlükler, ayarlar, uç senkronizasyonunun durumu) bir SQL veritabanında;
 gelip geçici sayaçlar (filtrelerin sayımları, CAPTCHA belirteçleri, sorgu
 bütçeleri) ise tüm işçi süreçlerin paylaştığı bir sayaç deposunda. Bu sayfa
 her veritabanındaki SQL depolarını, sayaç depolarını, kendi önbelleğinizi ve
@@ -61,7 +61,7 @@ SqlSchema(db).create()
   bağlantı verin.
 - **İş parçacıkları.** Her ifade bir kilit tutar; bu nedenle sürücü izin
   veriyorsa aynı sürecin iş parçacıkları bağlantıyı paylaşabilir
-  (`sqlite3.connect(check_same_thread=False)`). ASGI ara katman yazılımı
+  (`sqlite3.connect(check_same_thread=False)`). ASGI middleware'i
   güvenlik duvarını işçi iş parçacıklarında çalıştırdığından bu orada
   önemlidir; bağlantıları tek bir iş parçacığında kalması gereken bir
   sürücüde her iş parçacığına kendi bağlantısını verin.
@@ -85,11 +85,11 @@ ile bir PHP uygulaması tek bir veritabanını paylaşabilir:
 
 | Tablo | Ne tutar | Depo |
 |---|---|---|
-| `shieldon_rules` | Yasaklar, izinler, geçici yasaklar ve bunların kademeli yükseltme denemeleri. | `SqlRuleRepository` |
+| `shieldon_rules` | Yasaklamalar, izinler, geçici yasaklamalar ve bunların kademeli yükseltme denemeleri. | `SqlRuleRepository` |
 | `shieldon_logs` | Günlüğe kaydediyorsanız engellenen istekler (bkz. [Engellenen isteklerin günlüğe kaydedilmesi](actions.md#logging-blocked-requests)). | `SqlLogRepository` |
 | `shieldon_settings` | Çalışma zamanı ayarları. | `SqlSettingsRepository` |
 | `shieldon_counters`, `shieldon_pool_members` | Sayaçlar ve oturum havuzları. | `SqlCounterStore` |
-| `shieldon_edge_syncs`, `shieldon_edge_entries` | Edge senkronizasyonunun son çalışması ve her sağlayıcının tuttukları. | `SqlEdgeStateRepository` |
+| `shieldon_edge_syncs`, `shieldon_edge_entries` | Uç senkronizasyonunun son çalışması ve her sağlayıcının tuttukları. | `SqlEdgeStateRepository` |
 
 Zamanlar Unix zaman damgalarıdır; dolayısıyla veritabanının saat dilimi
 işin içine girmez. Oturum kimlikleri olduğu gibi değil, her zaman SHA-256

@@ -143,7 +143,7 @@ Bir sürücü, doğrulama formuna konacak alanların HTML'ini döndüren
 söyleyen `verify(visitor, input)` yöntemlerine sahip herhangi bir
 nesnedir (`CaptchaInterface` sözleşmesi). Formu bir stil sayfası
 gerektiriyorsa `HasStyles` sınıfından (tek yöntem, `styles()`) türetin;
-ara yazılım bunu doğrulama sayfasının `<head>` bölümüne koyar. Onu
+middleware bunu doğrulama sayfasının `<head>` bölümüne koyar. Onu
 `Guard`'a diğer sürücüler gibi verin:
 
 ```python
@@ -174,7 +174,7 @@ ve onu yalnızca bir kez kullandırır; forma koyduğu her şeyi kaçışlar
 ## Kendi ayarlarınız {#your-own-settings}
 
 Kendi seçeneklerinizi çalışma zamanında düzenlenebilir kılmak için
-şemaya ayarlar ekleyin; bunlar Shieldon'ın ayarları gibi denetlenir:
+şemaya ayarlar ekleyin; bunlar Shieldon'un ayarları gibi denetlenir:
 
 ```python
 from shieldon.enums.setting_type import SettingType
@@ -196,7 +196,7 @@ Her depo bir sözleşmedir (`shieldon.contracts` içinde bir
 `typing.Protocol`), bu yüzden kendi deponuz için bir temel sınıfa gerek
 yoktur:
 
-| Sözleşme | Shieldon'ınkiler | Ne tutar |
+| Sözleşme | Shieldon'unkiler | Ne tutar |
 |---|---|---|
 | `RuleRepository` | `SqlRuleRepository`, `InMemoryRuleRepository` | Yasaklamalar ve izinler. |
 | `LogRepository` | `SqlLogRepository`, `InMemoryLogRepository` | Engellenen istekler. |
@@ -208,7 +208,7 @@ yoktur:
 | `HostnameResolver` | `SystemResolver`, `CachedResolver` | DNS sorguları. |
 | `EventDispatcherInterface` | `EventDispatcher` | Olaylar: `dispatch(event)` yöntemine sahip herhangi bir nesne. |
 
-Test paketi, Shieldon'ın sunduğu her depo üzerinde aynı sözleşme
+Test paketi, Shieldon'un sunduğu her depo üzerinde aynı sözleşme
 testlerini çalıştırır; paketin deposundan bunları kendi deponuz üzerinde
 de çalıştırın.
 

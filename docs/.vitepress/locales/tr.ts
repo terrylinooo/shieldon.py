@@ -7,7 +7,7 @@ export default {
   dir: 'ltr',
   title: 'Shieldon for Python — Python için Uygulama Katmanı WAF',
   description:
-    'Python için bir web uygulama güvenlik duvarı: her framework için ASGI ve WSGI ara yazılımı, CAPTCHA, bal küpü, tarayıcı yoklamaları ve uç engelleme listesi senkronizasyonu; hiçbir bağımlılık olmadan.',
+    'Python için bir web uygulama güvenlik duvarı: her framework için ASGI ve WSGI middleware’i, CAPTCHA, bal küpü, tarayıcı yoklamaları ve uç engelleme listesi senkronizasyonu; hiçbir bağımlılık olmadan.',
   themeConfig: {
     nav: [
       { text: 'Başlarken', link: '/guide/installation' },
@@ -32,7 +32,7 @@ export default {
           { text: 'Kurulum', link: '/guide/installation' },
           { text: 'Nasıl çalışır', link: '/guide/how-it-works' },
           { text: 'Yapılandırma', link: '/guide/configuration' },
-          { text: 'Ara yazılım ve framework’ler', link: '/guide/middleware' },
+          { text: 'Middleware ve framework’ler', link: '/guide/middleware' },
         ],
       },
       {
@@ -42,7 +42,7 @@ export default {
           { text: 'Kural bileşenleri', link: '/guide/rule-components' },
           { text: 'Bal Küpü (Honeypot)', link: '/guide/honeypot' },
           { text: 'Tarayıcı yoklamaları', link: '/guide/scanner-probes' },
-          { text: 'Siteler arası engellemeler', link: '/guide/cross-site-bans' },
+          { text: 'Başka siteler için yapılan istekleri yasaklama', link: '/guide/cross-site-bans' },
           { text: 'JavaScript çerezi', link: '/guide/javascript-cookie' },
           { text: 'CAPTCHA sürücüleri', link: '/guide/captcha' },
         ],
@@ -51,11 +51,11 @@ export default {
         text: 'Operasyonlar',
         collapsed: true,
         items: [
-          { text: 'Engellemeler, izinler ve temizlik', link: '/guide/actions' },
+          { text: 'Yasaklamalar, izinler ve temizlik', link: '/guide/actions' },
           { text: 'Depolama', link: '/guide/storage' },
           { text: 'Uyarılar', link: '/guide/alerts' },
           { text: 'Uç güvenlik duvarları', link: '/guide/edge-firewalls' },
-          { text: 'fail2ban ile engelleme', link: '/guide/fail2ban' },
+          { text: 'fail2ban ile sunucuda engelleme', link: '/guide/fail2ban' },
           { text: 'Birden fazla sunucuda çalıştırma', link: '/guide/several-servers' },
           { text: 'Bilinen sınırlamalar', link: '/guide/known-limitations' },
         ],
@@ -105,7 +105,7 @@ export default {
     subtitle:
       'Sıralı kurallar ve davranış filtreleri, kendi sunucunuzda çalışan CAPTCHA’lar, bir bal küpü ve uç engelleme listesi senkronizasyonu — yalnızca standart kütüphaneyle, Python uygulamanızın içinde çalışır.',
     getStarted: 'Başlayın',
-    readDocs: 'Dokümanları Oku',
+    readDocs: 'Dokümanları Okuyun',
     copied: 'Kopyalandı',
     copy: 'Kopyala',
     copyInstallLabel: 'pip install komutunu kopyala',
@@ -116,14 +116,14 @@ export default {
       {
         num: '01',
         label: 'IP ve Kayıtlı Kurallar',
-        inspection: 'İstemci IP adresini izin ve engelleme listelerine ve kayıtlı engellemelere göre denetler.',
-        trigger: 'Listede bulunan bir adres veya kayıtlı bir engelleme.',
+        inspection: 'İstemci IP adresini izin ve engelleme listelerine ve kayıtlı yasaklamalara göre denetler.',
+        trigger: 'Listede bulunan bir adres veya kayıtlı bir yasaklama.',
         verdict: 'İzin Ver / Reddet 403',
       },
       {
         num: '02',
-        label: 'Tarayıcılar ve Üstbilgiler',
-        inspection: 'Arama motorlarını DNS ile doğrular, kullanıcı aracılarını ve üstbilgileri denetler.',
+        label: 'Tarayıcılar ve Başlıklar',
+        inspection: 'Arama motorlarını DNS ile doğrular, kullanıcı aracılarını ve başlıkları denetler.',
         trigger: 'Taklitçi bir tarayıcı veya reddedilen bir kullanıcı aracısı.',
         verdict: 'İzin Ver / Reddet 403',
       },
@@ -132,7 +132,7 @@ export default {
         label: 'Bal Küpü ve Yoklamalar',
         inspection: 'Yolu tuzak URL’lere ve tarayıcı yoklamaları kataloğuna göre denetler.',
         trigger: 'Bir tuzağa veya /.env yoluna yapılan istek.',
-        verdict: 'Reddet 403 + engelleme',
+        verdict: 'Reddet 403 + yasaklama',
       },
       {
         num: '04',
@@ -146,7 +146,7 @@ export default {
         label: 'CAPTCHA',
         inspection: 'Ziyaretçinin doğrulamaya verdiği yanıtı denetler.',
         trigger: 'Bir filtrenin doğrulama istemesi.',
-        verdict: 'Engelleme kaldırılır',
+        verdict: 'Yasaklama kaldırılır',
       },
     ],
     capabilitiesTitle: 'Temel Yetenekler',
@@ -157,11 +157,11 @@ export default {
       },
       {
         title: 'Her Python Framework’ü',
-        desc: 'Bir ASGI ve bir WSGI ara yazılımı; Django, Flask, FastAPI, Starlette, Litestar, Quart, Falcon, Pyramid, Bottle, Sanic ve aiohttp için tarifler.',
+        desc: 'Bir ASGI ve bir WSGI middleware’i; Django, Flask, FastAPI, Starlette, Litestar, Quart, Falcon, Pyramid, Bottle, Sanic ve aiohttp için tarifler.',
       },
       {
         title: 'Uç Engelleme Listesi Senkronizasyonu',
-        desc: 'Kalıcı engellemeleri hiçbir bulut SDK’sı olmadan Cloudflare, AWS WAF, Google Cloud Armor veya Azure WAF’a gönderin ya da fail2ban’a devredin.',
+        desc: 'Kalıcı yasaklamaları hiçbir bulut SDK’sı olmadan Cloudflare, AWS WAF, Google Cloud Armor veya Azure WAF’a gönderin ya da fail2ban’a devredin.',
       },
       {
         title: 'Bal Küpü ve Tarayıcı Yoklamaları',
@@ -224,11 +224,11 @@ export default {
         a: 'Hayır. CAPTCHA yalnızca bir aşama doğrulama (challenge) kararı döndürdüğünde görünür. Denetimden geçen istekler doğrudan uygulamanıza gider.',
       },
       {
-        q: 'Hangi engellemeler uca (edge) gönderilir?',
-        a: 'Kalıcı ve manuel engellemeler. Geçici engellemeler uygulamada kalır; CAPTCHA çözülünce kaldırılır.',
+        q: 'Hangi yasaklamalar uca (edge) gönderilir?',
+        a: 'Kalıcı ve manuel yasaklamalar. Geçici yasaklamalar uygulamada kalır; CAPTCHA çözülünce kaldırılır.',
       },
       {
-        q: 'Bir Python uygulaması ile bir PHP uygulaması engellemeleri paylaşabilir mi?',
+        q: 'Bir Python uygulaması ile bir PHP uygulaması yasaklamaları paylaşabilir mi?',
         a: 'Evet. Tablolar ve veri biçimleri PHP paketininkilerle aynıdır, böylece ikisi de tek bir veritabanını kullanabilir.',
       },
     ],
@@ -240,7 +240,7 @@ export default {
     footerDocIndex: 'Dokümantasyon dizini',
     footerInstall: 'Kurulum',
     footerConfig: 'Yapılandırma',
-    footerMiddleware: 'Ara yazılım ve framework’ler',
+    footerMiddleware: 'Middleware ve framework’ler',
     footerEdge: 'Uç güvenlik duvarları',
     footerFail2ban: 'fail2ban',
     footerSeveralServers: 'Birden fazla sunucu',

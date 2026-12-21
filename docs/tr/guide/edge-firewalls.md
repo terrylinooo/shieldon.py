@@ -26,7 +26,7 @@ gerçek adresinin nasıl okunacağı ele alınmaktadır.
   süresiyle istediği bir yasaklama gönderilmez: uç listede sürekli
   değişikliğe yol açar ve manuel yasaklamaları üst sınırın dışına itebilir.
 - **Geçici yasaklamalar uygulamada kalır.** Güvenlik duvarı bu
-  ziyaretçileri doğrulamaya tabi tutar ve CAPTCHA'yı çözmek yasağı kaldırır;
+  ziyaretçileri doğrulamaya tabi tutar ve CAPTCHA'yı çözmek yasaklamayı kaldırır;
   uçta düşürülen bir istemci bunu hiçbir zaman yapamaz.
 - **Önce manuel yasaklamalar, ardından en yeniler, üst sınıra kadar**
   (`max_entries`, varsayılan olarak 1.000); böylece otomatik yasaklamalar
@@ -321,10 +321,10 @@ Bir kuralın karşılaştırdığı adres:
 
 - Front Door'da `SocketAddr`, yani Front Door'a bağlanan adres, ve
   `RemoteAddr`, yani genellikle istemcinin yazabildiği `X-Forwarded-For`
-  üst bilgisinden gelen özgün istemci adresi bulunur. Sağlayıcı
+  başlığından gelen özgün istemci adresi bulunur. Sağlayıcı
   varsayılan olarak, yasaklanmış bir istemcinin değiştiremeyeceği
-  `SocketAddr` değerini kullanır. `azure_match_variable`, Shieldon'ın
-  istemci IP'sini okuduğu üst bilgiyle uyumlu olmalıdır: `SocketAddr` ile
+  `SocketAddr` değerini kullanır. `azure_match_variable`, Shieldon'un
+  istemci IP'sini okuduğu başlıkla uyumlu olmalıdır: `SocketAddr` ile
   `X-Azure-SocketIP` okuyun (`VisitorFactory.for_edge(TrustedEdge.AZURE)`
   bunu okur), asla `X-Azure-ClientIP` değil; aksi halde Shieldon
   istemcinin yazdığı bir adresi yasaklar, uç kuralı ise başka bir adresi
@@ -352,13 +352,13 @@ tutun.
 
 ## Bir uç arkasındaki gerçek istemci IP adresi {#the-real-client-ip-behind-an-edge}
 
-Bir uç arkasında bağlantı uçtan gelir: her yasaklama uçun adresine
-düşer. Ziyaretçileri `VisitorFactory.for_edge()` ile oluşturun ve ara
-yazılıma verin. Shieldon bu durumda istemciyi uçun üst bilgisinden okur;
-bunu yalnızca bağlantı uçun yayımlanmış aralıklarından (veya uç ile
+Bir uç arkasında bağlantı uçtan gelir: her yasaklama ucun adresine
+düşer. Ziyaretçileri `VisitorFactory.for_edge()` ile oluşturun ve
+middleware'e verin. Shieldon bu durumda istemciyi ucun başlığından okur;
+bunu yalnızca bağlantı ucun yayımlanmış aralıklarından (veya uç ile
 sunucu arasındaki kendi yük dengeleyiciniz gibi listelediğiniz
-`proxies` içinden) geldiğinde yapar ve `X-Forwarded-For` üst bilgisini
-sağdan sola doğru izler. Aynı anda tek bir uç: uçlar farklı üst bilgiler
+`proxies` içinden) geldiğinde yapar ve `X-Forwarded-For` başlığını
+sağdan sola doğru izler. Aynı anda tek bir uç: uçlar farklı başlıklar
 gönderir.
 
 ```python
@@ -376,14 +376,14 @@ visitors = VisitorFactory.for_edge(
 )
 ```
 
-| Uç | Üst bilgi | Güvenilen aralıklar |
+| Uç | Başlık | Güvenilen aralıklar |
 |---|---|---|
 | `TrustedEdge.CLOUDFLARE` | `CF-Connecting-IP` | Cloudflare'in IP aralıkları |
 | `TrustedEdge.AWS` | `X-Forwarded-For` | CloudFront'un kaynağa (origin) bakan sunucuları (`CLOUDFRONT_ORIGIN_FACING`) |
 | `TrustedEdge.GOOGLE` | `X-Forwarded-For`, yük dengeleyicinin kendi adresi hariç | `130.211.0.0/22`, `35.191.0.0/16`, `2600:2d00:1:1::/64` |
 | `TrustedEdge.AZURE` | `X-Azure-SocketIP` | `AzureFrontDoor.Backend` hizmet etiketi |
 
-- Google'ın yük dengeleyicisi `X-Forwarded-For` üst bilgisine
+- Google'ın yük dengeleyicisi `X-Forwarded-For` başlığına
   `client, load-balancer` ekler; bu nedenle fabrika, Google'ın
   aralıklarından gelen her atlamadan sonra, ve yalnızca o zaman, bir
   kaydı atlar.
@@ -417,7 +417,7 @@ EdgeRanges.write(
 )
 ```
 
-Uçun üst bilgisi yalnızca Shieldon'ın kendi `Visitor` nesnesini kapsar:
+Ucun başlığı yalnızca Shieldon'un kendi `Visitor` nesnesini kapsar:
 uygulamanın geri kalanı için framework'ünüzün proxy işleyişini de
 yapılandırın (Werkzeug'un `ProxyFix`, Django'nun
 `SECURE_PROXY_SSL_HEADER`, Uvicorn'un `--forwarded-allow-ips` ayarı). Uç

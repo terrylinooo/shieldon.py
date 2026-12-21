@@ -127,7 +127,7 @@ Bir kalıp kataloğunkiler gibi, düzenli ifade olmadan yazılır:
 
 Harf büyüklüğü yok sayılır. Hiçbir kalıbın her yolu alamaması için bir
 kalıp `*` ve `/` dışında en az 3 karakter ve en fazla 8 yıldız gerektirir;
-buna uymayan bir kalıp `InvalidProbePattern` yükseltir. Bir kalıp bir
+buna uymayan bir kalıp `InvalidProbePattern` fırlatır. Bir kalıp bir
 segmenti nokta ile bitiremez, çünkü karşılaştırılan hiçbir yol bunu
 tutmaz.
 
@@ -152,7 +152,7 @@ stage = ProbeRule(probes, routes=StaticAppRoutes(["/info.php", "/admin/", "**/st
 ```
 
 Ya da framework'ünüzün yönlendiricisine sorun. Bir `AppRoutes` asla
-istisna yükseltmemeli ve her şeyi yanıtlayan bir rotayı (`/<path:anything>`
+istisna fırlatmamalı ve her şeyi yanıtlayan bir rotayı (`/<path:anything>`
 gibi bir catch-all, bir fallback) saymamalıdır: bunlar her yolu sizin
 yapardı.
 
@@ -214,7 +214,7 @@ sunucusunun sunduğu statik bir dosya) asla Python'a ulaşmaz; dotfile'ları
 reddeden bir kural altında `/.git/config` gibi web sunucusunun kendisinin
 yanıtladığı bir yoklama da öyle.
 
-## Ayrıca bkz. {#see-also}
+## Ayrıca bakınız {#see-also}
 
 - [Honeypot](honeypot.md).
 - [Başka siteler için yapılan istekleri yasaklama](cross-site-bans.md).

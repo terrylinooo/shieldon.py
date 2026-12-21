@@ -105,7 +105,7 @@ ignoreip    = 127.0.0.1/8 ::1
   dağıtımlarda bu ayar olmadan jail günlüğü hiçbir zaman görmez.
 - `maxretry = 1`: bir satır bir yasaklamadır. `bantime` fail2ban'ın
   kendisine aittir: Shieldon'da belirlenen bir son kullanma süresi
-  aktarılmaz ve Shieldon'da bir yasağı kaldırmak onu fail2ban'da
+  aktarılmaz ve Shieldon'da bir yasaklamayı kaldırmak onu fail2ban'da
   kaldırmaz. Orada da kaldırın:
   `sudo fail2ban-client set shieldon unbanip 203.0.113.7`.
 - Kendi adreslerinizi ve izleme sisteminizin adreslerini `ignoreip`
@@ -117,5 +117,5 @@ ignoreip    = 127.0.0.1/8 ::1
 
 - [Uç güvenlik duvarları](edge-firewalls.md): aynı yasaklamaların bir CDN'e
   veya bir bulut WAF'ına gönderilmesi.
-- [Yasaklamalar, izinler ve temizlik](actions.md#events): Shieldon'ın
+- [Yasaklamalar, izinler ve temizlik](actions.md#events): Shieldon'un
   yayımladığı olaylar.

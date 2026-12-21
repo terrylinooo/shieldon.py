@@ -10,7 +10,7 @@ alınmaktadır.
 
 ## Etkinleştirme {#turning-it-on}
 
-1. `CookieFilter`'ı işlem hattına, sıklık filtresinden sonra ekleyin:
+1. `CookieFilter`'ı denetim hattına, frekans filtresinden sonra ekleyin:
 
    ```python
    from shieldon.inspection.filters.cookie_filter import CookieFilter
@@ -66,10 +66,10 @@ ziyaretçiler gibi yasaklanır.
 
 Çereze sahip olmayan istemciler `limit` isteğin ardından doğrulamaya tabi
 tutulur ve bir API istemcisi bunu çözemez. Bu nedenle bu tür istemcilerin
-kullandığı rotaları güvenlik duvarının ara katman yazılımının dışında tutun:
+kullandığı rotaları güvenlik duvarının middleware'inin dışında tutun:
 yalnızca sitenizin sayfa sunan bölümünü sarmalayın ve API'yi onun yanına
 bağlayın (bkz. [Bağlama noktaları](middleware.md#mount-points)). Aşamalar,
-ara katman yazılımının gördüğü her isteğe uygulanır; dolayısıyla filtre
+middleware'in gördüğü her isteğe uygulanır; dolayısıyla filtre
 yalnızca belirli rotalar için kapatılamaz.
 
 ## Uygulamanız tarafından oluşturulmayan bir ön yüz {#a-front-end-not-rendered-by-your-app}
@@ -85,7 +85,7 @@ document.cookie = 'ssjd=1; path=/; max-age=2592000; SameSite=Lax' + (location.pr
 
 Çerez bir sır taşımaz ve JavaScript tarafından yazıldığı için `HttpOnly`
 olamaz. Çerezi elle ayarlayan bir bot geçer: filtre yalnızca hiç betik
-çalıştırmayan istemcileri eler ve sıklık filtresi herkesi saymaya devam
+çalıştırmayan istemcileri eler ve frekans filtresi herkesi saymaya devam
 eder.
 
 ## Ayrıca bakınız {#see-also}

@@ -1,19 +1,19 @@
-# Yasaklar, izinler ve temizlik
+# Yasaklamalar, izinler ve temizlik
 
 [Tüm dokümantasyon](README.md)
 
-Bir yöneticinin yaptığı işler (bir adresi yasaklamak, bir yasağı kaldırmak,
+Bir yöneticinin yaptığı işler (bir adresi yasaklamak, bir yasaklamayı kaldırmak,
 bir adrese izin vermek, süresi dolanları ayıklamak) birer *eylemdir*
 (action): depolarıyla birlikte bir kez oluşturduğunuz ve isteğin
 değerleriyle çağırdığınız küçük bir sınıf. Eylemler her değişiklik için bir
 olay yayınlar; böylece [uyarılar](alerts.md), günlükler ve
-[edge senkronizasyonu](edge-firewalls.md) da bunu izler. Bu sayfa yasakları
+[uç senkronizasyonu](edge-firewalls.md) da bunu izler. Bu sayfa yasaklamaları
 ve izinleri, saklanan kuralların ve günlüklerin okunmasını ve temizliği ele
 alır. PHP paketi aynı işlevleri yönetim paneli, Artisan komutları ve REST
 API'si üzerinden sunar; burada bunları kendi yönetim görünümlerinizden,
 betiklerinizden veya bir kabuktan çağırırsınız.
 
-## Yasaklar ve izinler {#bans-and-allows}
+## Yasaklamalar ve izinler {#bans-and-allows}
 
 ```python
 from shieldon.actions.allow_ip import AllowIp
@@ -33,19 +33,19 @@ RevokeAllow(rules, events)("198.51.100.7")  # the revoked allow, or None
 ResetCounters(pipeline, events)("192.0.2.10")  # the filters start counting over
 ```
 
-- Bir yasak, adresin sahip olduğu herhangi bir kuralın (izin dahil) yerini
+- Bir yasaklama, adresin sahip olduğu herhangi bir kuralın (izin dahil) yerini
   alır; bunun tersi de geçerlidir. `UnbanIp` bir izne, `RevokeAllow` ise bir
-  yasağa dokunmaz.
+  yasaklamaya dokunmaz.
 - Her biri, geçerli olmayan bir adres veya bir saniye ile yüz yıl
   aralığının dışındaki bir süre için `ValueError` fırlatır (kalıcı olması
   için süreyi vermeyin).
-- Elle konulan bir yasak doğrulamaya değil, reddetmeye yol açar: bir
+- Elle konulan bir yasaklama doğrulamaya değil, reddetmeye yol açar: bir
   CAPTCHA onu kaldıramaz. Bitiş süresi olsun ya da olmasın,
-  [edge güvenlik duvarlarına](edge-firewalls.md) gönderilir.
+  [uç güvenlik duvarlarına](edge-firewalls.md) gönderilir.
 - `UnbanIp` sonrasında filtreler, saydıkları nedeniyle adresi hâlâ
   doğrulamaya tabi tutabilir; `ResetCounters` bu sayaçları sıfırlar.
 - `KeepOffEdge(update)(["198.51.100.7"])` adresleri `edge.never_block`
-  listesine ekler; böylece bir sonraki edge senkronizasyonu, güvenlik duvarı
+  listesine ekler; böylece bir sonraki uç senkronizasyonu, güvenlik duvarı
   onları yasaklamaya devam ederken bu adresleri tüm sağlayıcılardan
   kaldırır.
 - `ArrangePipeline` aşamaların yeni bir sırasını saklar; bkz.
@@ -122,9 +122,9 @@ yayınlar:
 |---|---|
 | `VisitorBlocked` | Güvenlik duvarı bir isteği engelledi (izin dışındaki herhangi bir karar). |
 | `IpBanned` | Bir adres yasaklandı: `BanIp` ile (`manual` true olur), geçici bir yasakla veya bir aşamanın istediği bir yasakla. |
-| `BanEscalated` | Geçici bir yasak kalıcı hâle geldi ([kademeli yükseltme](how-it-works.md#bans)). |
+| `BanEscalated` | Geçici bir yasaklama kalıcı hâle geldi ([kademeli yükseltme](how-it-works.md#bans)). |
 | `IpUnbanned`, `IpAllowed`, `AllowRevoked` | `UnbanIp`, `AllowIp`, `RevokeAllow`. |
-| `CaptchaPassed` | Bir ziyaretçi CAPTCHA'yı çözdü (`ban_lifted`, bir yasağın kaldırılıp kaldırılmadığını belirtir). |
+| `CaptchaPassed` | Bir ziyaretçi CAPTCHA'yı çözdü (`ban_lifted`, bir yasaklamanın kaldırılıp kaldırılmadığını belirtir). |
 | `CountersReset` | `ResetCounters`. |
 | `ExpiredPruned` | `PruneExpired`. |
 | `SettingsUpdated` | `UpdateSettings` ayarları sakladı veya unuttu. |
@@ -137,7 +137,7 @@ görür; örneğin framework'ünüzün sinyallerine bağlanan bir adaptör.
 
 ## Ayrıca bakınız {#see-also}
 
-- [Uyarılar](alerts.md): yasak uyarılarını gönderen dinleyiciler.
-- [fail2ban](fail2ban.md): kalıcı yasakları bir günlüğe yazan bir
+- [Uyarılar](alerts.md): yasaklama uyarılarını gönderen dinleyiciler.
+- [fail2ban](fail2ban.md): kalıcı yasaklamaları bir günlüğe yazan bir
   dinleyici.
 - [Depolama](storage.md).

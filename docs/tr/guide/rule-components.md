@@ -9,7 +9,7 @@ parça pakette bulunur; böylece aynı imkânı kendi yöneticilerinize
 sunabilir veya her şeyi kodda tutabilirsiniz. Bu sayfa sıranın nereden
 geldiğini, bir sırayı değerlendiren sıralama denetimini, sırayı çalışma
 anında değiştirmeyi, veriden oluşturulan bileşenleri ve bir isteği denetim
-hattında deneyen kuru çalıştırmayı (dry run) kapsar. Aşamaların kendileri
+hattında deneyen deneme çalıştırmasını (dry run) kapsar. Aşamaların kendileri
 için bkz. [Nasıl çalışır](how-it-works.md).
 
 ## Sıra nereden gelir {#where-the-order-comes-from}
@@ -152,7 +152,7 @@ kaydetmeden önce parolayı yeniden istemelidir.
 ## Sırayı çalışma anında değiştirme {#changing-the-order-at-run-time}
 
 `ArrangePipeline` yeni bir sırayı ve açma/kapama durumlarını saklar: önce
-değerlendirme çalışır, hata içeren bir sıra `PipelineRefused` yükseltir
+değerlendirme çalışır, hata içeren bir sıra `PipelineRefused` fırlatır
 (nedenini `findings` söyler) ve hiçbir şey saklanmaz; aksi halde yalnızca
 yapılandırmadan farklı olanlar
 [`UpdateSettings`](configuration.md#changing-a-setting) aracılığıyla
@@ -228,7 +228,7 @@ pipeline = InspectionPipeline(
 
 `Component.from_dict()` her şeyi denetler ve uymayan veriler için (elle
 düzenlenmiş bir satır gibi) `InvalidComponent` (`field` alanı neyin yanlış
-olduğunu adlandıran bir `ValueError`) yükseltir. Bir düzene katılması
+olduğunu adlandıran bir `ValueError`) fırlatır. Bir düzene katılması
 için her birine bir `PipelineEntry(component.describe(), StageSource.PANEL, False,
 component=component)` verin; yeni bir bileşen kapalı olarak başlar.
 Bileşenleri `ComponentRepository` sözleşmesinin arkasında kendi
@@ -291,7 +291,7 @@ for step in result["steps"]:
     print(step.stage, step.outcome.value)
 ```
 
-## Ayrıca bkz. {#see-also}
+## Ayrıca bakınız {#see-also}
 
 - [Nasıl çalışır](how-it-works.md): aşamalar ve kararları.
 - [Genişletme](extending.md): düzene ve denetime katılan kendi

@@ -214,10 +214,10 @@ geçici yasaklamalar yine kaydedilir ancak hiçbiri uygulanmaz, bu yüzden
 [uç güvenlik duvarlarına](edge-firewalls.md) ve [fail2ban](fail2ban.md)
 uygulamasına gönderilebilir.
 
-## Ayrıca bkz. {#see-also}
+## Ayrıca bakınız {#see-also}
 
 - [Kural bileşenleri](rule-components.md): aşamaları sıralama, açıp kapatma ve
   veriden kendi bileşenlerinizi oluşturma.
 - [Yapılandırma](configuration.md): kuralların, filtrelerin ve yasaklamaların
   her seçeneği.
-- [Bilinen kısıtlamalar](known-limitations.md).
+- [Bilinen sınırlamalar](known-limitations.md).

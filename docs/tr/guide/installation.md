@@ -187,7 +187,7 @@ Bkz. [Yasaklamalar, izinler ve temizlik](actions.md#the-clean-up).
 çalıştırmasına izin verin), ardından çalışanlarınızı yeniden başlatın.
 [CHANGELOG.md](../../../CHANGELOG.md), sürüm başına değişiklikleri listeler.
 
-## Ayrıca bkz. {#see-also}
+## Ayrıca bakınız {#see-also}
 
 - [Nasıl çalışır](how-it-works.md): middleware'in her istekle ne yaptığı.
 - [Yapılandırma](configuration.md): her aşamanın seçenekleri.

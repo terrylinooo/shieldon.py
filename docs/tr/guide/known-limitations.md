@@ -14,10 +14,10 @@ gereken bir ödünleşimle yaptığı şeyler.
   yasaklardı; bir `/64` bloğuna kalıcı yasaklama ise varsayılan olamayacak
   kadar kaba bir önlemdir.
 - **Güvenlik duvarı kapalı (fail-closed) davranır.** Veritabanı çalışmıyorsa
-  ara yazılımdan geçen istekler denetlenmeden geçmek yerine başarısız olur
+  middleware'den geçen istekler denetlenmeden geçmek yerine başarısız olur
   (bkz. [Kurulum](installation.md#create-the-tables)).
 - **Çekirdek eşzamanlıdır (synchronous).** Depolar ve DNS sorguları
-  engelleyicidir (blocking). ASGI ara yazılımı güvenlik duvarını bir
+  engelleyicidir (blocking). ASGI middleware'i güvenlik duvarını bir
   çalışan iş parçacığında (`asyncio.to_thread`) çalıştırır; böylece olay
   döngüsü hiçbir zaman beklemez, ancak her istek incelenirken varsayılan
   yürütücüden (executor) bir iş parçacığını meşgul eder.
@@ -35,7 +35,7 @@ gereken bir ödünleşimle yaptığı şeyler.
   sayfanız için bunların dayandığı eylemleri, sorguları ve denetimleri
   (`BanIp`, `UpdateSettings`, `ArrangePipeline`, `OrderJudge`,
   `PipelineTrial`, `Dashboard`) sunar.
-- **Doğrulama formunda hız sınırı yoktur.** Ara yazılım, PHP paketinin
+- **Doğrulama formunda hız sınırı yoktur.** Middleware, PHP paketinin
   rotasının yaptığı gibi `/shieldon/challenge` önüne bir kısıtlama
   ekleyemez; bunu proxy'nize koyun (bkz.
   [CAPTCHA sürücüleri](captcha.md#the-challenge-form)).

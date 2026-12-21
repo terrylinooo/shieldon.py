@@ -25,7 +25,7 @@
   <a href="README.ar.md">العربية</a>
 </p>
 
-Her framework için ASGI ve WSGI ara yazılımı sunan, Python için bir web
+Her framework için ASGI ve WSGI middleware'i sunan, Python için bir web
 uygulama güvenlik duvarı: [Shieldon](https://github.com/terrylinooo/shieldon)
 3.x Core'un Python sürümü.
 
@@ -33,8 +33,8 @@ Shieldon, her isteği uygulamanızdan önce inceler. İstemediğiniz adresleri v
 tarayıcıları reddeder, arama motorlarını DNS üzerinden doğrular, her
 istemcinin ne kadar hızlı ve olağan dışı gezindiğini sayar ve betik gibi
 görünenlere bir CAPTCHA gösterir. Bunu çözen bir ziyaretçi gezinmeye devam
-eder; sürekli yük bindiren bir betik ise kalıcı olarak engellenebilir ve
-kalıcı engellemeler Cloudflare, AWS WAF, Google Cloud Armor veya Azure WAF'a
+eder; sürekli yük bindiren bir betik ise kalıcı olarak yasaklanabilir ve
+kalıcı yasaklamalar Cloudflare, AWS WAF, Google Cloud Armor veya Azure WAF'a
 gönderilerek istemci sunucunuza ulaşmadan düşürülebilir.
 
 Yalnızca standart kütüphaneye ihtiyaç duyar (SQLite için `sqlite3`, HTTP için
@@ -46,7 +46,7 @@ Python uygulaması ile bir PHP uygulaması tek bir veritabanını paylaşabilir.
 
 ## Nasıl savunma yapar
 
-![Shieldon katmanları: istekler önce engellenmiş istemcileri düşüren uç güvenlik duvarından (Cloudflare, AWS WAF, Google Cloud Armor, Azure WAF), ardından isteğe bağlı olarak fail2ban'ın çalıştırdığı sunucu güvenlik duvarından, sonra da Python uygulamanızdaki ASGI veya WSGI ara yazılımından geçer; bu ara yazılımın denetim hattı her isteğe izin verir, reddeder, CAPTCHA ile doğrulama ister veya kuyruğa alır. Süresi dolan engellemeler uygulamada kalır; kalıcı ve manuel engellemeler uca gönderilir.](https://raw.githubusercontent.com/terrylinooo/shieldon.py/main/docs/images/layers.svg)
+![Shieldon katmanları: istekler önce yasaklanmış istemcileri düşüren uç güvenlik duvarından (Cloudflare, AWS WAF, Google Cloud Armor, Azure WAF), ardından isteğe bağlı olarak fail2ban'ın çalıştırdığı sunucu güvenlik duvarından, sonra da Python uygulamanızdaki ASGI veya WSGI middleware'inden geçer; bu middleware'in denetim hattı her isteğe izin verir, reddeder, CAPTCHA ile doğrulama ister veya kuyruğa alır. Süresi dolan yasaklamalar uygulamada kalır; kalıcı ve manuel yasaklamalar uca gönderilir.](https://raw.githubusercontent.com/terrylinooo/shieldon.py/main/docs/images/layers.svg)
 
 Her istek, uygulamanızdaki aşamalardan oluşan bir hattan geçer. Kurallar
 isteğin nasıl göründüğüne göre, filtreler ise istemcinin nasıl davrandığına
@@ -56,11 +56,11 @@ göre karar verir. Bir karara varan ilk aşama belirleyicidir:
 |---|---|
 | allow | Uygulamanız. |
 | deny | Bir 403 sayfası. |
-| challenge | CAPTCHA içeren bir 403 sayfası. Çözülmesi geçici engellemeyi kaldırır ve ziyaretçiyi istediği sayfaya geri gönderir. |
+| challenge | CAPTCHA içeren bir 403 sayfası. Çözülmesi geçici yasaklamayı kaldırır ve ziyaretçiyi istediği sayfaya geri gönderir. |
 | queue | Sitenin meşgul olduğunu bildiren bir 503 sayfası. |
 
-Şüpheli bir istemci CAPTCHA ve geçici bir engelleme alır; devam eden bir
-istemci kalıcı olarak engellenebilir ve kalıcı engellemeler uç güvenlik
+Şüpheli bir istemci CAPTCHA ve geçici bir yasaklama alır; devam eden bir
+istemci kalıcı olarak yasaklanabilir ve kalıcı yasaklamalar uç güvenlik
 duvarınıza gönderilebilir. Önünde uç katmanı bulunmayan tek bir sunucuda,
 bunun yerine [fail2ban](https://terrylinooo.github.io/shieldon.py/tr/guide/fail2ban.html) bu istemcileri sunucunun
 kendi güvenlik duvarında düşürebilir. Bkz. [Nasıl çalışır](https://terrylinooo.github.io/shieldon.py/tr/guide/how-it-works.html).
@@ -68,8 +68,8 @@ kendi güvenlik duvarında düşürebilir. Bkz. [Nasıl çalışır](https://ter
 ## Özellikler
 
 - **[Kurallar](https://terrylinooo.github.io/shieldon.py/tr/guide/how-it-works.html#rules)**: IP izin ve engelleme
-  listeleri, kayıtlı engellemeler, kullanıcı aracıları (user agent),
-  üstbilgiler ve ters DNS.
+  listeleri, kayıtlı yasaklamalar, kullanıcı aracıları (user agent),
+  başlıklar ve ters DNS.
 - **[Güvenilir tarayıcılar](https://terrylinooo.github.io/shieldon.py/tr/guide/how-it-works.html#rules)**: Google, Bing ve
   diğerleri DNS ile doğrulanır; taklitçiler reddedilir.
 - **[Davranış filtreleri](https://terrylinooo.github.io/shieldon.py/tr/guide/how-it-works.html#filters)**: istek hızları,
@@ -82,20 +82,20 @@ kendi güvenlik duvarında düşürebilir. Bkz. [Nasıl çalışır](https://ter
   içine gizlenen tuzak URL'ler, bunları isteyen tarayıcıları engeller.
 - **[Tarayıcı yoklamaları](https://terrylinooo.github.io/shieldon.py/tr/guide/scanner-probes.html)**: `/.env`, `/wp-login.php`
   ve tarayıcıların denediği diğer yollar reddedilir; denemeye devam eden
-  tarayıcı engellenir.
+  tarayıcı yasaklanır.
 - **[Kural bileşenleri](https://terrylinooo.github.io/shieldon.py/tr/guide/rule-components.html)**: aşamaları çalışma
   zamanında yeniden sıralayın ve açıp kapatın (bir sıra denetleyicisi tarafından
   kontrol edilir) ve kuralları veriden oluşturun.
-- **[Uç güvenlik duvarları](https://terrylinooo.github.io/shieldon.py/tr/guide/edge-firewalls.html)**: kalıcı engellemeler
+- **[Uç güvenlik duvarları](https://terrylinooo.github.io/shieldon.py/tr/guide/edge-firewalls.html)**: kalıcı yasaklamalar
   hiçbir bulut SDK'sı olmadan Cloudflare, AWS WAF, Google Cloud Armor veya
   Azure WAF'a gönderilir.
 - **[Uyarılar](https://terrylinooo.github.io/shieldon.py/tr/guide/alerts.html)**: taşma korumalı (flood protection)
   Slack, Discord ve Telegram bildirimleri.
 - **[Çalışma zamanı ayarları ve eylemler](https://terrylinooo.github.io/shieldon.py/tr/guide/actions.html)**: yeni bir
-  dağıtım (deploy) yapmadan engelleyin, engeli kaldırın, izin verin, temizleyin
+  dağıtım (deploy) yapmadan yasaklayın, yasaklamayı kaldırın, izin verin, temizleyin
   ve sınırları değiştirin.
-- **[Ara yazılım](https://terrylinooo.github.io/shieldon.py/tr/guide/middleware.html)**: bir ASGI ve bir WSGI ara
-  yazılımı; Django, Flask, FastAPI, Starlette, Litestar, Quart, Falcon,
+- **[Middleware](https://terrylinooo.github.io/shieldon.py/tr/guide/middleware.html)**: bir ASGI ve bir WSGI
+  middleware'i; Django, Flask, FastAPI, Starlette, Litestar, Quart, Falcon,
   Pyramid, Bottle, Sanic ve aiohttp için tariflerle.
 - **[Birden fazla sunucu](https://terrylinooo.github.io/shieldon.py/tr/guide/several-servers.html)**: kurduğunuz DB-API
   sürücüsü üzerinden SQLite, MySQL, MariaDB veya PostgreSQL; tüm sunucular ve
@@ -114,7 +114,7 @@ Python 3.12 veya üzeri gerekir; çalışma zamanı bağımlılığı yoktur. Bk
 
 ## Hızlı başlangıç
 
-Uygulamanızı ara yazılımla sarmalayın. Bir ASGI uygulaması için (FastAPI,
+Uygulamanızı middleware ile sarmalayın. Bir ASGI uygulaması için (FastAPI,
 Starlette, Litestar, Quart, Django'nun ASGI işleyicisi, ...):
 
 ```python
@@ -178,7 +178,7 @@ flask_app.wsgi_app = WsgiMiddleware(flask_app.wsgi_app, guard)  # Flask
 
 Bir CDN veya yük dengeleyici arkasındaysanız önce Shieldon'a bunu bildirin;
 aksi halde her ziyaretçi proxy'nin adresi gibi görünür ve proxy'nin kendisi
-engellenir:
+yasaklanır:
 
 ```python
 from shieldon.enums.trusted_edge import TrustedEdge
@@ -201,7 +201,7 @@ counters.prune()
 ```
 
 [Kurulum](https://terrylinooo.github.io/shieldon.py/tr/guide/installation.html) tüm kurulumu adım adım anlatır,
-[Ara yazılım ve framework'ler](https://terrylinooo.github.io/shieldon.py/tr/guide/middleware.html) ise her framework
+[Middleware ve framework'ler](https://terrylinooo.github.io/shieldon.py/tr/guide/middleware.html) ise her framework
 için bir tarif içerir.
 
 ## Dokümantasyon
@@ -212,14 +212,14 @@ Dokümantasyonun tamamı
 - **Başlarken:** [Kurulum](https://terrylinooo.github.io/shieldon.py/tr/guide/installation.html),
   [Nasıl çalışır](https://terrylinooo.github.io/shieldon.py/tr/guide/how-it-works.html),
   [Yapılandırma](https://terrylinooo.github.io/shieldon.py/tr/guide/configuration.html),
-  [Ara yazılım ve framework'ler](https://terrylinooo.github.io/shieldon.py/tr/guide/middleware.html).
+  [Middleware ve framework'ler](https://terrylinooo.github.io/shieldon.py/tr/guide/middleware.html).
 - **Koruma:** [Kural bileşenleri](https://terrylinooo.github.io/shieldon.py/tr/guide/rule-components.html),
   [Bal Küpü (Honeypot)](https://terrylinooo.github.io/shieldon.py/tr/guide/honeypot.html),
   [Tarayıcı yoklamaları](https://terrylinooo.github.io/shieldon.py/tr/guide/scanner-probes.html),
-  [Başka sitelere yönelik istekleri engelleme](https://terrylinooo.github.io/shieldon.py/tr/guide/cross-site-bans.html),
+  [Başka siteler için yapılan istekleri yasaklama](https://terrylinooo.github.io/shieldon.py/tr/guide/cross-site-bans.html),
   [JavaScript çerezi](https://terrylinooo.github.io/shieldon.py/tr/guide/javascript-cookie.html),
   [CAPTCHA sürücüleri](https://terrylinooo.github.io/shieldon.py/tr/guide/captcha.html).
-- **Operasyonlar:** [Engellemeler, izinler ve temizlik](https://terrylinooo.github.io/shieldon.py/tr/guide/actions.html),
+- **Operasyonlar:** [Yasaklamalar, izinler ve temizlik](https://terrylinooo.github.io/shieldon.py/tr/guide/actions.html),
   [Depolama](https://terrylinooo.github.io/shieldon.py/tr/guide/storage.html),
   [Uyarılar](https://terrylinooo.github.io/shieldon.py/tr/guide/alerts.html),
   [Uç güvenlik duvarları](https://terrylinooo.github.io/shieldon.py/tr/guide/edge-firewalls.html),

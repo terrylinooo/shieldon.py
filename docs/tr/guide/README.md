@@ -34,7 +34,7 @@ ile değiştirirsiniz.
 | [JavaScript çerezi](javascript-cookie.md) | JavaScript çalıştırmayan istemcilere doğrulama sunma ve AJAX ile API istemcilerini çalışır durumda tutma. |
 | [CAPTCHA sürücüleri](captcha.md) | Görsel, iş kanıtı (proof of work), kaydırmalı bulmaca, reCAPTCHA ve Turnstile: her birinin neyi kanıtladığı ve maliyeti. |
 
-## İşletim {#operations}
+## Operasyonlar {#operations}
 
 | Belge | Neleri kapsar |
 |---|---|
@@ -44,7 +44,7 @@ ile değiştirirsiniz.
 | [Uç güvenlik duvarları](edge-firewalls.md) | Kalıcı yasaklamaları Cloudflare, AWS WAF, Google Cloud Armor veya Azure WAF'a gönderme ve bir ucun arkasında istemcinin adresini okuma. |
 | [fail2ban ile sunucuda engelleme](fail2ban.md) | Doğrudan erişilen tek bir sunucuda yasaklı adresleri düşürme. |
 | [Birden fazla sunucuda çalıştırma](several-servers.md) | Hangi durumun nerede tutulduğu ve her sunucunun neyi paylaşması gerektiği. |
-| [Bilinen kısıtlamalar](known-limitations.md) | Bilinmesi gereken ödünleşimler. |
+| [Bilinen sınırlamalar](known-limitations.md) | Bilinmesi gereken ödünleşimler. |
 
 ## Genişletme {#extending}
 

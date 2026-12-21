@@ -105,8 +105,8 @@ kuyruğunuzun zamanlayıcısından, tek bir sunucuda çalıştırın:
 - **Bir yük dengeleyicinin önünde bir uç (Cloudflare, CloudFront, Google,
   Azure Front Door).** Yük dengeleyicinin alt ağını `proxies` içine
   koyarak `VisitorFactory.for_edge(edge, proxies=[...])` kullanın:
-  Shieldon bu durumda uçun aralıklarına ve yük dengeleyicinize güvenir ve
-  `X-Forwarded-For` üst bilgisini sağdan başlayarak ikisinin de ötesine
+  Shieldon bu durumda ucun aralıklarına ve yük dengeleyicinize güvenir ve
+  `X-Forwarded-For` başlığını sağdan başlayarak ikisinin de ötesine
   kadar izler. Bkz.
   [Uç güvenlik duvarları](edge-firewalls.md#the-real-client-ip-behind-an-edge).
 - Uygulamanın geri kalanı için framework'ünüzün proxy işleyişini de
