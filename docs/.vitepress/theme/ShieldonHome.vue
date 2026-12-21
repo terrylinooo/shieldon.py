@@ -366,7 +366,7 @@ async function copySetup() {
           <p class="sh-pcdiy-desc">{{ t.pcdiyDesc }}</p>
         </div>
         <a :href="pcdiyUrl" class="sh-pcdiy-cta" target="_blank" rel="noopener">
-          {{ t.pcdiyCta }} <span aria-hidden="true">→</span>
+          {{ t.pcdiyCta }} <span aria-hidden="true">{{ t.dir === 'rtl' ? '←' : '→' }}</span>
         </a>
       </div>
     </section>
@@ -655,7 +655,8 @@ async function copySetup() {
 }
 
 .sh-home[dir='rtl'] .sh-stage::after {
-  content: '‹';
+  /* '‹' is a bidi-mirrored character: in an RTL line it is drawn as '›' again. Flip the glyph instead. */
+  transform: translateY(-50%) scaleX(-1);
 }
 
 .sh-stage[aria-pressed='true'] {

@@ -81,3 +81,147 @@
 .VPSidebarItem.level-1 .link {
   padding: 3px 0;
 }
+
+/* CJK line breaking.
+   Strict kinsoku everywhere: no line may start with ー, ッ, 、 or 。.
+   Short labels and headings break between words, not inside them:
+   Japanese by phrase (auto-phrase), Chinese and Korean only at spaces and punctuation (keep-all),
+   with overflow-wrap as the fallback for a run too long for its box. */
+html:lang(ja),
+html:lang(zh),
+html:lang(ko) {
+  line-break: strict;
+}
+
+html:lang(ja) .sh-home :is(.sh-h1, .sh-h2, h3, .sh-stage),
+html:lang(ja) .vp-doc :is(h1, h2, h3) {
+  word-break: auto-phrase;
+}
+
+html:is(:lang(zh), :lang(ko)) .sh-home :is(.sh-h1, .sh-h2, h3, .sh-stage),
+html:is(:lang(zh), :lang(ko)) .vp-doc :is(h1, h2, h3) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.sh-home .sh-h1 {
+  text-wrap: balance;
+}
+
+/* Right-to-left (Arabic): VitePress places the sidebar, the logo above it and a few
+   paddings with physical left/right. Mirror them so the sidebar sits on the right,
+   next to where an RTL reader starts, and slides in from the right on small screens. */
+html[dir='rtl'] .VPSidebar {
+  left: auto;
+  right: 0;
+  transform: translateX(100%);
+}
+
+html[dir='rtl'] .VPSidebar.open {
+  transform: translateX(0);
+}
+
+html[dir='rtl'] .VPNavBar .wrapper {
+  padding: 0 24px 0 8px;
+}
+
+html[dir='rtl'] .VPNavBar .social-links {
+  margin-right: 0;
+  margin-left: -8px;
+}
+
+html[dir='rtl'] .VPNavBar :is(.menu, .translations) + .appearance::before {
+  margin-right: 8px;
+  margin-left: 16px;
+}
+
+html[dir='rtl'] .VPNavBar .appearance + .social-links::before {
+  margin-right: 16px;
+  margin-left: 8px;
+}
+
+html[dir='rtl'] .VPLocalNav .menu-icon {
+  margin-right: 0;
+  margin-left: 8px;
+}
+
+html[dir='rtl'] .VPDoc .aside {
+  padding-right: 32px;
+  padding-left: 0;
+}
+
+@media (min-width: 768px) {
+  html[dir='rtl'] .VPNavBar .wrapper {
+    padding: 0 32px;
+  }
+}
+
+@media (min-width: 960px) {
+  html[dir='rtl'] .VPSidebar {
+    transform: translateX(0);
+  }
+
+  html[dir='rtl'] .VPNavBar.has-sidebar .wrapper {
+    padding: 0;
+  }
+
+  html[dir='rtl'] .VPNavBar.has-sidebar .title {
+    left: auto;
+    right: 0;
+  }
+
+  html[dir='rtl'] .VPNavBar.has-sidebar .content {
+    padding-right: var(--vp-sidebar-width);
+    padding-left: 32px;
+  }
+
+  html[dir='rtl'] .VPNavBar.has-sidebar .divider {
+    padding-right: var(--vp-sidebar-width);
+    padding-left: 0;
+  }
+
+  html[dir='rtl'] .VPContent.has-sidebar {
+    padding-right: var(--vp-sidebar-width);
+    padding-left: 0;
+  }
+
+  html[dir='rtl'] .VPLocalNav.has-sidebar {
+    padding-right: var(--vp-sidebar-width);
+    padding-left: 0;
+  }
+}
+
+@media (min-width: 1440px) {
+  html[dir='rtl'] .VPSidebar {
+    padding-right: max(32px, calc((100% - (var(--vp-layout-max-width) - 64px)) / 2));
+    padding-left: 32px;
+  }
+
+  html[dir='rtl'] .VPNavBar.has-sidebar .title {
+    padding-right: max(32px, calc((100% - (var(--vp-layout-max-width) - 64px)) / 2));
+    padding-left: 32px;
+  }
+
+  html[dir='rtl'] .VPNavBar.has-sidebar .content {
+    padding-right: calc((100vw - var(--vp-layout-max-width)) / 2 + var(--vp-sidebar-width));
+    padding-left: calc((100vw - var(--vp-layout-max-width)) / 2 + 32px);
+  }
+
+  html[dir='rtl'] .VPNavBar.has-sidebar .divider,
+  html[dir='rtl'] .VPLocalNav.has-sidebar {
+    padding-right: calc((100vw - var(--vp-layout-max-width)) / 2 + var(--vp-sidebar-width));
+    padding-left: 0;
+  }
+
+  html[dir='rtl'] .VPContent.has-sidebar {
+    padding-right: calc((100vw - var(--vp-layout-max-width)) / 2 + var(--vp-sidebar-width));
+    padding-left: calc((100vw - var(--vp-layout-max-width)) / 2);
+  }
+}
+
+/* The nav's dropdowns (version, language) open from their button's right edge; in RTL the
+   buttons sit at the left edge, so open them from the left edge instead of off-screen. */
+html[dir='rtl'] .VPFlyout .menu {
+  right: auto;
+  left: 0;
+}
