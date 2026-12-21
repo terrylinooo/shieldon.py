@@ -70,7 +70,7 @@ ASGI scope. ويمرّره `Firewall` عبر `InspectionPipeline`: أي
 | `HeaderRule` | نعم (تبدأ قوائمها فارغة) | ترويسات الطلب. |
 | `RdnsRule` | لا | اسم DNS العكسي للعميل. |
 | `FrequencyFilter` | نعم | عدد الطلبات التي أرسلها العميل. |
-| `CookieFilter` | لا | ما إذا كان العميل قد شغّل سكربت [ملف تعريف الارتباط JavaScript](javascript-cookie.md). |
+| `CookieFilter` | لا | ما إذا كان العميل قد شغّل سكربت [ملف تعريف ارتباط JavaScript](javascript-cookie.md). |
 | `RefererFilter` | لا | الطلبات التي لا تحمل `Referer`. |
 | `MultiSessionFilter` | لا | عدد الجلسات لكل عميل. |
 | `SessionLimitFilter` | لا | عدد الزوار المتصلين في آن واحد. |
@@ -111,8 +111,8 @@ ASGI scope. ويمرّره `Firewall` عبر `InspectionPipeline`: أي
 - `RuleListRule`: حالات السماح والحظر المخزّنة في قاعدة البيانات (حالات
   السماح والحظر اليدوية، والحظر المؤقت، والحظر الذي طلبته المراحل). أعطها
   `Escalation` لتحويل الحظر المؤقت إلى حظر دائم (انظر أدناه).
-- `TrustedBotRule`: Google و Bing و Yahoo و Yandex و Facebook و Twitter، و
-  أي زاحف تضيفه، بعد التحقق عبر DNS العكسي والأمامي. يُسمح
+- `TrustedBotRule`: Google و Bing و Yahoo و Yandex و Facebook و Twitter،
+  وأي زاحف تضيفه، بعد التحقق عبر DNS العكسي والأمامي. يُسمح
   للزاحف الموثوق؛ ويُرفض المنتحلون الذين يستخدمون وكيل المستخدم الخاص به. وتُحفظ كل
   نتيجة لكل عنوان، ويُتحقق من العناوين الجديدة ضمن ميزانية
   استعلامات لكل عميل وإجماليًا، بحيث لا يستطيع فيضان من الزواحف المزيفة
@@ -142,7 +142,7 @@ ASGI scope. ويمرّره `Firewall` عبر `InspectionPipeline`: أي
 - `FrequencyFilter`: الطلبات في الثانية والدقيقة والساعة واليوم (`None`،
   وهي القيمة الافتراضية، تعطّل الحد المعني).
 - `CookieFilter`: ملف تعريف ارتباط يضبطه JavaScript؛ راجع
-  [ملف تعريف الارتباط JavaScript](javascript-cookie.md).
+  [ملف تعريف ارتباط JavaScript](javascript-cookie.md).
 - `RefererFilter`: الطلبات التي لا تحمل `Referer`.
 - `MultiSessionFilter`: عدد الجلسات المختلفة لكل عميل. أعطِ البرمجية الوسيطة
   دالة `session_id`؛ راجع [البرمجية الوسيطة وأطر العمل](middleware.md#sessions).
@@ -176,8 +176,8 @@ ASGI scope. ويمرّره `Firewall` عبر `InspectionPipeline`: أي
   نموذج التحدي دون فحصه.
 - **الحظر اليدوي** يُنشأ عبر `BanIp` ويُرفع عبر `UnbanIp`؛ راجع
   [الحظر والسماح والتنظيف](actions.md). ولا يمكن لاختبار CAPTCHA رفعه.
-- **الحظر الذي تطلبه مرحلة.** تحظر [مصيدة Honeypot](honeypot.md) و
-  [مسابر الفحص](scanner-probes.md) العميل بنفسها، لمدة
+- **الحظر الذي تطلبه مرحلة.** تحظر [مصيدة Honeypot](honeypot.md)
+  و[مسابر الفحص](scanner-probes.md) العميل بنفسها، لمدة
   يوم افتراضيًا، عبر `RequestedBans` الذي تعطيه لـ `Firewall`؛ ويمكن
   لـ [مرحلة من صنعك](extending.md#asking-for-a-ban) ذلك أيضًا.
 
@@ -200,7 +200,7 @@ firewall = Firewall(
 ```
 
 يقرأ `RuleListRule` حالات الحظر. ومن دونه في المسار، تظل حالات الحظر
-المؤقت تُخزَّن لكن لا شيء يتصرف بناءً عليها، لذا اترك `TemporaryBans`
+المؤقت تُخزَّن لكن لا شيء يتصرف بناءً عليها، لذا لا تمرّر `TemporaryBans`
 أيضًا. ويمكن دفع حالات الحظر الدائم إلى
 [جدران الحماية الطرفية](edge-firewalls.md) وإلى [fail2ban](fail2ban.md).
 

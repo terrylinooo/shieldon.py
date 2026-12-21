@@ -1,16 +1,16 @@
-# التوسيع والتخصيص
+# التوسيع
 
 [جميع الوثائق](README.md)
 
-صُمِّم Shieldon ليكون قابلاً للتوسيع عند نقاط محددة وواضحة. تتناول هذه
+صُمِّم Shieldon ليكون قابلًا للتوسيع عند نقاط محددة وواضحة. تتناول هذه
 الصفحة كتابة مرحلة فحص خاصة بك ووصفها، وطلب الحظر من داخل مرحلة، وإضافة
 محرك CAPTCHA، وإضافة إعدادات وقت التشغيل، واستبدال المخازن.
 
 ## مرحلتك الخاصة {#your-own-stage}
 
 المرحلة هي أي كائن يملك `inspect(visitor)` ويُرجع `Verdict` أو `None`
-(عقد `shieldon.inspection.stage.Stage`). ضعها في سلسلة الفحص (pipeline)
-في الموضع المناسب لها. وامنحها أيضاً الدالة `reset(visitor)`
+(عقد `shieldon.inspection.stage.Stage`). ضعها في مسار الفحص (pipeline)
+في الموضع المناسب لها. وامنحها أيضًا الدالة `reset(visitor)`
 (`Resettable`) إذا كانت تعدّ لكل زائر، بحيث يصفّر اجتياز CAPTCHA عدّادها.
 أعطِ أحكامها `Reason.CUSTOM_RULE` واذكر القاعدة التي تطابقت في التفاصيل:
 إذ تعرض السجلات كليهما، بينما تبقى الأسباب المدمجة للمراحل المدمجة.
@@ -34,8 +34,8 @@ pipeline = InspectionPipeline(
 ```
 
 أرجِع `None` لترك القرار للمرحلة التالية. وعندما لا تحسم أي مرحلة، يكون
-حكم سلسلة الفحص هو `Verdict.undecided_allow()` الذي إجراؤه `Action.ALLOW`:
-اختبر الحكم عبر `is_allowed()` أو خاصية `action`، ولا تقارنه أبداً بـ
+حكم مسار الفحص هو `Verdict.undecided_allow()` الذي إجراؤه `Action.ALLOW`:
+اختبر الحكم عبر `is_allowed()` أو خاصية `action`، ولا تقارنه أبدًا بـ
 `Verdict.allow()`.
 
 تعمل المرحلة مع كل طلب، في خيط الطلب نفسه: أبقِها خفيفة، وضع أي شيء بطيء
@@ -45,11 +45,11 @@ pipeline = InspectionPipeline(
 
 ### وصف مرحلتك {#describing-your-stage}
 
-لمنحها اسماً ووصفاً وخياراتها وما تقرره، اجعلها صنفاً فرعياً من
-`DescribedStage` بدلاً من ذلك: تُقرأ دالة الصنف `describe()` دون بناء
-المرحلة، فلا تكلّف المرحلة المعطَّلة شيئاً. المعرّف `id` هو ما يذكره الترتيب
+لمنحها اسمًا ووصفًا وخياراتها وما تقرره، اجعلها صنفًا فرعيًا من
+`DescribedStage` بدلًا من ذلك: تُقرأ دالة الصنف `describe()` دون بناء
+المرحلة، فلا تكلّف المرحلة المعطَّلة شيئًا. المعرّف `id` هو ما يذكره الترتيب
 المحفوظ (حرف إنجليزي صغير، ثم أحرف صغيرة وأرقام و`_` و`.` و`-`، بحد أقصى
-64)، لذا حافظ عليه ثابتاً بعد الإطلاق؛ ويحكم
+64)، لذا حافظ عليه ثابتًا بعد الإطلاق؛ ويحكم
 [فحص الترتيب](rule-components.md#the-order-check) على المرحلة حسب نوعها
 وأحكامها وتكلفتها.
 
@@ -97,14 +97,14 @@ stage = BlockCountries(lambda ip: "XX", {"XX"})
 
 ### طلب الحظر {#asking-for-a-ban}
 
-يمكن للمرحلة أن تطلب من جدار الحماية حظر الزائر، كما تفعل مصيدة الجذب
-ومجسات الفحص: أرجِع
+يمكن للمرحلة أن تطلب من جدار الحماية حظر الزائر، كما تفعل مصيدة Honeypot
+ومسابر الفحص: أرجِع
 `Verdict.deny(reason, ban=BanRequest.for_seconds(3600))` (أو
 `BanRequest.for_good()`)، وصِفها بـ `bans=True` حتى يحذّر فحص الترتيب
 عندما تعمل فوق مرحلة تسمح للزوار بالمرور. ينتظر
 `BanRequest.for_seconds(3600).waiting_for(3, 600)` الطلب الثالث من النوع
-نفسه من العنوان خلال 600 ثانية، محسوباً في مخزن العدادات الذي تمرره إلى
-`RequestedBans`. لا يُحظر العنوان الداخلي أبداً، ولا يُستبدل حظر يدوي.
+نفسه من العنوان خلال 600 ثانية، محسوبًا في مخزن العدادات الذي تمرره إلى
+`RequestedBans`. لا يُحظر العنوان الداخلي أبدًا، ولا يُستبدل حظر يدوي.
 ويُرسَل [تنبيه](alerts.md) بالحظر بوصفه `stage_ban`؛ كما يُدفع الحظر الدائم
 إلى [جدران الحماية الطرفية](edge-firewalls.md).
 
@@ -131,7 +131,7 @@ firewall = Firewall(
 
 المحرك هو أي كائن يملك `form(visitor, options)`، التي تُرجع HTML الحقول
 المراد وضعها في نموذج التحدي، و`verify(visitor, input)`، التي تحدد ما إذا
-كانت الحقول المرسلة تحلّه (عقد `CaptchaInterface`). اجعله صنفاً فرعياً من
+كانت الحقول المرسلة تحلّه (عقد `CaptchaInterface`). اجعله صنفًا فرعيًا من
 `HasStyles` (دالة واحدة، `styles()`) عندما يحتاج نموذجه إلى ورقة أنماط؛
 فتضعها البرمجية الوسيطة في `<head>` صفحة التحدي. مرّره إلى `Guard` كأي محرك
 آخر:
@@ -157,7 +157,7 @@ guard = Guard(firewall, captcha=QuestionCaptcha(), resolve=ResolveChallenge(rule
 ```
 
 يربط المحرك الحقيقي إجابته بالزائر ويستهلكها مرة واحدة، كما تفعل المحركات
-المستضافة ذاتياً برموزها الموقّعة ومخزن العدادات؛ وهو يهرّب (escape) كل ما
+المستضافة ذاتيًا برموزها الموقّعة ومخزن العدادات؛ وهرّب (escape) كل ما
 يضعه في النموذج.
 
 ## إعداداتك الخاصة {#your-own-settings}
@@ -191,17 +191,17 @@ schema = SettingsSchema.defaults().with_settings(
 | `SettingsRepository` | `SqlSettingsRepository`، `InMemorySettingsRepository` | إعدادات وقت التشغيل. |
 | `EdgeStateRepository` | `SqlEdgeStateRepository`، `InMemoryEdgeStateRepository` | عمليات تشغيل المزامنة الطرفية. |
 | `CounterStore` | `SqlCounterStore`، `CacheCounterStore`، `InMemoryCounterStore` | العدادات والمجمعات. |
-| `Cache` | لا شيء: اكتب واحداً فوق ذاكرتك المؤقتة، راجع [التخزين](storage.md#a-cache-of-your-own) | ما يحتفظ به `CacheCounterStore` و`CachedResolver`. |
+| `Cache` | لا شيء: اكتب واحدًا فوق ذاكرتك المؤقتة، راجع [التخزين](storage.md#a-cache-of-your-own) | ما يحتفظ به `CacheCounterStore` و`CachedResolver`. |
 | `ComponentRepository` | لا شيء | [المكوّنات](rule-components.md#components-built-from-data). |
 | `HostnameResolver` | `SystemResolver`، `CachedResolver` | استعلامات DNS. |
 | `EventDispatcherInterface` | `EventDispatcher` | الأحداث: أي كائن يملك `dispatch(event)`. |
 
 تشغّل مجموعة الاختبارات اختبارات العقود نفسها على كل مخزن يشحنه Shieldon؛
-شغّلها على مخزنك أيضاً، من مستودع الحزمة.
+شغّلها على مخزنك أيضًا، من مستودع الحزمة.
 
-## انظر أيضاً {#see-also}
+## انظر أيضًا {#see-also}
 
-- [كيف يعمل](how-it-works.md): سلسلة الفحص التي تنضم إليها مرحلتك.
-- [مكونات القواعد](rule-components.md): فحص الترتيب والتشغيل التجريبي.
+- [آلية العمل](how-it-works.md): مسار الفحص الذي تنضم إليه مرحلتك.
+- [مكوّنات القواعد](rule-components.md): فحص الترتيب والتشغيل التجريبي.
 - [PORTING.md](../../../PORTING.md): كيف تتبع نسخة Python الشيفرة المصدرية لـ
   PHP.

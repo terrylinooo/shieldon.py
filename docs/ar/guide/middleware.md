@@ -48,7 +48,7 @@ guard = Guard(firewall, captcha=captcha, resolve=resolve)
 - الطلب المسموح به يمضي إلى تطبيقك دون أن يُمس.
 - **deny**: صفحة حجب بالرمز 403. **queue**: صفحة بالرمز 503. وكلتاهما تحمل
   `Retry-After` عندما يحدد الحكم موعد العودة (وهو، للزائر الذي
-  أطلق مرشحًا للتو، مدة الحظر المؤقت).
+  أطلق مرشّحًا للتو، مدة الحظر المؤقت).
 - **challenge**: صفحة بالرمز 403 تحتوي على CAPTCHA، في نموذج يُرسَل إلى
   `/shieldon/challenge` (`Guard.CHALLENGE_PATH`، أو `challenge_path`
   الذي تمرّره إلى `Guard`)، أسفل نقطة تركيب التطبيق، مع الصفحة التي يُعاد
@@ -158,7 +158,7 @@ app = AsgiMiddleware(Litestar(route_handlers=[...]), guard)
 التي تُمرَّر إليه (`middleware=[DefineMiddleware(...)]`) إلا للطلبات التي تطابق
 مسارًا، لذا إن سُجّل Shieldon بتلك الطريقة فلن يرى أبدًا طلب `POST` الخاص
 بنموذج التحدي، ولن يتمكن أي زائر من حل CAPTCHA، ولن يُفحص أبدًا أي مسار لا
-يقابله route (`/.env`، أو فخ من فخاخ مصيدة المخترقين).
+يقابله route (`/.env`، أو فخ من فخاخ مصيدة Honeypot).
 
 ## Quart {#quart}
 
@@ -319,7 +319,7 @@ app = WsgiMiddleware(app, guard, session_id=session_id)
 ```
 
 وفي ASGI، اقرأ الترويسة `cookie` من `scope["headers"]` بالطريقة نفسها.
-تحتسب المرشحات المعرّف فقط، لا ما تحتويه الجلسة أبدًا، وتخزّنه
+تحتسب المرشّحات المعرّف فقط، لا ما تحتويه الجلسة أبدًا، وتخزّنه
 على هيئة تجزئة SHA-256.
 
 ## عنوان العميل {#the-client-address}
@@ -395,4 +395,4 @@ else:
 
 - [التثبيت](installation.md): بناء `Guard`.
 - [الإعدادات](configuration.md#the-pages-visitors-see): الصفحات.
-- [برامج تشغيل CAPTCHA](captcha.md).
+- [محركات CAPTCHA](captcha.md).

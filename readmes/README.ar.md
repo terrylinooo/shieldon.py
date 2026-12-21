@@ -60,7 +60,7 @@
 
 يحصل العميل المشبوه على اختبار CAPTCHA وحظر مؤقت؛ ومن يستمر في المحاولة يمكن
 حظره نهائيًا، ويمكن دفع حالات الحظر الدائم إلى جدار الحماية الطرفي لديك.
-وعلى خادم واحد دون طبقة طرفية أمامه، يمكن لـ
+وعلى خادم واحد دون حافة أمامه، يمكن لـ
 [fail2ban](https://terrylinooo.github.io/shieldon.py/ar/guide/fail2ban.html) إسقاطهم بدلًا من ذلك على مستوى جدار حماية الخادم نفسه.
 راجع [آلية العمل](https://terrylinooo.github.io/shieldon.py/ar/guide/how-it-works.html).
 
@@ -71,7 +71,7 @@
 - **[برامج الزحف الموثوقة](https://terrylinooo.github.io/shieldon.py/ar/guide/how-it-works.html#rules)**: التحقق من Google و Bing
   وغيرهما عبر DNS؛ مع رفض المنتحلين.
 - **[مرشّحات السلوك](https://terrylinooo.github.io/shieldon.py/ar/guide/how-it-works.html#filters)**: معدلات الطلبات،
-  و[ملف تعريف الارتباط JavaScript](https://terrylinooo.github.io/shieldon.py/ar/guide/javascript-cookie.html)، والمُحيل (Referer)، وعدد الجلسات
+  و[ملف تعريف ارتباط JavaScript](https://terrylinooo.github.io/shieldon.py/ar/guide/javascript-cookie.html)، والمُحيل (Referer)، وعدد الجلسات
   لكل عميل، والزوار المتصلون حاليًا.
 - **[CAPTCHA](https://terrylinooo.github.io/shieldon.py/ar/guide/captcha.html)**: اختبار بالصورة أو إثبات العمل (Proof of Work) أو لغز
   منزلق دون أي طرف ثالث، أو reCAPTCHA و Turnstile.
@@ -208,14 +208,14 @@ counters.prune()
 - **الحماية:** [مكوّنات القواعد](https://terrylinooo.github.io/shieldon.py/ar/guide/rule-components.html)،
   [مصيدة Honeypot](https://terrylinooo.github.io/shieldon.py/ar/guide/honeypot.html)،
   [مسابر الفحص](https://terrylinooo.github.io/shieldon.py/ar/guide/scanner-probes.html)،
-  [حظر الطلبات الموجّهة لمواقع أخرى](https://terrylinooo.github.io/shieldon.py/ar/guide/cross-site-bans.html)،
-  [ملف تعريف الارتباط JavaScript](https://terrylinooo.github.io/shieldon.py/ar/guide/javascript-cookie.html)،
+  [حظر الطلبات المرسلة لمواقع أخرى](https://terrylinooo.github.io/shieldon.py/ar/guide/cross-site-bans.html)،
+  [ملف تعريف ارتباط JavaScript](https://terrylinooo.github.io/shieldon.py/ar/guide/javascript-cookie.html)،
   [محركات CAPTCHA](https://terrylinooo.github.io/shieldon.py/ar/guide/captcha.html).
 - **العمليات:** [الحظر والسماح والتنظيف](https://terrylinooo.github.io/shieldon.py/ar/guide/actions.html)،
   [التخزين](https://terrylinooo.github.io/shieldon.py/ar/guide/storage.html)،
   [التنبيهات](https://terrylinooo.github.io/shieldon.py/ar/guide/alerts.html)،
   [جدران الحماية الطرفية](https://terrylinooo.github.io/shieldon.py/ar/guide/edge-firewalls.html)،
-  [الحظر على الخادم باستخدام fail2ban](https://terrylinooo.github.io/shieldon.py/ar/guide/fail2ban.html)،
+  [الحجب على الخادم باستخدام fail2ban](https://terrylinooo.github.io/shieldon.py/ar/guide/fail2ban.html)،
   [التشغيل على عدة خوادم](https://terrylinooo.github.io/shieldon.py/ar/guide/several-servers.html)،
   [القيود المعروفة](https://terrylinooo.github.io/shieldon.py/ar/guide/known-limitations.html).
 - **التوسيع:** [التوسيع](https://terrylinooo.github.io/shieldon.py/ar/guide/extending.html).
@@ -233,7 +233,7 @@ UV_PYTHON=3.12 scripts/check.sh   # one entry of the CI matrix
 
 ## متوفر أيضًا لـ
 
-- **PHP**: [Shieldon](https://github.com/terrylinooo/shieldon)، مع تكامل من الدرجة الأولى مع Laravel ([التوثيق](https://terrylinooo.github.io/shieldon/)).
+- **PHP**: [Shieldon](https://github.com/terrylinooo/shieldon)، مع تكامل من الدرجة الأولى مع Laravel ([التوثيق](https://terrylinooo.github.io/shieldon/ar/)).
 - **JavaScript**: [shieldon.js](https://github.com/terrylinooo/shieldon.js).
 - **Go**: [shieldon.go](https://github.com/terrylinooo/shieldon.go).
 

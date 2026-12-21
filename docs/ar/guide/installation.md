@@ -147,11 +147,11 @@ asgi_app = AsgiMiddleware(asgi_app, guard, VisitorFactory(trusted_proxies=["10.0
 asgi_app = AsgiMiddleware(asgi_app, guard, VisitorFactory.for_edge(TrustedEdge.CLOUDFLARE))
 ```
 
-- **خلف طبقة طرفية (Edge)**، يقرأ `VisitorFactory.for_edge()` عنوان
-  العميل من ترويسة الطبقة الطرفية، وفقط عندما يأتي الاتصال من
-  النطاقات المنشورة لتلك الطبقة. وإذا كان لديك موازِن أحمال خاص بك بين
-  الطبقة الطرفية وتطبيقك، فأدرجه أيضًا (`proxies=[...]`). راجع
-  [عنوان IP الحقيقي للعميل خلف طبقة طرفية](edge-firewalls.md#the-real-client-ip-behind-an-edge).
+- **خلف الحافة (Edge)**، يقرأ `VisitorFactory.for_edge()` عنوان
+  العميل من ترويسة الحافة، وفقط عندما يأتي الاتصال من
+  النطاقات المنشورة لتلك الحافة. وإذا كان لديك موازِن أحمال خاص بك بين
+  الحافة وتطبيقك، فأدرجه أيضًا (`proxies=[...]`). راجع
+  [عنوان IP الحقيقي للعميل خلف الحافة](edge-firewalls.md#the-real-client-ip-behind-an-edge).
 - **خلف موازِن أحمال أو وكيل عكسي (Reverse Proxy) خاص بك**، أدرج
   عناوينه في `trusted_proxies`؛ فيتتبّع Shieldon ترويسة `X-Forwarded-For` من
   اليمين متجاوزًا إياها.

@@ -5,8 +5,8 @@
 يُعَدّ Shieldon for Python في الكود: تبني المراحل مع
 خياراتها وتسلّمها إلى `Firewall`. ويمكن أيضًا تغيير بعض الخيارات
 أثناء التشغيل، فتُخزَّن في قاعدة البيانات وتُطبَّق فوق إعداداتك
-الثابتة. تسرد هذه الصفحة خيارات كل مرحلة وقيمها الافتراضية، و
-إعدادات وقت التشغيل وكيفية تطبيقها دون إعادة تشغيل، والصفحات
+الثابتة. تسرد هذه الصفحة خيارات كل مرحلة وقيمها الافتراضية،
+وإعدادات وقت التشغيل وكيفية تطبيقها دون إعادة تشغيل، والصفحات
 التي يراها الزوار.
 
 ## المراحل {#the-stages}
@@ -25,7 +25,7 @@
 | `HeaderRule` | | `deny=None` (اسم ترويسة مرتبط بأجزاء نصية)، `require=()` (ترويسات يجب إرسالها، مثل `Accept-Language`). |
 | `RdnsRule` | المُحلِّل | `deny=()` (نطاقات)، `require_hostname=False`، `require_forward_match=False`. إذا لم يُضبط أي خيار فلن يستعلم عن شيء. |
 | `FrequencyFilter` | مخزن العدّادات، الساعة | `per_second` و `per_minute` و `per_hour` و `per_day`، وكلٌّ منها `None` (معطّل) افتراضيًا؛ `ipv6_prefix=64`. |
-| `CookieFilter` | مخزن العدّادات، الساعة | `name="ssjd"`، `value="1"`، `limit=5`، `window=3600`، `ipv6_prefix=64`. راجع [ملف تعريف الارتباط JavaScript](javascript-cookie.md). |
+| `CookieFilter` | مخزن العدّادات، الساعة | `name="ssjd"`، `value="1"`، `limit=5`، `window=3600`، `ipv6_prefix=64`. راجع [ملف تعريف ارتباط JavaScript](javascript-cookie.md). |
 | `RefererFilter` | مخزن العدّادات، الساعة | `limit=10`، `window=3600`، `ipv6_prefix=64`. |
 | `MultiSessionFilter` | مخزن العدّادات | `limit=5`، `window=3600`، `ipv6_prefix=64`. |
 | `SessionLimitFilter` | مخزن العدّادات | `limit=1000` زائر متصل، `period=300` ثانية بعد آخر طلب لهم، `ipv6_prefix=64`. |
@@ -226,8 +226,8 @@ app = AsgiMiddleware(app, current_guard)  # or WsgiMiddleware
 
 ### بيانات الاعتماد {#credentials}
 
-يمكن أيضًا تخزين بيانات اعتماد مزوّدي الطبقة الطرفية (`edge.providers.cloudflare.api_token`،
-...)، بحيث يمكن إعداد طبقة طرفية دون نشر جديد. وهي
+يمكن أيضًا تخزين بيانات اعتماد مزوّدي الحافة (`edge.providers.cloudflare.api_token`،
+...)، بحيث يمكن إعداد الحافة دون نشر جديد. وهي
 تُخزَّن مختومة، ولا تُخزَّن أبدًا كنص صريح: أعطِ `UpdateSettings` كائن `SecretBox`
 (`secrets=`)، وهو كائن يملك `seal(secret) -> str` و
 `open(sealed) -> str` فوق تشفير مُصادَق (Authenticated Encryption) من اختيارك، وإلا
