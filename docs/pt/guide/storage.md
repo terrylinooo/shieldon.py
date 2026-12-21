@@ -97,7 +97,7 @@ como estão.
 ## Armazenamentos de contadores {#counter-stores}
 
 Os filtros, os tokens de CAPTCHA, o limite de erros do quebra-cabeça
-deslizante, as cotas de consulta dos crawlers confiáveis, as contagens das
+deslizante, as cotas de consulta dos rastreadores confiáveis, as contagens das
 sondas de scanner e o limitador de alertas ficam todos em um `CounterStore`,
 que todo worker e servidor precisa compartilhar; caso contrário, cada um conta
 por conta própria:
