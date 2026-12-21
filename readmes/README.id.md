@@ -220,7 +220,7 @@ Dokumentasi lengkap tersedia di
   [Pemblokiran di server dengan fail2ban](https://terrylinooo.github.io/shieldon.py/id/guide/fail2ban.html),
   [Berjalan di beberapa server](https://terrylinooo.github.io/shieldon.py/id/guide/several-servers.html),
   [Batasan yang diketahui](https://terrylinooo.github.io/shieldon.py/id/guide/known-limitations.html).
-- **Ekstensi:** [Ekstensi](https://terrylinooo.github.io/shieldon.py/id/guide/extending.html).
+- **Memperluas:** [Memperluas Shieldon](https://terrylinooo.github.io/shieldon.py/id/guide/extending.html).
 - **Kontributor:** [PORTING.md](https://github.com/terrylinooo/shieldon.py/blob/main/PORTING.md) menjelaskan bagaimana port ini
   mengikuti kode sumber PHP beserta setiap perbedaan yang disengaja;
   [CHANGELOG.md](https://github.com/terrylinooo/shieldon.py/blob/main/CHANGELOG.md) mencantumkan perubahan untuk setiap rilis.

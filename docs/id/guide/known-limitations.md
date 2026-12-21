@@ -1,4 +1,4 @@
-# Keterbatasan yang diketahui
+# Batasan yang diketahui
 
 [Semua dokumentasi](README.md)
 
@@ -16,20 +16,20 @@ kompromi yang perlu Anda ketahui sebelum mengandalkannya.
 - **Firewall menerapkan fail-closed.** Jika basis data mati, permintaan yang
   melewati middleware akan gagal alih-alih lolos tanpa diperiksa (lihat
   [Instalasi](installation.md#create-the-tables)).
-- **Inti (core) bersifat sinkron.** Store dan lookup DNS bersifat blocking.
+- **Inti (core) bersifat sinkron.** Penyimpanan dan pencarian DNS bersifat blocking.
   Middleware ASGI menjalankan firewall di sebuah worker thread
   (`asyncio.to_thread`), sehingga event loop tidak pernah menunggu, tetapi
   setiap permintaan memakai satu thread dari executor bawaan selama sedang
   diperiksa.
-- **Lookup DNS memblokir worker.** Aturan crawler tepercaya dan rDNS memblokir
+- **Pencarian DNS memblokir worker.** Aturan crawler tepercaya dan rDNS memblokir
   sebuah thread hingga resolver menjawab. Crawler tepercaya membatasi jumlah
-  lookup-nya; jaga agar timeout resolver tetap singkat (misalnya
+  pencariannya; jaga agar timeout resolver tetap singkat (misalnya
   `options timeout:1 attempts:1` di `/etc/resolv.conf`, atau gunakan resolver
   caching lokal), dan berikan `CachedResolver` kepada `RdnsRule`.
 - **Upsert MySQL menggunakan `VALUES(column)`**, yang sudah usang sejak MySQL
   8.0.20 tetapi masih didukung, agar MariaDB dan MySQL 5.7 tetap berjalan.
 - **Tidak ada panel admin, REST API, maupun server MCP.** Semua itu adalah
-  integrasi Laravel milik paket PHP. Port Python menyertakan action, query, dan
+  integrasi Laravel milik paket PHP. Port Python menyertakan aksi, query, dan
   pemeriksaan yang menjadi landasannya (`BanIp`, `UpdateSettings`,
   `ArrangePipeline`, `OrderJudge`, `PipelineTrial`, `Dashboard`), untuk
   halaman admin buatan Anda sendiri.
@@ -42,7 +42,7 @@ kompromi yang perlu Anda ketahui sebelum mengandalkannya.
 - **Shieldon tidak pernah mengubah firewall milik server sendiri.** Aplikasi
   web Anda tidak boleh berjalan sebagai root, sehingga nftables dan iptables
   sengaja dibiarkan apa adanya. Untuk menjatuhkan klien yang diblokir sebelum
-  Python berjalan, gunakan [edge firewall](edge-firewalls.md), atau
+  Python berjalan, gunakan [firewall edge](edge-firewalls.md), atau
   [fail2ban](fail2ban.md) pada satu server yang diakses langsung.
 
 ## Lihat juga {#see-also}

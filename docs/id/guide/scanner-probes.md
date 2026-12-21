@@ -16,7 +16,7 @@ menang.
 dengan alasan `scan_probe`, dan memblokir klien setelah melakukan sebanyak
 `ban_after` permintaan semacam itu dalam `ban_window` detik (secara bawaan
 3 kali dalam 10 menit) selama `ban_seconds` (satu hari; `None` berarti
-selamanya, yang juga mendorongnya ke [edge firewall](edge-firewalls.md)).
+selamanya, yang juga mendorongnya ke [firewall edge](edge-firewalls.md)).
 Setiap probe tetap ditolak dalam kondisi apa pun: hitungan tersebut hanya
 memberi kelonggaran bagi orang yang tidak sengaja mengikuti satu tautan
 usang, sedangkan pemindai mencoba puluhan kali.
@@ -212,7 +212,7 @@ Selebihnya bekerja sama seperti
 - Permintaan browser yang dibuat untuk situs lain (tag `<img>` di halaman
   orang lain yang mengarah ke `/.env`) ditolak tetapi tidak diblokir
   kecuali Anda memberikan `ban_cross_site=True`; lihat
-  [Memblokir permintaan yang dibuat untuk situs lain](cross-site-bans.md)
+  [Memblokir permintaan untuk situs lain](cross-site-bans.md)
   untuk mengetahui apa saja yang ditangkap dan tidak ditangkap oleh opsi
   ini.
 
@@ -226,6 +226,6 @@ begitu pula probe yang sudah dijawab langsung oleh web server, seperti
 ## Lihat juga {#see-also}
 
 - [Honeypot](honeypot.md).
-- [Memblokir permintaan yang dibuat untuk situs lain](cross-site-bans.md).
+- [Memblokir permintaan untuk situs lain](cross-site-bans.md).
 - [Komponen aturan](rule-components.md#try-a-request): menguji sebuah
   jalur terhadap alur inspeksi.

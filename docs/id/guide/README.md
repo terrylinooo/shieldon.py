@@ -26,7 +26,7 @@ merangkai firewall di dalam kode, dan mengubahnya saat berjalan dengan
 
 | Dokumen | Isi |
 |---|---|
-| [Komponen aturan](rule-components.md) | Mengurutkan dan mengaktifkan/menonaktifkan tahap, pemeriksaan urutan, komponen yang dibangun dari data, mencoba sebuah permintaan. |
+| [Komponen aturan](rule-components.md) | Mengurutkan dan mengaktifkan/menonaktifkan tahap, pengecekan urutan, komponen yang dibangun dari data, mencoba sebuah permintaan. |
 | [Honeypot](honeypot.md) | URL umpan yang tersembunyi di JavaScript Anda dan memblokir siapa pun yang memintanya. |
 | [Probe pemindai](scanner-probes.md) | Menolak jalur yang dicoba pemindai kerentanan, dan memblokir mereka yang terus mencoba. |
 | [Memblokir permintaan untuk situs lain](cross-site-bans.md) | Mengapa permintaan yang dibuat browser untuk situs lain tidak diblokir secara bawaan, dan sakelar yang membuatnya diblokir. |

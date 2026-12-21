@@ -124,7 +124,7 @@ dinyatakannya:
 | Temuan | Jenis | Alasan |
 |---|---|---|
 | Tahap yang dapat mengizinkan berjalan di bawah sebuah filter | galat untuk tahap milik Shieldon, peringatan untuk komponen atau tahap aplikasi | Pengunjung yang diloloskannya sudah terhitung, dan bisa jadi sudah ditantang, terlebih dahulu. Sebuah komponen mungkin memang sengaja begitu (menghitung semua orang, lalu meloloskan API melewati pemeriksaan cookie). |
-| Tahap yang menolak atau memberi tantangan (bukan filter, dan tidak dapat mengizinkan) berjalan di bawah sebuah filter | peringatan | Permintaan dihitung terlebih dahulu, dan filter mungkin menantang atau memblokirnya lebih dulu. |
+| Tahap yang menolak atau memberi tantangan (bukan filter, dan tidak dapat mengizinkan) berjalan di bawah sebuah filter | peringatan | Permintaan dihitung terlebih dahulu, dan filter mungkin justru menantang atau memblokirnya sebagai gantinya. |
 | Pencarian DNS yang tidak dapat mengizinkan berjalan sebelum tahap lebih murah yang menolak | peringatan | Permintaan yang seharusnya ditolak oleh tahap murah terlanjur memakan biaya pencarian DNS. |
 | Semua tahap nonaktif | peringatan | Semua permintaan diloloskan. |
 
@@ -252,7 +252,7 @@ dibuat. Simpan komponen di penyimpanan Anda sendiri yang memenuhi kontrak
   pembacaan, sedangkan `/x/../admin`, `//admin`, dan `/admin%2F` merupakan
   rute lain bagi router dan menjadi `/admin` saat di-resolve. Karena
   putusan izin memerlukan kedua pembacaan cocok, pendekatan ini memilih
-  sisi yang aman. "Starts with" tidak pernah menganggap segmen kosong
+  sisi yang aman. "Diawali dengan" tidak pernah menganggap segmen kosong
   berada di bawah jalur tersebut, sehingga `/webhooks//x` tidak berada di
   bawah `/webhooks`.
 - Komponen yang menolak atau memberi tantangan dianggap cocok apabila
@@ -264,7 +264,7 @@ dibuat. Simpan komponen di penyimpanan Anda sendiri yang memenuhi kontrak
   dinegasikan mengikuti aturan yang sama.
 - Jalur pada kondisi ditulis dalam bentuk ter-resolve (sudah didekode,
   tanpa `//`, `.`, `..`, atau `/` di akhir).
-- "Is" membandingkan keseluruhan jalur; "starts with" berhenti pada batas
+- "Sama dengan" membandingkan keseluruhan jalur; "diawali dengan" berhenti pada batas
   segmen, sehingga `/webhooks` cocok dengan `/webhooks` dan
   `/webhooks/github`, tetapi bukan `/webhooksevil`; karakter `*` pada pola
   mewakili deretan karakter apa pun, termasuk `/`.

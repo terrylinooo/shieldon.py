@@ -14,7 +14,7 @@ Mengubah firewall server memerlukan akses root, yang tidak boleh dimiliki
 aplikasi web Anda, dan di balik CDN, load balancer, atau reverse proxy, server
 hanya melihat alamat proxy tersebut, sehingga pemblokiran di sana akan
 memblokir proxy, dan bersamanya seluruh pengunjung. Di balik edge, gunakan
-[Edge firewall](edge-firewalls.md) sebagai gantinya.
+[Firewall edge](edge-firewalls.md) sebagai gantinya.
 
 fail2ban berjalan sebagai root secara terpisah dan membaca sebuah log. Tulis
 satu baris per pemblokiran permanen ke log tersendiri. Pemblokiran sementara
@@ -24,7 +24,7 @@ tidak akan pernah bisa dilakukan jika koneksi sudah dijatuhkan.
 ## Menulis pemblokiran ke log {#write-the-bans-to-a-log}
 
 Dengarkan `IpBanned` dan `BanEscalated` menggunakan `logging` dari pustaka
-standar, pada dispatcher yang Anda berikan ke `Firewall` dan ke action:
+standar, pada dispatcher yang Anda berikan ke `Firewall` dan ke aksi:
 
 ```python
 import logging
@@ -57,10 +57,10 @@ firewall = Firewall(pipeline, events, TemporaryBans(rules, clock, seconds=3600))
 
 `DesiredBlocklist.pushes()` adalah pengujian yang dipakai oleh
 [sinkronisasi edge](edge-firewalls.md#what-is-pushed): metode ini meloloskan
-pemblokiran manual serta pemblokiran yang diminta oleh stage tanpa masa
+pemblokiran manual serta pemblokiran yang diminta oleh tahap tanpa masa
 kedaluwarsa, dan mengecualikan pemblokiran sementara serta pemblokiran dari
-stage yang kedaluwarsa sendiri, seperti pemblokiran satu hari milik
-[honeypot](honeypot.md) dan [pemeriksaan pemindai](scanner-probes.md). Tanpa
+tahap yang kedaluwarsa sendiri, seperti pemblokiran satu hari milik
+[honeypot](honeypot.md) dan [probe pemindai](scanner-probes.md). Tanpa
 itu, pemblokiran tersebut akan berlangsung selama `bantime` fail2ban (satu
 minggu pada contoh di bawah), bukan satu hari. Pemblokiran yang mengalami
 eskalasi datang sebagai `BanEscalated`. Berikan dispatcher yang sama kepada
@@ -111,7 +111,7 @@ ignoreip    = 127.0.0.1/8 ::1
 
 ## Lihat juga {#see-also}
 
-- [Edge firewall](edge-firewalls.md): pemblokiran yang sama dikirim ke CDN atau
+- [Firewall edge](edge-firewalls.md): pemblokiran yang sama dikirim ke CDN atau
   WAF cloud.
-- [Pemblokiran, pengizinan, dan pembersihan](actions.md#events): event yang
+- [Pemblokiran, izin, dan pembersihan](actions.md#events): event yang
   dikirimkan oleh Shieldon.

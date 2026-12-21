@@ -8,7 +8,7 @@ mengizinkan alamat, membersihkan apa yang sudah kedaluwarsa) adalah sebuah
 panggil dengan nilai dari permintaan. Aksi-aksi ini mengirimkan event untuk
 setiap perubahan, sehingga [peringatan](alerts.md), log, dan
 [sinkronisasi edge](edge-firewalls.md) ikut mengikutinya. Halaman ini membahas
-pemblokiran dan izin, membaca rule dan log yang tersimpan, serta pembersihan.
+pemblokiran dan izin, membaca aturan dan log yang tersimpan, serta pembersihan.
 Paket PHP menawarkan hal yang sama melalui panel admin, perintah Artisan, dan
 REST API-nya; di sini Anda memanggilnya dari view admin, skrip, atau shell
 Anda sendiri.
@@ -33,7 +33,7 @@ RevokeAllow(rules, events)("198.51.100.7")  # the revoked allow, or None
 ResetCounters(pipeline, events)("192.0.2.10")  # the filters start counting over
 ```
 
-- Pemblokiran menggantikan rule apa pun yang dimiliki alamat tersebut,
+- Pemblokiran menggantikan aturan apa pun yang dimiliki alamat tersebut,
   termasuk izin, dan begitu pula sebaliknya. `UnbanIp` tidak menyentuh izin,
   dan `RevokeAllow` tidak menyentuh pemblokiran.
 - Masing-masing memunculkan `ValueError` untuk alamat yang tidak valid, atau
@@ -51,9 +51,9 @@ ResetCounters(pipeline, events)("192.0.2.10")  # the filters start counting over
 - `ArrangePipeline` menyimpan urutan tahap yang baru; lihat
   [Komponen aturan](rule-components.md#changing-the-order-at-run-time).
 
-## Rule yang tersimpan {#the-stored-rules}
+## Aturan yang tersimpan {#the-stored-rules}
 
-Repositori rule dapat menampilkan daftar isinya, untuk halaman admin milik
+Repositori aturan dapat menampilkan daftar isinya, untuk halaman admin milik
 Anda sendiri:
 
 ```python

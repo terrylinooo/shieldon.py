@@ -9,7 +9,7 @@ klien API), dan apa yang tidak dapat dihentikan oleh filter ini.
 
 ## Mengaktifkannya {#turning-it-on}
 
-1. Tambahkan `CookieFilter` ke pipeline, setelah filter frekuensi:
+1. Tambahkan `CookieFilter` ke alur inspeksi, setelah filter frekuensi:
 
    ```python
    from shieldon.inspection.filters.cookie_filter import CookieFilter
@@ -67,7 +67,7 @@ Klien tanpa cookie akan ditantang setelah mencapai `limit` permintaan, dan
 tantangan itu tidak dapat diselesaikan oleh klien API. Oleh karena itu,
 jauhkan rute untuk klien semacam itu dari middleware firewall: bungkus hanya
 bagian situs Anda yang menyajikan halaman, dan pasang API di sampingnya (lihat
-[Titik pemasangan](middleware.md#mount-points)). Semua tahap berlaku untuk
+[Titik mount](middleware.md#mount-points)). Semua tahap berlaku untuk
 setiap permintaan yang dilihat middleware, sehingga filter ini tidak dapat
 dimatikan hanya untuk sebagian rute saja.
 

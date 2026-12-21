@@ -16,7 +16,7 @@ cara menjaganya tetap bekerja.
 
 Permintaan ke sebuah perangkap, dengan metode apa pun, ditolak dan
 alamatnya diblokir selama `ban_seconds` (satu hari; `None` berarti
-selamanya, yang juga mendorongnya ke [edge firewall](edge-firewalls.md);
+selamanya, yang juga mendorongnya ke [firewall edge](edge-firewalls.md);
 pemblokiran yang kedaluwarsa tetap berada di aplikasi). Peristiwa ini
 mendapat alasan `honeypot`, dan memicu [peringatan](alerts.md) sebagai
 `honeypot_ban`. Tahap ini hanya meminta pemblokiran: berikan
@@ -48,10 +48,10 @@ membalikkan honeypot untuk menjebak pengunjung Anda sendiri:
   Anda dapat menaruh perangkap di dalam `<img>` dan membuat mereka
   terblokir. Perangkap disembunyikan di skrip Anda, sehingga halaman
   tersebut harus membaca bundle Anda untuk menemukannya; lihat
-  [Memblokir permintaan yang dibuat untuk situs lain](cross-site-bans.md).
+  [Memblokir permintaan untuk situs lain](cross-site-bans.md).
 - Alamat internal (loopback, privat, CGNAT). Di balik proxy yang tidak
   dipercayai oleh `VisitorFactory`, semua klien tampak sebagai proxy;
-  memblokirnya akan memblokir semua orang. Percayakan proxy Anda terlebih
+  memblokirnya akan memblokir semua orang. Percayai proxy Anda terlebih
   dahulu; lihat
   [Instalasi](installation.md#behind-a-cdn-or-a-load-balancer).
 
@@ -167,4 +167,4 @@ ke situs.
 
 - [Probe pemindai](scanner-probes.md): tahap lain yang memblokir
   berdasarkan URL yang tidak pernah diminta pengunjung.
-- [Memblokir permintaan yang dibuat untuk situs lain](cross-site-bans.md).
+- [Memblokir permintaan untuk situs lain](cross-site-bans.md).

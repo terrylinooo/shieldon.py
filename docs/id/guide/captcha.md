@@ -64,7 +64,7 @@ guard = Guard(firewall, captcha=captcha, resolve=ResolveChallenge(rules, pipelin
 ## Formulir tantangan {#the-challenge-form}
 
 Formulir dari middleware dikirim ke `/shieldon/challenge` (di bawah titik
-pemasangan aplikasi; `Guard(challenge_path=...)` mengubahnya) dengan halaman
+mount aplikasi; `Guard(challenge_path=...)` mengubahnya) dengan halaman
 tujuan kembali di kolom `return`, lalu mengarahkan pengunjung ke sana setelah
 tantangan terselesaikan. Middleware menjawab POST tersebut sendiri tanpa
 menginspeksinya, seperti yang dilakukan rute tantangan paket PHP, sehingga
@@ -85,7 +85,7 @@ Anda (misalnya `limit_req` milik nginx).
 
 Ketiga driver yang di-host sendiri tidak menyimpan sesi: formulir membawa token
 yang terikat ke IP pengunjung, berlaku untuk satu kali percobaan, dan ditandai
-terpakai di penyimpanan penghitung (counter store). Token ini ditandatangani
+terpakai di penyimpanan penghitung. Token ini ditandatangani
 dengan `secret` yang Anda berikan kepada driver, minimal 16 byte, dan disimpan
 di server. Pada beberapa server, masing-masing server memerlukan secret yang
 sama dan penyimpanan penghitung yang sama; lihat

@@ -1,4 +1,4 @@
-# Memblokir permintaan yang dibuat untuk situs lain
+# Memblokir permintaan untuk situs lain
 
 [Semua dokumentasi](README.md)
 
@@ -68,13 +68,13 @@ seseorang yang menempelkan URL mengirim header yang sama.
 ## Mengapa ada dua sakelar {#why-there-are-two-switches}
 
 Sakelar tersebut dipisahkan karena taruhannya berbeda. Jalur probe diketahui
-semua orang, sehingga halaman mana pun dapat menyematkannya. Jebakan honeypot
+semua orang, sehingga halaman mana pun dapat menyematkannya. Perangkap honeypot
 tersembunyi di dalam skrip Anda, dan sebuah halaman harus membaca bundel Anda
 untuk menemukannya terlebih dahulu; menyalakan sakelar honeypot biayanya lebih
 rendah. Biarkan sakelar probe tetap mati kecuali pemindai semacam itu lebih
 mengganggu Anda daripada risiko tersebut.
 
-Browser yang terlalu lama untuk mengirim `Sec-Fetch-*` (Safari sebelum 2023)
+Browser versi lama yang belum mengirim `Sec-Fetch-*` (Safari sebelum 2023)
 tetap diblokir dalam kedua kondisi, seperti pemindai.
 
 ## Lihat juga {#see-also}

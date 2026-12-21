@@ -1,9 +1,9 @@
-# Pengembangan lanjutan
+# Memperluas Shieldon
 
 [Semua dokumentasi](README.md)
 
 Shieldon dirancang agar dapat diperluas pada beberapa titik yang jelas.
-Halaman ini membahas cara menulis tahap pemeriksaan (stage) Anda sendiri dan
+Halaman ini membahas cara menulis tahap pemeriksaan Anda sendiri dan
 mendeskripsikannya, meminta pemblokiran dari suatu tahap, menambahkan driver
 CAPTCHA, menambahkan pengaturan runtime, serta mengganti store.
 
@@ -11,7 +11,7 @@ CAPTCHA, menambahkan pengaturan runtime, serta mengganti store.
 
 Tahap adalah objek apa pun yang memiliki `inspect(visitor)`, yang mengembalikan
 `Verdict` atau `None` (kontrak `shieldon.inspection.stage.Stage`). Tempatkan di
-posisi yang semestinya di dalam pipeline. Berikan juga metode `reset(visitor)`
+posisi yang semestinya di dalam alur inspeksi. Berikan juga metode `reset(visitor)`
 (`Resettable`) jika tahap tersebut menghitung per pengunjung, agar CAPTCHA
 yang berhasil diselesaikan memulai ulang hitungannya. Berikan putusannya
 `Reason.CUSTOM_RULE` dan jelaskan aturan mana yang cocok pada detailnya: log
@@ -37,7 +37,7 @@ pipeline = InspectionPipeline(
 ```
 
 Kembalikan `None` untuk membiarkan tahap berikutnya yang memutuskan. Jika
-tidak ada tahap yang memutuskan, putusan pipeline adalah
+tidak ada tahap yang memutuskan, putusan alur inspeksi adalah
 `Verdict.undecided_allow()`, yang tindakannya adalah `Action.ALLOW`: uji suatu
 putusan dengan `is_allowed()` atau `action`-nya, jangan pernah dengan
 membandingkannya dengan `Verdict.allow()`.
@@ -56,7 +56,7 @@ tanpa membangun tahapnya, sehingga tahap yang nonaktif tidak memakan biaya apa
 pun. ID-nya adalah pengenal yang disebut dalam urutan tersimpan (huruf kecil di
 awal, diikuti huruf kecil, angka, `_`, `.`, dan `-`, maksimal 64 karakter),
 jadi pertahankan ID tersebut setelah dirilis;
-[pemeriksaan urutan](rule-components.md#the-order-check) menilai tahap
+[pengecekan urutan](rule-components.md#the-order-check) menilai tahap
 berdasarkan jenis, putusan, dan biayanya.
 
 ```python
@@ -105,17 +105,17 @@ permintaan dan tidak menyimpan apa pun.
 ### Meminta pemblokiran {#asking-for-a-ban}
 
 Sebuah tahap dapat meminta firewall untuk memblokir pengunjung, seperti yang
-dilakukan honeypot dan pemeriksaan pemindai: kembalikan
+dilakukan honeypot dan probe pemindai: kembalikan
 `Verdict.deny(reason, ban=BanRequest.for_seconds(3600))` (atau
 `BanRequest.for_good()`), dan deskripsikan tahap dengan `bans=True` agar
-pemeriksaan urutan memberi peringatan apabila tahap itu dijalankan di atas
+pengecekan urutan memberi peringatan apabila tahap itu dijalankan di atas
 tahap yang meloloskan pengunjung.
 `BanRequest.for_seconds(3600).waiting_for(3, 600)` menunggu permintaan ketiga
-semacam itu dari alamat tersebut dalam 600 detik, yang dihitung di counter
-store yang Anda berikan ke `RequestedBans`. Alamat internal tidak pernah
+semacam itu dari alamat tersebut dalam 600 detik, yang dihitung di penyimpanan
+penghitung yang Anda berikan ke `RequestedBans`. Alamat internal tidak pernah
 diblokir, dan pemblokiran manual tidak pernah digantikan. Pemblokiran ini
 memicu [peringatan](alerts.md) sebagai `stage_ban`; pemblokiran permanen
-dikirim ke [edge firewall](edge-firewalls.md).
+dikirim ke [firewall edge](edge-firewalls.md).
 
 ```python
 from shieldon.inspection.ban_request import BanRequest
@@ -168,7 +168,7 @@ guard = Guard(firewall, captcha=QuestionCaptcha(), resolve=ResolveChallenge(rule
 
 Driver sungguhan mengikat jawabannya pada pengunjung dan memakainya hanya
 sekali, seperti yang dilakukan driver self-hosted dengan token bertanda tangan
-dan counter store; escape apa pun yang ditaruhnya di formulir.
+dan penyimpanan penghitung; escape apa pun yang ditaruhnya di formulir.
 
 ## Pengaturan Anda sendiri {#your-own-settings}
 
@@ -196,14 +196,14 @@ sehingga store buatan Anda sendiri tidak memerlukan kelas dasar:
 
 | Kontrak | Bawaan Shieldon | Yang disimpannya |
 |---|---|---|
-| `RuleRepository` | `SqlRuleRepository`, `InMemoryRuleRepository` | Pemblokiran dan pengizinan. |
+| `RuleRepository` | `SqlRuleRepository`, `InMemoryRuleRepository` | Pemblokiran dan izin. |
 | `LogRepository` | `SqlLogRepository`, `InMemoryLogRepository` | Permintaan yang diblokir. |
 | `SettingsRepository` | `SqlSettingsRepository`, `InMemorySettingsRepository` | Pengaturan runtime. |
 | `EdgeStateRepository` | `SqlEdgeStateRepository`, `InMemoryEdgeStateRepository` | Proses sinkronisasi edge. |
 | `CounterStore` | `SqlCounterStore`, `CacheCounterStore`, `InMemoryCounterStore` | Penghitung dan pool. |
 | `Cache` | tidak ada: tulis sendiri di atas cache Anda, lihat [Penyimpanan](storage.md#a-cache-of-your-own) | Yang disimpan oleh `CacheCounterStore` dan `CachedResolver`. |
 | `ComponentRepository` | tidak ada | [Komponen](rule-components.md#components-built-from-data). |
-| `HostnameResolver` | `SystemResolver`, `CachedResolver` | Lookup DNS. |
+| `HostnameResolver` | `SystemResolver`, `CachedResolver` | Pencarian DNS. |
 | `EventDispatcherInterface` | `EventDispatcher` | Event: objek apa pun yang memiliki `dispatch(event)`. |
 
 Rangkaian pengujian menjalankan pengujian kontrak yang sama pada setiap store
@@ -212,6 +212,6 @@ ini.
 
 ## Lihat juga {#see-also}
 
-- [Cara kerjanya](how-it-works.md): pipeline yang diikuti tahap Anda.
-- [Komponen aturan](rule-components.md): pemeriksaan urutan dan dry run.
+- [Cara kerja](how-it-works.md): alur inspeksi yang diikuti tahap Anda.
+- [Komponen aturan](rule-components.md): pengecekan urutan dan dry run.
 - [PORTING.md](../../../PORTING.md): cara port ini mengikuti kode sumber PHP.

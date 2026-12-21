@@ -32,7 +32,7 @@ export default {
           { text: 'Instalasi', link: '/guide/installation' },
           { text: 'Cara kerja', link: '/guide/how-it-works' },
           { text: 'Konfigurasi', link: '/guide/configuration' },
-          { text: 'Middleware & framework', link: '/guide/middleware' },
+          { text: 'Middleware dan framework', link: '/guide/middleware' },
         ],
       },
       {
@@ -42,7 +42,7 @@ export default {
           { text: 'Komponen aturan', link: '/guide/rule-components' },
           { text: 'Honeypot', link: '/guide/honeypot' },
           { text: 'Probe pemindai', link: '/guide/scanner-probes' },
-          { text: 'Pemblokiran lintas situs', link: '/guide/cross-site-bans' },
+          { text: 'Memblokir permintaan untuk situs lain', link: '/guide/cross-site-bans' },
           { text: 'Cookie JavaScript', link: '/guide/javascript-cookie' },
           { text: 'Driver CAPTCHA', link: '/guide/captcha' },
         ],
@@ -51,7 +51,7 @@ export default {
         text: 'Operasi',
         collapsed: true,
         items: [
-          { text: 'Pemblokiran, izin & pembersihan', link: '/guide/actions' },
+          { text: 'Pemblokiran, izin, dan pembersihan', link: '/guide/actions' },
           { text: 'Penyimpanan', link: '/guide/storage' },
           { text: 'Peringatan', link: '/guide/alerts' },
           { text: 'Firewall edge', link: '/guide/edge-firewalls' },
@@ -61,9 +61,9 @@ export default {
         ],
       },
       {
-        text: 'Ekstensi',
+        text: 'Memperluas',
         collapsed: true,
-        items: [{ text: 'Ekstensi', link: '/guide/extending' }],
+        items: [{ text: 'Memperluas Shieldon', link: '/guide/extending' }],
       },
     ],
     editLinkText: 'Edit halaman ini di GitHub',

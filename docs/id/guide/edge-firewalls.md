@@ -1,4 +1,4 @@
-# Edge firewall
+# Firewall edge
 
 [Semua dokumentasi](README.md)
 
@@ -20,9 +20,9 @@ masing-masing penyedia, dan cara membaca alamat asli klien di balik edge.
 - **Pemblokiran permanen dan pemblokiran manual**: setiap pemblokiran manual
   (dengan atau tanpa masa kedaluwarsa), pemblokiran sementara yang mengalami
   eskalasi menjadi permanen, dan pemblokiran permanen yang diminta oleh sebuah
-  stage (milik [honeypot](honeypot.md), milik
-  [pemeriksaan pemindai](scanner-probes.md), dengan `ban_seconds=None`).
-  Pemblokiran yang diminta oleh stage dengan masa kedaluwarsa tidak dikirim:
+  tahap (milik [honeypot](honeypot.md), milik
+  [probe pemindai](scanner-probes.md), dengan `ban_seconds=None`).
+  Pemblokiran yang diminta oleh tahap dengan masa kedaluwarsa tidak dikirim:
   hal itu akan membuat daftar edge sering berubah-ubah dan dapat mendorong
   pemblokiran manual melewati batas kapasitas.
 - **Pemblokiran sementara tetap berada di aplikasi.** Firewall menantang
@@ -398,11 +398,11 @@ konfigurasikan juga penanganan proxy pada framework Anda (`ProxyFix` milik
 Werkzeug, `SECURE_PROXY_SSL_HEADER` milik Django, `--forwarded-allow-ips`
 milik Uvicorn) untuk bagian aplikasi lainnya. Jika ada load balancer di antara
 edge dan aplikasi Anda, lihat
-[Menjalankan di beberapa server](several-servers.md#trusted-proxies-behind-a-load-balancer-and-an-edge).
+[Berjalan di beberapa server](several-servers.md#trusted-proxies-behind-a-load-balancer-and-an-edge).
 
 ## Lihat juga {#see-also}
 
 - [fail2ban](fail2ban.md): pemblokiran pada satu server yang diakses langsung,
   tanpa edge.
-- [Pemblokiran, pengizinan, dan pembersihan](actions.md): pemblokiran yang
+- [Pemblokiran, izin, dan pembersihan](actions.md): pemblokiran yang
   dikirim.
