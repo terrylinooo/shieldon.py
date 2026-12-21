@@ -91,12 +91,12 @@ PHP-пакета, поэтому Python-приложение и PHP-прилож
 - **[Периферийные файрволы](https://terrylinooo.github.io/shieldon.py/ru/guide/edge-firewalls.html)**: отправка
   постоянных блокировок в Cloudflare, AWS WAF, Google Cloud Armor или Azure WAF
   без облачных SDK.
-- **[Уведомления](https://terrylinooo.github.io/shieldon.py/ru/guide/alerts.html)**: Slack, Discord и Telegram с
+- **[Оповещения](https://terrylinooo.github.io/shieldon.py/ru/guide/alerts.html)**: Slack, Discord и Telegram с
   защитой от флуда.
 - **[Настройки и действия во время работы](https://terrylinooo.github.io/shieldon.py/ru/guide/actions.html)**:
   блокировка, разблокировка, разрешение, очистка и изменение лимитов без
   повторного деплоя.
-- **[Middleware](https://terrylinooo.github.io/shieldon.py/ru/guide/middleware.html)**: одно ASGI- и одно
+- **[Middleware](https://terrylinooo.github.io/shieldon.py/ru/guide/middleware.html)**: один ASGI- и один
   WSGI-middleware с рецептами для Django, Flask, FastAPI, Starlette, Litestar,
   Quart, Falcon, Pyramid, Bottle, Sanic и aiohttp.
 - **[Несколько серверов](https://terrylinooo.github.io/shieldon.py/ru/guide/several-servers.html)**: SQLite, MySQL,
@@ -218,17 +218,17 @@ counters.prune()
 - **Защита:** [Компоненты правил](https://terrylinooo.github.io/shieldon.py/ru/guide/rule-components.html),
   [Honeypot](https://terrylinooo.github.io/shieldon.py/ru/guide/honeypot.html),
   [Запросы сканеров](https://terrylinooo.github.io/shieldon.py/ru/guide/scanner-probes.html),
-  [Блокировка запросов к чужим сайтам](https://terrylinooo.github.io/shieldon.py/ru/guide/cross-site-bans.html),
+  [Блокировка запросов, сделанных для других сайтов](https://terrylinooo.github.io/shieldon.py/ru/guide/cross-site-bans.html),
   [JavaScript-cookie](https://terrylinooo.github.io/shieldon.py/ru/guide/javascript-cookie.html),
   [Драйверы CAPTCHA](https://terrylinooo.github.io/shieldon.py/ru/guide/captcha.html).
 - **Эксплуатация:** [Блокировки, разрешения и очистка](https://terrylinooo.github.io/shieldon.py/ru/guide/actions.html),
   [Хранилище](https://terrylinooo.github.io/shieldon.py/ru/guide/storage.html),
-  [Уведомления](https://terrylinooo.github.io/shieldon.py/ru/guide/alerts.html),
+  [Оповещения](https://terrylinooo.github.io/shieldon.py/ru/guide/alerts.html),
   [Периферийные файрволы](https://terrylinooo.github.io/shieldon.py/ru/guide/edge-firewalls.html),
   [Блокировка на сервере через fail2ban](https://terrylinooo.github.io/shieldon.py/ru/guide/fail2ban.html),
   [Работа на нескольких серверах](https://terrylinooo.github.io/shieldon.py/ru/guide/several-servers.html),
   [Известные ограничения](https://terrylinooo.github.io/shieldon.py/ru/guide/known-limitations.html).
-- **Расширение:** [Расширение](https://terrylinooo.github.io/shieldon.py/ru/guide/extending.html).
+- **Расширение:** [Расширение функциональности](https://terrylinooo.github.io/shieldon.py/ru/guide/extending.html).
 - **Для контрибьюторов:** в [PORTING.md](https://github.com/terrylinooo/shieldon.py/blob/main/PORTING.md) описано, как
   этот порт следует исходному коду PHP, и перечислены все намеренные отличия;
   в [CHANGELOG.md](https://github.com/terrylinooo/shieldon.py/blob/main/CHANGELOG.md) приведён список изменений по релизам.

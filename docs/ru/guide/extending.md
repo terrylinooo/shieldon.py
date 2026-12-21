@@ -44,7 +44,7 @@ pipeline = InspectionPipeline(
 Этап выполняется при каждом запросе, в потоке этого запроса: делайте его
 дешёвым, а всё медленное (базу данных, DNS) прячьте за кешем. Он не должен
 выбрасывать исключение для запроса, который не может классифицировать: этап,
-выбросивший исключение, приводит к ошибке запроса, так как фаервол
+выбросивший исключение, приводит к ошибке запроса, так как файрвол
 закрывается при отказе (fails closed).
 
 ### Описание этапа {#describing-your-stage}
@@ -103,8 +103,8 @@ stage = BlockCountries(lambda ip: "XX", {"XX"})
 
 ### Запрос блокировки {#asking-for-a-ban}
 
-Этап может попросить фаервол заблокировать посетителя — так работают ловушка
-honeypot и проверки сканеров: верните
+Этап может попросить файрвол заблокировать посетителя — так работают ловушка
+honeypot и этап запросов сканеров: верните
 `Verdict.deny(reason, ban=BanRequest.for_seconds(3600))` (или
 `BanRequest.for_good()`) и укажите `bans=True` в описании этапа, чтобы
 проверка порядка предупреждала, если этап стоит выше этапа, пропускающего
@@ -114,7 +114,7 @@ honeypot и проверки сканеров: верните
 Внутренние адреса никогда не блокируются, а ручная блокировка никогда не
 заменяется. О такой блокировке отправляется [оповещение](alerts.md) с типом
 `stage_ban`; бессрочная блокировка отправляется на
-[периферийные фаерволы](edge-firewalls.md).
+[периферийные файрволы](edge-firewalls.md).
 
 ```python
 from shieldon.inspection.ban_request import BanRequest
@@ -187,7 +187,7 @@ schema = SettingsSchema.defaults().with_settings(
 ```
 
 Передайте схему в `Settings.resolve()` и `UpdateSettings`; см.
-[Runtime-настройки](configuration.md#run-time-settings).
+[Настройки времени выполнения](configuration.md#run-time-settings).
 
 ## Другие хранилища {#other-stores}
 
@@ -198,7 +198,7 @@ schema = SettingsSchema.defaults().with_settings(
 |---|---|---|
 | `RuleRepository` | `SqlRuleRepository`, `InMemoryRuleRepository` | Блокировки и разрешения. |
 | `LogRepository` | `SqlLogRepository`, `InMemoryLogRepository` | Заблокированные запросы. |
-| `SettingsRepository` | `SqlSettingsRepository`, `InMemorySettingsRepository` | Runtime-настройки. |
+| `SettingsRepository` | `SqlSettingsRepository`, `InMemorySettingsRepository` | Настройки времени выполнения. |
 | `EdgeStateRepository` | `SqlEdgeStateRepository`, `InMemoryEdgeStateRepository` | Запуски синхронизации с периферией. |
 | `CounterStore` | `SqlCounterStore`, `CacheCounterStore`, `InMemoryCounterStore` | Счётчики и пулы. |
 | `Cache` | нет: напишите свой поверх вашего кеша, см. [Хранилище](storage.md#a-cache-of-your-own) | То, что хранят `CacheCounterStore` и `CachedResolver`. |
@@ -210,9 +210,9 @@ schema = SettingsSchema.defaults().with_settings(
 поставляемого с Shieldon; запустите их и для своего хранилища из репозитория
 пакета.
 
-## Смотрите также {#see-also}
+## См. также {#see-also}
 
-- [Как это работает](how-it-works.md): конвейер, к которому присоединяется
+- [Принцип работы](how-it-works.md): конвейер, к которому присоединяется
   ваш этап.
 - [Компоненты правил](rule-components.md): проверка порядка и пробный запуск.
 - [PORTING.md](../../../PORTING.md): как порт следует исходному коду на PHP.

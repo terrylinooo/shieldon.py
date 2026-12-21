@@ -20,7 +20,7 @@ Shieldon for Python настраивается в коде: вы создаёт�
 | `IpRule` | | `allow=()`, `deny=()`, `deny_all=False`. Адреса и диапазоны CIDR, IPv4 и IPv6. |
 | `RuleListRule` | репозиторий правил, часы | `escalation=None`: `Escalation(attempts=10, within=5, reset_after=1800)` превращает повторяющиеся временные блокировки в постоянные. |
 | `TrustedBotRule` | резолвер, хранилище счётчиков, часы | `bots=None` (`TrustedBot.defaults()`: Google, Bing, Yahoo, Yandex, Facebook, Twitter), `deny_impostors=True`, `lookups_per_client=10` и `lookups_total=100` (в минуту; `None` — без глобального лимита), `remember_verified=3600`, `remember_impostors=300`, `ipv6_prefix=64`. |
-| `HoneypotRule` | файл ловушек или набор ловушек | `ban_seconds=86400` (`None` — навсегда), `crawlers=()`, `ban_cross_site=False`. См. [Ханипот](honeypot.md). |
+| `HoneypotRule` | файл ловушек или набор ловушек | `ban_seconds=86400` (`None` — навсегда), `crawlers=()`, `ban_cross_site=False`. См. [Honeypot](honeypot.md). |
 | `ProbeRule` | каталог проб | `ban_seconds=86400`, `ban_after=3`, `ban_window=600`, `crawlers=()`, `ban_cross_site=False`, `routes=None`. См. [Запросы сканеров](scanner-probes.md). |
 | `UserAgentRule` | | `deny=()` (фрагменты в виде обычного текста, без учёта регистра), `deny_empty=False`. |
 | `HeaderRule` | | `deny=None` (имя заголовка, сопоставленное с фрагментами), `require=()` (заголовки, которые обязательно должны быть отправлены, например `Accept-Language`). |
@@ -35,9 +35,9 @@ Shieldon for Python настраивается в коде: вы создаёт�
 
 | Аргумент | Назначение |
 |---|---|
-| `events` | Диспетчер событий для журналов и [уведомлений](alerts.md). `EventDispatcher` — минимальная реализация. |
+| `events` | Диспетчер событий для журналов и [оповещений](alerts.md). `EventDispatcher` — минимальная реализация. |
 | `temporary_bans` | `TemporaryBans(rules, clock, seconds=3600)`: блокирует посетителя, отправленного на проверку, пока он не решит CAPTCHA. См. [Блокировки](how-it-works.md#bans). |
-| `requested_bans` | `RequestedBans(rules, clock, counters=None, ipv6_prefix=64)`: сохраняет блокировки, которые запрашивают ханипот, запросы сканеров и ваши собственные этапы. Без `counters` блокирует при первом же запросе, не дожидаясь `ban_after`. |
+| `requested_bans` | `RequestedBans(rules, clock, counters=None, ipv6_prefix=64)`: сохраняет блокировки, которые запрашивают honeypot, запросы сканеров и ваши собственные этапы. Без `counters` блокирует при первом же запросе, не дожидаясь `ban_after`. |
 | `clock` | Часы для времени событий; по умолчанию `SystemClock`. |
 
 Полный конвейер в порядке, в котором имеет смысл располагать этапы
@@ -98,10 +98,10 @@ firewall = Firewall(
 | `rules.user_agent.*`, `rules.header.require`, `rules.rdns.*`, `rules.trusted_bots.deny_impostors` | Параметры остальных правил. |
 | `filters.frequency.per_second` ... `per_day`, `filters.cookie.*`, `filters.referer.*`, `filters.multi_session.*`, `filters.session_limit.*` | Лимиты и окна фильтров. |
 | `bans.temporary_seconds`, `bans.escalation.*` | Длительность временной блокировки и эскалация. |
-| `honeypot.*`, `probes.*` | Блокировки, группы, шаблоны и исключения ханипота и запросов сканеров. |
-| `captcha.driver`, `pages.show_reason`, `pages.contact_url`, `logs.retention_days`, `notifications.events` | Имя драйвера CAPTCHA, параметры страниц, срок хранения журналов и события для уведомлений. |
+| `honeypot.*`, `probes.*` | Блокировки, группы, шаблоны и исключения honeypot и запросов сканеров. |
+| `captcha.driver`, `pages.show_reason`, `pages.contact_url`, `logs.retention_days`, `notifications.events` | Имя драйвера CAPTCHA, параметры страниц, срок хранения журналов и события для оповещений. |
 | `pipeline.order`, `pipeline.enabled`, `pipeline.disabled` | Порядок этапов и их переключатели; см. [Компоненты правил](rule-components.md). |
-| `edge.*` | [Пограничные файрволы](edge-firewalls.md), включая их учётные данные. |
+| `edge.*` | [Периферийные файрволы](edge-firewalls.md), включая их учётные данные. |
 
 Shieldon хранит и проверяет эти значения; ваш код читает их при создании
 этапов (см. ниже), поэтому ключ, который вы никогда не читаете, ничего не
@@ -157,7 +157,7 @@ update({}, forget=["filters.frequency.per_minute"])  # the static value applies 
 - Передайте диспетчер событий (`events=`), и после каждого изменения будет
   отправляться событие `SettingsUpdated`.
 - Собственные настройки добавляются через `schema.with_settings(...)`; см.
-  [Расширение](extending.md#your-own-settings).
+  [Расширение функциональности](extending.md#your-own-settings).
 
 ### Применение изменений без перезапуска {#applying-changes-without-a-restart}
 
@@ -232,8 +232,8 @@ app = AsgiMiddleware(app, current_guard)  # or WsgiMiddleware
 
 ### Учётные данные {#credentials}
 
-Учётные данные пограничных провайдеров (`edge.providers.cloudflare.api_token`,
-...) тоже можно хранить в настройках, чтобы подключать пограничный файрвол
+Учётные данные периферийных провайдеров (`edge.providers.cloudflare.api_token`,
+...) тоже можно хранить в настройках, чтобы подключать периферийный файрвол
 без деплоя. Они хранятся в зашифрованном виде и никогда открытым текстом:
 передайте `UpdateSettings` объект `SecretBox` (`secrets=`) — объект с
 методами `seal(secret) -> str` и `open(sealed) -> str` поверх вашего
@@ -299,4 +299,4 @@ debug_guard = Guard(firewall, captcha=captcha, resolve=resolve, pages=DefaultPag
 - [Установка](installation.md).
 - [Блокировки, разрешения и очистка](actions.md): действия, изменяющие
   правила и настройки.
-- [Расширение](extending.md#your-own-settings): собственные настройки.
+- [Расширение функциональности](extending.md#your-own-settings): собственные настройки.

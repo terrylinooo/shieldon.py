@@ -53,7 +53,7 @@ export default {
         items: [
           { text: 'Блокировки, разрешения и очистка', link: '/guide/actions' },
           { text: 'Хранилище', link: '/guide/storage' },
-          { text: 'Уведомления', link: '/guide/alerts' },
+          { text: 'Оповещения', link: '/guide/alerts' },
           { text: 'Периферийные файрволы', link: '/guide/edge-firewalls' },
           { text: 'Блокировка через fail2ban', link: '/guide/fail2ban' },
           { text: 'Работа на нескольких серверах', link: '/guide/several-servers' },
@@ -63,12 +63,12 @@ export default {
       {
         text: 'Расширение',
         collapsed: true,
-        items: [{ text: 'Расширение', link: '/guide/extending' }],
+        items: [{ text: 'Расширение функциональности', link: '/guide/extending' }],
       },
     ],
     editLinkText: 'Редактировать эту страницу на GitHub',
     footer: {
-      message: 'Распространяется под лицензией MIT License.',
+      message: 'Распространяется под лицензией MIT.',
       copyright: 'Shieldon for Python · Terry Lin (terryl.in)',
     },
     outlineLabel: 'На этой странице',
@@ -157,7 +157,7 @@ export default {
       },
       {
         title: 'Любой Python-фреймворк',
-        desc: 'Одно ASGI- и одно WSGI-middleware, с рецептами для Django, Flask, FastAPI, Starlette, Litestar, Quart, Falcon, Pyramid, Bottle, Sanic и aiohttp.',
+        desc: 'Один ASGI- и один WSGI-middleware, с рецептами для Django, Flask, FastAPI, Starlette, Litestar, Quart, Falcon, Pyramid, Bottle, Sanic и aiohttp.',
       },
       {
         title: 'Синхронизация с периферией',

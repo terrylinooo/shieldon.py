@@ -17,7 +17,7 @@
 - База данных для сохранённых правил, журналов и настроек: SQLite, входящая
   в стандартную библиотеку, или MySQL, MariaDB и PostgreSQL через
   установленный вами драйвер DB-API 2.0 (PyMySQL, mysqlclient, MySQL Connector,
-  MariaDB Connector, psycopg, psycopg2 или pg8000). См. [Хранилища](storage.md).
+  MariaDB Connector, psycopg, psycopg2 или pg8000). См. [Хранилище](storage.md).
 - Хранилище счётчиков, общее для всех воркеров: база данных (`SqlCounterStore`)
   или ваш собственный кэш, например Redis (`CacheCounterStore`).
 - Любой фреймворк, поддерживающий WSGI (PEP 3333) или ASGI 3, либо вовсе без
@@ -153,12 +153,12 @@ asgi_app = AsgiMiddleware(asgi_app, guard, VisitorFactory(trusted_proxies=["10.0
 asgi_app = AsgiMiddleware(asgi_app, guard, VisitorFactory.for_edge(TrustedEdge.CLOUDFLARE))
 ```
 
-- **За пограничным сервисом (edge)** `VisitorFactory.for_edge()` считывает
+- **За периферийным сервисом (edge)** `VisitorFactory.for_edge()` считывает
   адрес клиента из заголовка этого сервиса, и только если соединение пришло
-  из его опубликованных диапазонов адресов. Если между пограничным сервисом
+  из его опубликованных диапазонов адресов. Если между периферийным сервисом
   и приложением стоит ваш собственный балансировщик, укажите и его
   (`proxies=[...]`). См.
-  [Реальный IP клиента за пограничным сервисом](edge-firewalls.md#the-real-client-ip-behind-an-edge).
+  [Реальный IP клиента за периферийным сервисом](edge-firewalls.md#the-real-client-ip-behind-an-edge).
 - **За собственным балансировщиком нагрузки или обратным прокси** укажите
   их адреса в `trusted_proxies`; Shieldon проходит `X-Forwarded-For` справа
   налево, пропуская эти адреса.
@@ -197,4 +197,4 @@ counters.prune()  # SqlCounterStore only: expired counters
 - [Принцип работы](how-it-works.md): что middleware делает с каждым
   запросом.
 - [Конфигурация](configuration.md): параметры каждого этапа.
-- [Хранилища](storage.md): MySQL, MariaDB и PostgreSQL.
+- [Хранилище](storage.md): MySQL, MariaDB и PostgreSQL.
