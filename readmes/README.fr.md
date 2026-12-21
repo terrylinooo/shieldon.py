@@ -91,7 +91,7 @@ du pare-feu du serveur. Consultez
 - **[Composants de règles](https://terrylinooo.github.io/shieldon.py/fr/guide/rule-components.html)** : réordonnez
   et activez/désactivez les étapes à l'exécution, sous le contrôle d'un juge
   d'ordre, et construisez des règles à partir de données.
-- **[Pare-feu en périphérie](https://terrylinooo.github.io/shieldon.py/fr/guide/edge-firewalls.html)** :
+- **[Pare-feux en périphérie](https://terrylinooo.github.io/shieldon.py/fr/guide/edge-firewalls.html)** :
   bannissements permanents poussés vers Cloudflare, AWS WAF, Google Cloud Armor
   ou Azure WAF, sans SDK cloud.
 - **[Alertes](https://terrylinooo.github.io/shieldon.py/fr/guide/alerts.html)** : Slack, Discord et Telegram, avec
@@ -227,7 +227,7 @@ La documentation complète est disponible sur
 - **Opérations :** [Bannissements, autorisations et nettoyage](https://terrylinooo.github.io/shieldon.py/fr/guide/actions.html),
   [Stockage](https://terrylinooo.github.io/shieldon.py/fr/guide/storage.html),
   [Alertes](https://terrylinooo.github.io/shieldon.py/fr/guide/alerts.html),
-  [Pare-feu en périphérie](https://terrylinooo.github.io/shieldon.py/fr/guide/edge-firewalls.html),
+  [Pare-feux en périphérie](https://terrylinooo.github.io/shieldon.py/fr/guide/edge-firewalls.html),
   [Blocage sur le serveur avec fail2ban](https://terrylinooo.github.io/shieldon.py/fr/guide/fail2ban.html),
   [Fonctionnement sur plusieurs serveurs](https://terrylinooo.github.io/shieldon.py/fr/guide/several-servers.html),
   [Limitations connues](https://terrylinooo.github.io/shieldon.py/fr/guide/known-limitations.html).

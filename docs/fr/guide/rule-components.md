@@ -189,7 +189,8 @@ désactivée à l'issue de l'opération ; toute étape qu'il omet est activée.
 `layout.to_settings()` les valeurs à enregistrer et les clés à oublier
 pour un layout à vous. Deux personnes enregistrant en même temps peuvent
 chacune passer la vérification séparément ; posez votre propre verrou
-autour de la modification si votre page d'administration le permet.
+autour de la modification si votre page d'administration autorise des
+enregistrements simultanés.
 
 ## Composants construits à partir de données {#components-built-from-data}
 

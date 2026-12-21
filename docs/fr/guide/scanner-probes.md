@@ -212,7 +212,7 @@ Le reste fonctionne comme pour le [pot de miel](honeypot.md#hits-that-do-not-ban
 - Une requête de navigateur émise pour un autre site (une balise `<img>`
   sur la page de quelqu'un pointant vers `/.env`) est refusée mais non
   bannie, à moins de passer `ban_cross_site=True` ; consultez
-  [Bannir les requêtes émises pour d'autres sites](cross-site-bans.md)
+  [Bannir les requêtes destinées à d'autres sites](cross-site-bans.md)
   pour savoir ce que cette option intercepte et ce qu'elle n'intercepte
   pas.
 
@@ -227,6 +227,6 @@ commençant par un point.
 ## Voir aussi {#see-also}
 
 - [Pot de miel](honeypot.md).
-- [Bannir les requêtes émises pour d'autres sites](cross-site-bans.md).
+- [Bannir les requêtes destinées à d'autres sites](cross-site-bans.md).
 - [Composants de règles](rule-components.md#try-a-request) : tester un
   chemin sur le pipeline.

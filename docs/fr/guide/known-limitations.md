@@ -18,7 +18,7 @@ devez connaître avant de vous y fier.
   est hors service, les requêtes traversant le middleware échouent au lieu de
   passer sans vérification (consultez
   [Installation](installation.md#create-the-tables)).
-- **Le cœur est synchrone.** Les magasins et les résolutions DNS sont
+- **Le cœur est synchrone.** Les stockages et les résolutions DNS sont
   bloquants. Le middleware ASGI exécute le pare-feu dans un thread worker
   (`asyncio.to_thread`), de sorte que la boucle d'événements n'attend jamais,
   mais chaque requête occupe un thread de l'exécuteur par défaut pendant son
@@ -47,7 +47,7 @@ devez connaître avant de vous y fier.
   application web ne doit pas s'exécuter en tant que root ; nftables et
   iptables sont donc laissés intacts par conception. Pour rejeter les clients
   bannis avant l'exécution de Python, utilisez les
-  [pare-feux périphériques](edge-firewalls.md), ou [fail2ban](fail2ban.md)
+  [pare-feux en périphérie](edge-firewalls.md), ou [fail2ban](fail2ban.md)
   sur un serveur unique atteint directement.
 
 ## Voir aussi {#see-also}

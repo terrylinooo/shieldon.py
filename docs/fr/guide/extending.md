@@ -5,7 +5,7 @@
 Shieldon est conçu pour être étendu à quelques points bien définis. Cette
 page explique comment écrire votre propre étape et la décrire, demander un
 bannissement depuis une étape, ajouter un pilote CAPTCHA, ajouter des
-paramètres d'exécution et remplacer les magasins.
+paramètres d'exécution et remplacer les stockages.
 
 ## Votre propre étape {#your-own-stage}
 
@@ -110,11 +110,11 @@ pot de miel et les sondes de scanners : renvoyez
 vérification de l'ordre avertisse lorsqu'elle s'exécute au-dessus d'une étape
 qui laisse passer les visiteurs.
 `BanRequest.for_seconds(3600).waiting_for(3, 600)` attend la troisième requête
-de ce type provenant de l'adresse en 600 secondes, comptée dans le magasin de
+de ce type provenant de l'adresse en 600 secondes, comptée dans le stockage de
 compteurs que vous donnez à `RequestedBans`. Une adresse interne n'est jamais
 bannie, et un bannissement manuel n'est jamais remplacé. Le bannissement fait
 l'objet d'une [alerte](alerts.md) en tant que `stage_ban` ; un bannissement
-définitif est poussé vers les [pare-feux périphériques](edge-firewalls.md).
+définitif est poussé vers les [pare-feux en périphérie](edge-firewalls.md).
 
 ```python
 from shieldon.inspection.ban_request import BanRequest
@@ -166,7 +166,7 @@ guard = Guard(firewall, captcha=QuestionCaptcha(), resolve=ResolveChallenge(rule
 ```
 
 Un vrai pilote lie sa réponse au visiteur et ne l'accepte qu'une fois, comme
-le font les pilotes auto-hébergés avec leurs jetons signés et le magasin de
+le font les pilotes auto-hébergés avec leurs jetons signés et le stockage de
 compteurs ; échappez tout ce qu'il place dans le formulaire.
 
 ## Vos propres paramètres {#your-own-settings}
@@ -188,10 +188,10 @@ schema = SettingsSchema.defaults().with_settings(
 Donnez le schéma à `Settings.resolve()` et à `UpdateSettings` ; consultez
 [Paramètres d'exécution](configuration.md#run-time-settings).
 
-## Autres magasins {#other-stores}
+## Autres stockages {#other-stores}
 
-Chaque magasin est un contrat (un `typing.Protocol` dans
-`shieldon.contracts`), si bien qu'un magasin de votre cru n'a besoin d'aucune
+Chaque stockage est un contrat (un `typing.Protocol` dans
+`shieldon.contracts`), si bien qu'un stockage de votre cru n'a besoin d'aucune
 classe de base :
 
 | Contrat | Implémentations de Shieldon | Ce qu'il conserve |
@@ -199,14 +199,14 @@ classe de base :
 | `RuleRepository` | `SqlRuleRepository`, `InMemoryRuleRepository` | Bannissements et autorisations. |
 | `LogRepository` | `SqlLogRepository`, `InMemoryLogRepository` | Requêtes bloquées. |
 | `SettingsRepository` | `SqlSettingsRepository`, `InMemorySettingsRepository` | Paramètres d'exécution. |
-| `EdgeStateRepository` | `SqlEdgeStateRepository`, `InMemoryEdgeStateRepository` | Les exécutions de la synchronisation périphérique. |
+| `EdgeStateRepository` | `SqlEdgeStateRepository`, `InMemoryEdgeStateRepository` | Les exécutions de la synchronisation en périphérie. |
 | `CounterStore` | `SqlCounterStore`, `CacheCounterStore`, `InMemoryCounterStore` | Compteurs et bassins. |
 | `Cache` | aucune : écrivez-en une au-dessus de votre cache, consultez [Stockage](storage.md#a-cache-of-your-own) | Ce que conservent `CacheCounterStore` et `CachedResolver`. |
 | `ComponentRepository` | aucune | [Composants](rule-components.md#components-built-from-data). |
 | `HostnameResolver` | `SystemResolver`, `CachedResolver` | Résolutions DNS. |
 | `EventDispatcherInterface` | `EventDispatcher` | Événements : n'importe quel objet doté de `dispatch(event)`. |
 
-La suite de tests exécute les mêmes tests de contrat sur chaque magasin
+La suite de tests exécute les mêmes tests de contrat sur chaque stockage
 fourni par Shieldon ; exécutez-les aussi sur le vôtre, depuis le dépôt du
 paquet.
 

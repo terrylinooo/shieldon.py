@@ -85,11 +85,11 @@ requêtes POST vers le chemin du défi (`limit_req` de nginx, par exemple).
 
 Les trois pilotes auto-hébergés ne conservent aucune session : le formulaire
 transporte un jeton lié à l'adresse IP du visiteur, valable pour un seul essai
-et consommé dans le magasin de compteurs. Il est signé avec le `secret` que
+et consommé dans le stockage de compteurs. Il est signé avec le `secret` que
 vous donnez au pilote, d'au moins 16 octets, conservé sur le serveur. Sur
-plusieurs serveurs, chacun doit disposer du même secret et du même magasin de
+plusieurs serveurs, chacun doit disposer du même secret et du même stockage de
 compteurs ; consultez
-[Exécution sur plusieurs serveurs](several-servers.md).
+[Fonctionnement sur plusieurs serveurs](several-servers.md).
 
 ## Preuve de travail {#proof-of-work}
 

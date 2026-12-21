@@ -2,7 +2,7 @@
 
 [Toute la documentation](README.md)
 
-Shieldon pour Python se configure dans le code : vous construisez les
+Shieldon for Python se configure dans le code : vous construisez les
 étapes avec leurs options et les remettez au `Firewall`. Certaines options
 peuvent aussi être modifiées à l'exécution, stockées en base de données et
 superposées à votre configuration statique. Cette page répertorie les

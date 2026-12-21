@@ -161,7 +161,7 @@ asgi_app = AsgiMiddleware(asgi_app, guard, VisitorFactory.for_edge(TrustedEdge.C
   provient des plages publiées par celle-ci. Si un répartiteur de charge qui
   vous appartient se trouve entre la périphérie et votre application,
   listez-le également (`proxies=[...]`). Consultez
-  [La véritable IP du client derrière une périphérie](edge-firewalls.md#the-real-client-ip-behind-an-edge).
+  [L'adresse IP réelle du client derrière une périphérie](edge-firewalls.md#the-real-client-ip-behind-an-edge).
 - **Derrière un répartiteur de charge ou un proxy inverse qui vous
   appartient**, listez ses adresses dans `trusted_proxies` ; Shieldon
   parcourt `X-Forwarded-For` depuis la droite en les ignorant.

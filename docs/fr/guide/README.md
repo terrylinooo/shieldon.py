@@ -1,6 +1,6 @@
-# Documentation de Shieldon pour Python
+# Documentation de Shieldon for Python
 
-Les guides pour installer, configurer et exploiter Shieldon pour Python, un
+Les guides pour installer, configurer et exploiter Shieldon for Python, un
 pare-feu d'application web pour toute application web Python, fourni avec
 un middleware ASGI et WSGI. Commencez par [Installation](installation.md) et
 [Comment ça fonctionne](how-it-works.md) ; le reste peut se lire dans

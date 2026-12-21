@@ -50,7 +50,7 @@ puisse retourner le pot de miel contre vos propres visiteurs :
   visiteurs peut alors placer un piège dans une balise `<img>` et les
   faire bannir. Un piège étant caché dans vos scripts, une page doit lire
   votre bundle pour en trouver un ; voir
-  [Bannir les requêtes émises pour d'autres sites](cross-site-bans.md).
+  [Bannir les requêtes destinées à d'autres sites](cross-site-bans.md).
 - Une adresse interne (boucle locale, privée, CGNAT). Derrière un proxy
   auquel la `VisitorFactory` ne fait pas confiance, chaque client
   ressemble au proxy ; le bannir bloquerait tout le monde. Déclarez
@@ -169,4 +169,4 @@ de les pointer vers le site.
 
 - [Sondes de scanners](scanner-probes.md) : l'autre étape qui bannit pour
   une URL qu'aucun visiteur ne demande.
-- [Bannir les requêtes émises pour d'autres sites](cross-site-bans.md).
+- [Bannir les requêtes destinées à d'autres sites](cross-site-bans.md).

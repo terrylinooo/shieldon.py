@@ -4,10 +4,10 @@
 
 Ce que fait un administrateur (bannir une adresse, lever un bannissement, en
 autoriser une, purger ce qui a expiré) est une *action* : une petite classe
-que vous construisez une fois avec ses magasins et que vous appelez avec les
+que vous construisez une fois avec ses stockages et que vous appelez avec les
 valeurs de la requête. Les actions émettent un événement pour chaque
 modification, si bien que les [alertes](alerts.md), les journaux et la
-[synchronisation edge](edge-firewalls.md) suivent. Cette page couvre les
+[synchronisation en périphérie](edge-firewalls.md) suivent. Cette page couvre les
 bannissements et les autorisations, la lecture des règles stockées et des
 journaux, ainsi que le nettoyage. Le paquet PHP propose la même chose via son
 panneau d'administration, ses commandes Artisan et son API REST ; ici, vous les
@@ -40,12 +40,12 @@ ResetCounters(pipeline, events)("192.0.2.10")  # the filters start counting over
   dehors de l'intervalle allant d'une seconde à cent ans (omettez-la pour un
   bannissement définitif).
 - Un bannissement manuel est refusé, sans défi : un CAPTCHA ne peut pas le
-  lever. Il est poussé vers les [pare-feu edge](edge-firewalls.md), avec ou
+  lever. Il est poussé vers les [pare-feux en périphérie](edge-firewalls.md), avec ou
   sans expiration.
 - Après `UnbanIp`, les filtres peuvent encore soumettre l'adresse à un défi
   pour ce qu'ils ont compté ; `ResetCounters` réinitialise ces compteurs.
 - `KeepOffEdge(update)(["198.51.100.7"])` ajoute des adresses à
-  `edge.never_block`, de sorte que la prochaine synchronisation edge les
+  `edge.never_block`, de sorte que la prochaine synchronisation en périphérie les
   retire de chaque fournisseur tandis que le pare-feu continue de les bannir.
 - `ArrangePipeline` enregistre un nouvel ordre des étapes ; voir
   [Composants de règles](rule-components.md#changing-the-order-at-run-time).
@@ -111,11 +111,11 @@ counters.prune()  # SqlCounterStore: expired counters
 `log_days=None` conserve toutes les entrées de journal ; sinon, la valeur va
 de 1 à 36 500. L'action émet `ExpiredPruned`. Avec plusieurs serveurs,
 exécutez-la sur un seul, ou entourez-la d'un verrou de votre cru ; consultez
-[Exécution sur plusieurs serveurs](several-servers.md).
+[Fonctionnement sur plusieurs serveurs](several-servers.md).
 
 ## Événements {#events}
 
-Chaque action émet son événement via le répartiteur que vous lui donnez :
+Chaque action émet son événement via le distributeur d'événements que vous lui donnez :
 
 | Événement | Quand |
 |---|---|

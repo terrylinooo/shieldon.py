@@ -1,4 +1,4 @@
-# Bannir les requêtes effectuées pour d'autres sites
+# Bannir les requêtes destinées à d'autres sites
 
 [Toute la documentation](README.md)
 

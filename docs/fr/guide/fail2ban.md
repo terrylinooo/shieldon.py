@@ -5,7 +5,7 @@
 Shieldon ne modifie pas le pare-feu du serveur lui-même (iptables, nftables).
 Cette page montre comment un serveur unique que les visiteurs atteignent
 directement peut tout de même rejeter les adresses bannies avant qu'elles
-n'atteignent Python : un listener de votre cru écrit chaque bannissement
+n'atteignent Python : un écouteur de votre cru écrit chaque bannissement
 permanent dans un journal, et
 [fail2ban](https://github.com/fail2ban/fail2ban) le lit.
 
@@ -13,10 +13,10 @@ permanent dans un journal, et
 
 Modifier le pare-feu du serveur nécessite les droits root, que votre
 application web ne doit jamais posséder, et derrière un CDN, un répartiteur
-de charge ou un reverse proxy, le serveur ne voit que l'adresse du proxy ; un
+de charge ou un proxy inverse, le serveur ne voit que l'adresse du proxy ; un
 bannissement à ce niveau bloquerait donc le proxy, et avec lui tous les
 visiteurs. Derrière une périphérie, utilisez plutôt
-[Pare-feux périphériques](edge-firewalls.md).
+[Pare-feux en périphérie](edge-firewalls.md).
 
 fail2ban s'exécute en tant que root de son côté et lit un journal. Écrivez
 une ligne par bannissement permanent dans un journal dédié. Les
@@ -26,7 +26,7 @@ CAPTCHA les lève, ce qu'une connexion rejetée ne permettrait jamais.
 ## Écrire les bannissements dans un journal {#write-the-bans-to-a-log}
 
 Écoutez `IpBanned` et `BanEscalated` avec le module `logging` de la
-bibliothèque standard, sur le dispatcher que vous donnez au `Firewall` et aux
+bibliothèque standard, sur le distributeur d'événements que vous donnez au `Firewall` et aux
 actions :
 
 ```python
@@ -59,14 +59,14 @@ firewall = Firewall(pipeline, events, TemporaryBans(rules, clock, seconds=3600))
 ```
 
 `DesiredBlocklist.pushes()` est le test utilisé par la
-[synchronisation périphérique](edge-firewalls.md#what-is-pushed) : il accepte
+[synchronisation en périphérie](edge-firewalls.md#what-is-pushed) : il accepte
 les bannissements manuels et les bannissements demandés par une étape sans
 expiration, et exclut les bannissements temporaires ainsi que les
 bannissements d'étape qui expirent d'eux-mêmes, comme la durée d'un jour du
 [pot de miel](honeypot.md) et des [sondes de scanners](scanner-probes.md).
 Ceux-ci dureraient sinon le `bantime` de fail2ban (une semaine ci-dessous) au
 lieu d'un jour. Un bannissement escaladé arrive sous forme de
-`BanEscalated`. Donnez le même dispatcher à `BanIp` afin que les
+`BanEscalated`. Donnez le même distributeur d'événements à `BanIp` afin que les
 bannissements manuels soient eux aussi écrits.
 
 Chaque bannissement écrit une ligne telle que
@@ -116,7 +116,7 @@ ignoreip    = 127.0.0.1/8 ::1
 
 ## Voir aussi {#see-also}
 
-- [Pare-feux périphériques](edge-firewalls.md) : les mêmes bannissements
+- [Pare-feux en périphérie](edge-firewalls.md) : les mêmes bannissements
   poussés vers un CDN ou un WAF cloud.
 - [Bannissements, autorisations et nettoyage](actions.md#events) : les
   événements émis par Shieldon.

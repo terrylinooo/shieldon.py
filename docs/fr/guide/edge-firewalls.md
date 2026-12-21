@@ -1,8 +1,8 @@
-# Pare-feux périphériques
+# Pare-feux en périphérie
 
 [Toute la documentation](README.md)
 
-Shieldon décide qui est banni ; un pare-feu périphérique (Cloudflare, AWS WAF,
+Shieldon décide qui est banni ; un pare-feu en périphérie (Cloudflare, AWS WAF,
 Google Cloud Armor, Azure WAF) peut bloquer ces clients avant qu'ils
 n'atteignent le serveur. Cette page explique ce qui est poussé et ce qui ne
 l'est jamais, la mise en place de la synchronisation, la configuration et les
@@ -68,7 +68,7 @@ RSA intégré. Rien ici ne s'exécute sur le chemin des requêtes, donc une pann
 ## Mise en place {#setting-it-up}
 
 Exécutez la synchronisation depuis cron, par exemple toutes les cinq minutes,
-sur un seul serveur, avec le même magasin de règles que votre application :
+sur un seul serveur, avec le même stockage de règles que votre application :
 
 ```python
 import os
@@ -410,7 +410,7 @@ configurez aussi la gestion des proxys de votre framework (`ProxyFix` de
 Werkzeug, `SECURE_PROXY_SSL_HEADER` de Django, `--forwarded-allow-ips`
 d'Uvicorn) pour le reste de l'application. Avec un répartiteur de charge
 entre la périphérie et votre application, consultez
-[Exécution sur plusieurs serveurs](several-servers.md#trusted-proxies-behind-a-load-balancer-and-an-edge).
+[Fonctionnement sur plusieurs serveurs](several-servers.md#trusted-proxies-behind-a-load-balancer-and-an-edge).
 
 ## Voir aussi {#see-also}
 

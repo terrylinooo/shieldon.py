@@ -26,7 +26,7 @@ ce que le filtre ne bloque pas.
    )
    ```
 
-2. Affichez son script dans le `<head>` de chaque page protégée par le
+2. Insérez son script dans le `<head>` de chaque page protégée par le
    pare-feu, avant vos propres scripts. `cookie_filter.script(nonce)` le
    renvoie, avec votre nonce Content-Security-Policy si vous en passez un :
 
@@ -57,7 +57,7 @@ requête est de type AJAX :
 
 | Requête | Possède le cookie ? |
 |---|---|
-| `fetch` / XHR / htmx depuis une page ayant affiché le script | Oui, sur le même hôte. |
+| `fetch` / XHR / htmx depuis une page ayant inséré le script | Oui, sur le même hôte. |
 | Une application monopage dont le HTML n'est pas rendu par votre application Python, sur le même hôte | Uniquement si l'application définit elle-même le cookie (ci-dessous). |
 | Un front-end sur un autre hôte (`app.example.com` appelant `api.example.com`) | Non : le cookie est défini uniquement pour l'hôte de la page. |
 | curl, applications mobiles, webhooks, autres serveurs, clients API | Non. |

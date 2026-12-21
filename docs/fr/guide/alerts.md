@@ -5,7 +5,7 @@
 Shieldon vous prévient lorsqu'il bannit une adresse : sur Slack, sur Discord ou
 sur Telegram, via le client HTTP de la bibliothèque standard, sans aucun paquet
 supplémentaire. Cette page couvre la configuration des canaux, leur test, le
-choix des événements, la protection contre l'inondation, l'envoi des alertes
+choix des événements, la protection contre la saturation, l'envoi des alertes
 après la réponse et vos propres canaux.
 
 ## Configurer les canaux {#setting-up-the-channels}
@@ -106,16 +106,16 @@ administrateur de la modifier.
   `(exception, channel) -> None` (le logger `shieldon.alerts` par défaut).
   Journalisez `AlertLog.describe(exception)`, qui ne cite jamais d'URL ni de
   jeton, plutôt que l'exception elle-même. Rien n'est réessayé.
-- **Protection contre l'inondation.** Avec un `AlertThrottle`, une alerte de
+- **Protection contre la saturation.** Avec un `AlertThrottle`, une alerte de
   chaque type part par fenêtre, de 10 minutes par défaut. Les bannissements qui
   suivent sont comptés et, une fois la fenêtre écoulée, un seul résumé indique
   combien il y en a eu (« example.com: 37 more temporary bans during this
   period »). Le résumé part avec la première alerte d'une fenêtre ultérieure ;
   pour l'envoyer même lorsqu'aucun bannissement ne suit, appelez
   `alerts.flush()` depuis une tâche planifiée au moins une fois par fenêtre,
-  avec un `alerts` construit de la même manière (même magasin, mêmes `window`,
+  avec un `alerts` construit de la même manière (même stockage, mêmes `window`,
   `scope` et `kinds`). Les fenêtres suivent l'horloge (10:00, 10:10, ...), et
-  non le premier bannissement. Le compteur réside dans le magasin de compteurs,
+  non le premier bannissement. Le compteur réside dans le stockage de compteurs,
   donc chaque worker et chaque serveur qui le partage partage aussi cette
   limite.
 - **Attente.** Avec la limitation, un bannissement envoie au plus deux messages
@@ -204,5 +204,5 @@ Pour tout autre besoin, chaque bannissement émet un événement que vous pouvez
 
 - [Bannissements, autorisations et nettoyage](actions.md#events) : les
   événements.
-- [Exécution sur plusieurs serveurs](several-servers.md) : le magasin de
+- [Fonctionnement sur plusieurs serveurs](several-servers.md) : le stockage de
   compteurs partagé dans lequel compte la limitation.
