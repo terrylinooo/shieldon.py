@@ -1,4 +1,4 @@
-# 扩展
+# 扩展开发
 
 [全部文档](README.md)
 
@@ -6,7 +6,7 @@ Shieldon 在几个明确的位置留出了扩展点。本页介绍如何编写�
 
 ## 自定义阶段 {#your-own-stage}
 
-阶段可以是任何具有 `inspect(visitor)` 方法的对象，返回 `Verdict` 或 `None`（即 `shieldon.inspection.stage.Stage` 约定）。将它放在检查流程中合适的位置即可。如果该阶段会按访客计数，请同时为它提供 `reset(visitor)` 方法（`Resettable`），以便访客通过验证码后重新开始计数。请为其裁决指定 `Reason.CUSTOM_RULE`，并在 detail 中说明匹配到了哪条规则：日志会同时显示这两项，而内置原因仅保留给内置阶段使用。
+阶段可以是任何具有 `inspect(visitor)` 方法的对象，返回 `Verdict` 或 `None`（即 `shieldon.inspection.stage.Stage` 约定）。将它放在检查管道中合适的位置即可。如果该阶段会按访客计数，请同时为它提供 `reset(visitor)` 方法（`Resettable`），以便访客通过验证码后重新开始计数。请为其裁决指定 `Reason.CUSTOM_RULE`，并在 detail 中说明匹配到了哪条规则：日志会同时显示这两项，而内置原因仅保留给内置阶段使用。
 
 ```python
 from shieldon.enums.reason import Reason
@@ -26,7 +26,7 @@ pipeline = InspectionPipeline(
 )
 ```
 
-返回 `None` 表示交给下一个阶段判断。当所有阶段都没有作出裁决时，检查流程的裁决为 `Verdict.undecided_allow()`，其动作为 `Action.ALLOW`：请使用 `is_allowed()` 或其 `action` 来判断裁决，切勿拿它与 `Verdict.allow()` 比较。
+返回 `None` 表示交给下一个阶段判断。当所有阶段都没有作出裁决时，检查管道的裁决为 `Verdict.undecided_allow()`，其动作为 `Action.ALLOW`：请使用 `is_allowed()` 或其 `action` 来判断裁决，切勿拿它与 `Verdict.allow()` 比较。
 
 阶段在每个请求中都会运行，且运行在该请求的线程中：请保持其开销低廉，并把任何耗时的操作（数据库、DNS）放在缓存之后。遇到无法判断的请求时，它不得抛出异常；由于防火墙采用故障关闭策略，抛出异常的阶段会导致该请求失败。
 
@@ -158,6 +158,6 @@ schema = SettingsSchema.defaults().with_settings(
 
 ## 另请参阅 {#see-also}
 
-- [工作原理](how-it-works.md)：你的阶段所加入的检查流程。
-- [规则组件](rule-components.md)：顺序检查与演练模式。
+- [工作原理](how-it-works.md)：你的阶段所加入的检查管道。
+- [规则组件](rule-components.md)：顺序检查与试运行。
 - [PORTING.md](../../../PORTING.md)：移植版如何遵循 PHP 源代码。

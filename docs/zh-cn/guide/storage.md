@@ -49,7 +49,7 @@ SqlSchema(db).create()
 - **事务。** 连接不能处于自动提交（autocommit）模式：`Database` 会在每条语句执行时提交，并将部分语句合并到一个事务中（`db.atomically()`）。请将连接的事务管理交给它，并为这些存储提供一个独立的连接，而不是使用应用自身的连接。
 - **线程。** 每条语句都会持有一把锁，因此在驱动允许的情况下（`sqlite3.connect(check_same_thread=False)`），同一进程中的多个线程可以共用该连接。ASGI 中间件会在工作线程中运行防火墙，因此这一点在该场景下尤为重要；如果驱动要求连接只能在单个线程中使用，请为每个线程提供各自的连接。
 - **MySQL。** `SqlCounterStore` 会在同一连接上通过 `LAST_INSERT_ID()` 读取新值：请为计数器存储提供一个独立的连接。upsert 使用的 `VALUES(column)` 自 MySQL 8.0.20 起已被弃用，但仍受支持，因此 MariaDB 和 MySQL 5.7 仍可正常运行。
-- **所有服务器共用一个数据库。** 每次部署时运行一次 `SqlSchema(db).create()`；请参阅[多服务器运行](several-servers.md)。
+- **所有服务器共用一个数据库。** 每次部署时运行一次 `SqlSchema(db).create()`；请参阅[在多台服务器上运行](several-servers.md)。
 
 `SqlSchema(db).statements()` 会返回它将要执行的 SQL，便于接入你自己的迁移工具；`drop()` 会删除这些数据表。
 
@@ -74,7 +74,7 @@ SqlSchema(db).create()
 | 存储 | 适用场景 |
 |---|---|
 | `SqlCounterStore(db, clock)` | 数据库：原子操作，由使用它的所有进程共享。请定时运行 `counters.prune()` 删除已过期的行。 |
-| `CacheCounterStore(cache, clock)` | 实现了 `Cache` 契约的自定义缓存（Redis、Memcached）。每次更新都是先读后写，因此对同一计数器的并发请求可能会丢失计数；清理工作由缓存自身的过期机制完成。 |
+| `CacheCounterStore(cache, clock)` | 实现了 `Cache` 约定的自定义缓存（Redis、Memcached）。每次更新都是先读后写，因此对同一计数器的并发请求可能会丢失计数；清理工作由缓存自身的过期机制完成。 |
 | `InMemoryCounterStore(clock)` | 仅限单个进程，适用于测试和脚本：每个 Worker 都会各自单独计数。 |
 
 ## 自定义缓存 {#a-cache-of-your-own}
@@ -123,5 +123,5 @@ rdns = RdnsRule(CachedResolver(SystemResolver(), cache), deny=["example-bad-host
 ## 另请参阅 {#see-also}
 
 - [安装](installation.md#create-the-tables)。
-- [多服务器运行](several-servers.md)：哪些内容必须共享。
+- [在多台服务器上运行](several-servers.md)：哪些内容必须共享。
 - [扩展开发](extending.md#other-stores)：自定义存储。

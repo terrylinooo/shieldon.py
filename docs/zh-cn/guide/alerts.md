@@ -2,7 +2,7 @@
 
 [全部文档](README.md)
 
-Shieldon 会在封禁某个地址时向你发送通知：支持 Slack、Discord 或 Telegram，使用标准库的 HTTP 客户端发送，无需额外安装包。本页介绍如何配置通知渠道、测试发送、选择触发事件、防刷保护、在响应之后发送告警，以及自定义渠道。
+Shieldon 会在封禁某个地址时向你发送通知：支持 Slack、Discord 或 Telegram，使用标准库的 HTTP 客户端发送，无需额外安装包。本页介绍如何配置通知渠道、测试发送、选择触发事件、防洪泛保护、在响应之后发送告警，以及自定义渠道。
 
 ## 配置通知渠道 {#setting-up-the-channels}
 
@@ -89,7 +89,7 @@ for name, failure in channels.send(AlertComposer().test(datetime.now(UTC))).item
 ## 告警发送机制 {#how-alerts-are-sent}
 
 - **在请求期间发送。** `SendBanAlerts` 在触发封禁的请求中运行，且绝不会向该请求抛出异常：某个渠道失败不会影响其他渠道，失败信息会交给 `report` 可调用对象 `(exception, channel) -> None`（默认为 `shieldon.alerts` logger）。请记录 `AlertLog.describe(exception)` 而不是异常本身，前者绝不会包含 URL 或 Token。发送失败不会重试。
-- **防刷保护。** 使用 `AlertThrottle` 时，每个时间窗口内每种类型只发送一条告警，默认窗口为 10 分钟。之后的封禁会被计数，并在时间窗口结束后发送一条汇总消息，说明期间新增了多少次封禁（"example.com: 37 more temporary bans during this period"）。该汇总会随后续时间窗口中的第一条告警一并发送；如果希望在没有后续封禁时也能发送汇总，请在定时任务中至少每个窗口调用一次 `alerts.flush()`，且该 `alerts` 必须以相同方式构建（相同的存储、`window`、`scope` 和 `kinds`）。时间窗口按时钟对齐（10:00、10:10……），而非从第一次封禁开始计算。计数保存在计数器存储中，因此共享该存储的所有 Worker 和服务器共用同一个限流额度。
+- **防洪泛保护。** 使用 `AlertThrottle` 时，每个时间窗口内每种类型只发送一条告警，默认窗口为 10 分钟。之后的封禁会被计数，并在时间窗口结束后发送一条汇总消息，说明期间新增了多少次封禁（"example.com: 37 more temporary bans during this period"）。该汇总会随后续时间窗口中的第一条告警一并发送；如果希望在没有后续封禁时也能发送汇总，请在定时任务中至少每个窗口调用一次 `alerts.flush()`，且该 `alerts` 必须以相同方式构建（相同的存储、`window`、`scope` 和 `kinds`）。时间窗口按时钟对齐（10:00、10:10……），而非从第一次封禁开始计算。计数保存在计数器存储中，因此共享该存储的所有 Worker 和服务器共用同一个限流额度。
 - **等待时间。** 启用限流后，每次封禁在每个渠道上最多发送两条消息，因此触发封禁的请求最坏情况下需要等待约 2 × 渠道数 × 客户端超时时间。请将超时时间设得短一些，或在响应之后发送告警（见下文）。
 - **密钥安全。** Webhook URL 和 Bot Token 绝不会出现在发送器抛出或报告的内容中，也不会出现在它们的 `repr()` 中，而且发送器拒绝被 pickle 序列化：发送器将它们保存在 `shieldon.alerts.secret.Secret` 中。
 - **启动时检查设置。** 当 URL、Token 或 chat id 格式有误时，发送器的构造函数会抛出 `InvalidAlertSetting`（一种 `ValueError`，其 `key` 指明对应的设置项）。`AlertChannels.from_settings()` 会捕获该异常：该渠道会被忽略，错误交给它的 `report` 可调用对象，其他渠道照常工作。`AlertComposer`、`AlertThrottle` 和 `SendBanAlerts` 会针对超出范围的值有意抛出该异常，这样拼写错误绝不会被悄悄替换掉：请在启动时一次性构建它们。
@@ -119,7 +119,7 @@ deferred.send()
 
 ## 其他渠道 {#other-channels}
 
-渠道可以是任何具有 `send(alert)` 方法的对象（即 `AlertSender` 契约）；如需添加渠道，请自行构建渠道集合：
+渠道可以是任何具有 `send(alert)` 方法的对象（即 `AlertSender` 约定）；如需添加渠道，请自行构建渠道集合：
 
 ```python
 from shieldon.alerts.alert import Alert
@@ -146,4 +146,4 @@ channels = AlertChannels(
 ## 另请参阅 {#see-also}
 
 - [封禁、放行与清理](actions.md#events)：各类事件。
-- [多服务器运行](several-servers.md)：限流计数所使用的共享计数器存储。
+- [在多台服务器上运行](several-servers.md)：限流计数所使用的共享计数器存储。

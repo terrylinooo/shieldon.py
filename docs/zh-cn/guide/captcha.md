@@ -54,7 +54,7 @@ guard = Guard(firewall, captcha=captcha, resolve=ResolveChallenge(rules, pipelin
 
 ## 自托管令牌 {#self-hosted-tokens}
 
-三种自托管驱动都不依赖 Session：表单中携带一个绑定访客 IP 的令牌，仅限使用一次，并在计数器存储中核销。该令牌使用你传给驱动的 `secret` 签名，该密钥至少 16 字节，仅保存在服务器上。在多台服务器上运行时，每台服务器都需要相同的密钥和相同的计数器存储；请参阅[多服务器运行](several-servers.md)。
+三种自托管驱动都不依赖 Session：表单中携带一个绑定访客 IP 的令牌，仅限使用一次，并在计数器存储中核销。该令牌使用你传给驱动的 `secret` 签名，该密钥至少 16 字节，仅保存在服务器上。在多台服务器上运行时，每台服务器都需要相同的密钥和相同的计数器存储；请参阅[在多台服务器上运行](several-servers.md)。
 
 ## 工作量证明 {#proof-of-work}
 

@@ -81,4 +81,4 @@ ignoreip    = 127.0.0.1/8 ::1
 ## 另请参阅 {#see-also}
 
 - [边缘防火墙](edge-firewalls.md)：将相同的封禁推送至 CDN 或云 WAF。
-- [封禁、白名单与清理](actions.md#events)：Shieldon 派发的事件。
+- [封禁、放行与清理](actions.md#events)：Shieldon 派发的事件。

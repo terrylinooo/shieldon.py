@@ -127,7 +127,7 @@ pruned = PruneExpired(rules, SqlLogRepository(db), clock)(log_days=30)
 counters.prune()  # SqlCounterStore only: expired counters
 ```
 
-请参阅[封禁、允许与清理](actions.md#the-clean-up)。
+请参阅[封禁、放行与清理](actions.md#the-clean-up)。
 
 ## 更新 Shieldon 之后 {#after-updating-shieldon}
 

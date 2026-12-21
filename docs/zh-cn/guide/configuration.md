@@ -230,5 +230,5 @@ debug_guard = Guard(firewall, captcha=captcha, resolve=resolve, pages=DefaultPag
 ## 另请参阅 {#see-also}
 
 - [安装](installation.md)。
-- [封禁、允许与清理](actions.md)：修改规则和设置的操作。
+- [封禁、放行与清理](actions.md)：修改规则和设置的操作。
 - [扩展开发](extending.md#your-own-settings)：自定义设置。

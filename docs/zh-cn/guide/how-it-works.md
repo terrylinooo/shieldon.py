@@ -12,7 +12,7 @@
 | Rule（规则） | 根据请求本身的特征（地址、User-Agent、请求头、路径）做出判断的阶段。 |
 | Filter（过滤器） | 根据客户端一段时间内的行为（其计数）做出判断的阶段。 |
 | Component（组件） | 由数据（条件与动作）而非代码构建的阶段；请参阅[规则组件](rule-components.md)。 |
-| Verdict（裁决） | 阶段做出的决定：allow（允许）、deny（拒绝）、challenge（质询）或 queue（排队）。 |
+| Verdict（裁决） | 阶段做出的决定：allow（放行）、deny（拒绝）、challenge（质询）或 queue（排队）。 |
 | Blocked（已拦截） | 获得 allow 以外任何裁决的请求。 |
 | Trusted crawler（可信爬虫） | 经过 DNS 验证的搜索引擎爬虫（Google、Bing 等）。 |
 | Temporary ban（临时封禁） | 当某个阶段（通常是过滤器）对访客发起质询时开始的封禁；一段时间后结束，或在访客完成验证码后解除。 |
@@ -40,8 +40,8 @@ Shieldon 内置阶段的合理顺序（`BuiltinStages.CLASSES`），也就是 PH
 
 | 阶段 | PHP 包默认是否开启 | 判断依据 |
 |---|---|---|
-| `IpRule` | 是 | IP 允许列表与拒绝列表。 |
-| `RuleListRule` | 是 | 数据库中存储的允许记录与封禁记录。 |
+| `IpRule` | 是 | IP 白名单与黑名单。 |
+| `RuleListRule` | 是 | 数据库中存储的放行记录与封禁记录。 |
 | `TrustedBotRule` | 是 | 可信爬虫：经过 DNS 验证的搜索引擎。 |
 | `HoneypotRule` | 是（在陷阱文件生成之前不执行任何操作） | 对[诱饵 URL](honeypot.md) 的请求。 |
 | `ProbeRule` | 是 | [漏洞扫描器](scanner-probes.md)试探的路径。 |
@@ -54,7 +54,7 @@ Shieldon 内置阶段的合理顺序（`BuiltinStages.CLASSES`），也就是 PH
 | `MultiSessionFilter` | 否 | 每个客户端的会话数。 |
 | `SessionLimitFilter` | 否 | 同时在线的访客数。 |
 
-在 Python 中，管道只包含你列出的阶段。请将规则放在过滤器之前：已允许的 IP 或可信爬虫在其对应规则命中后，会跳过之后的所有阶段。`OrderJudge` 会检查顺序并指出发现的错误；请参阅[规则组件](rule-components.md#the-order-check)。没有任何阶段做出裁决的请求会得到 `Verdict.undecided_allow()`，即允许：请用 `verdict.is_allowed()` 判断裁决，绝不要将它与 `Verdict.allow()` 进行比较。
+在 Python 中，管道只包含你列出的阶段。请将规则放在过滤器之前：已放行的 IP 或可信爬虫在其对应规则命中后，会跳过之后的所有阶段。`OrderJudge` 会检查顺序并指出发现的错误；请参阅[规则组件](rule-components.md#the-order-check)。没有任何阶段做出裁决的请求会得到 `Verdict.undecided_allow()`，即放行：请用 `verdict.is_allowed()` 判断裁决，绝不要将它与 `Verdict.allow()` 进行比较。
 
 ## 裁决 {#verdicts}
 
@@ -73,8 +73,8 @@ Shieldon 内置阶段的合理顺序（`BuiltinStages.CLASSES`），也就是 PH
 
 **规则**根据请求本身的特征进行判断：
 
-- `IpRule`：IPv4 与 IPv6 地址及 CIDR 网段。允许列表优先；`deny_all=True` 会拒绝所有未被允许的地址。
-- `RuleListRule`：数据库中存储的允许与封禁记录（手动允许与封禁、临时封禁、各阶段请求的封禁）。传入一个 `Escalation` 即可将临时封禁升级为永久封禁（见下文）。
+- `IpRule`：IPv4 与 IPv6 地址及 CIDR 网段。白名单优先；`deny_all=True` 会拒绝所有未被放行的地址。
+- `RuleListRule`：数据库中存储的放行与封禁记录（手动放行与封禁、临时封禁、各阶段请求的封禁）。传入一个 `Escalation` 即可将临时封禁升级为永久封禁（见下文）。
 - `TrustedBotRule`：通过反向和正向 DNS 验证 Google、Bing、Yahoo、Yandex、Facebook、Twitter 以及你自行添加的爬虫。可信爬虫会被放行；冒用其 User-Agent 的冒充者会被拒绝。每个地址的验证结果都会被记住，新地址在单客户端与全局的查询预算内进行验证，因此大量伪造爬虫的洪水请求无法让所有工作进程都卡在 DNS 查询上。
 - `HoneypotRule`：封禁请求诱饵 URL 的客户端；请参阅[蜜罐](honeypot.md)。
 - `ProbeRule`：拒绝漏洞扫描器试探的路径，例如 `/.env` 或 `/wp-login.php`，并封禁持续试探的客户端；请参阅[扫描器探测](scanner-probes.md)。
@@ -100,7 +100,7 @@ Shieldon 内置阶段的合理顺序（`BuiltinStages.CLASSES`），也就是 PH
 
 - **临时封禁**。为 `Firewall` 提供一个 `TemporaryBans`，被某个阶段（通常是过滤器）质询的访客就会被封禁 `seconds`（一小时），并在每次请求时都看到验证码，直到完成验证或封禁结束。如果不提供，质询只会持续到触发它的统计时间窗口结束为止。
 - **升级封禁**（除非为 `RuleListRule` 提供 `Escalation`，否则关闭）。持续快速发送请求的已封禁访客会被永久封禁：发送 `attempts`（10）个请求，且每个请求与上一个的间隔不超过 `within`（5）秒；停顿超过 `reset_after`（1,800）秒则重新计数。已封禁访客的每个请求都会产生一次数据库写入。请谨慎使用：永久封禁永不过期，而正常用户也会触发它（有人反复刷新质询页面、每个视图会发出多个请求的单页应用、许多用户共用同一个 IP、会多次抓取同一链接的社交媒体爬虫）。提交验证码答案的请求不计入：中间件接收质询表单时不会对其进行检查。
-- **手动封禁**通过 `BanIp` 创建，通过 `UnbanIp` 解除；请参阅[封禁、允许与清理](actions.md)。验证码无法解除此类封禁。
+- **手动封禁**通过 `BanIp` 创建，通过 `UnbanIp` 解除；请参阅[封禁、放行与清理](actions.md)。验证码无法解除此类封禁。
 - **阶段请求的封禁**。[蜜罐](honeypot.md)和[扫描器探测](scanner-probes.md)会通过你提供给 `Firewall` 的 `RequestedBans` 自行封禁客户端，默认封禁一天；[你自己的阶段](extending.md#asking-for-a-ban)也可以这样做。
 
 ```python

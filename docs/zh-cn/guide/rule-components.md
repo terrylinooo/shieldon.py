@@ -94,10 +94,10 @@ for finding in OrderJudge().judge(layout, temporary_bans=True):
 
 | 检查结果 | 级别 | 原因 |
 |---|---|---|
-| 已存储规则（`rule_list`）排在除 IP 规则及可放行阶段（见下一行）之外的其他拦截阶段（非过滤器）之后 | error | 通过 `AllowIp` 允许的地址仍可能被拦截。 |
+| 已存储规则（`rule_list`）排在除 IP 规则及可放行阶段（见下一行）之外的其他拦截阶段（非过滤器）之后 | error | 通过 `AllowIp` 放行的地址仍可能被拦截。 |
 | 除 IP 规则外，可放行的阶段排在已存储规则之前 | 可信爬虫为 error；组件或应用自定义阶段为 warning | 被它放行的请求会绕过手动封禁和临时封禁。 |
-| IP 规则（`ip`）排在除已存储规则之外的其他拦截阶段之后 | error | 其允许列表将不再优先生效。 |
-| 已存储规则排在 IP 规则之前 | warning | 封禁会优先于 IP 允许列表生效。 |
+| IP 规则（`ip`）排在除已存储规则之外的其他拦截阶段之后 | error | 其白名单将不再优先生效。 |
+| 已存储规则排在 IP 规则之前 | warning | 封禁会优先于 IP 白名单生效。 |
 | 可放行的组件或应用自定义阶段排在 IP 规则之前 | warning | 被它放行的请求会跳过 IP 拒绝列表。 |
 | 除 IP 规则、已存储规则及请求封禁的阶段外，会拦截（非过滤器）且不能放行的阶段排在可信爬虫之前 | warning | 它命中的真实搜索引擎在经过验证之前就会被拦截。 |
 | 请求封禁的阶段（蜜罐、扫描器探测）排在除 IP 规则和已存储规则之外的可放行阶段之前 | warning | 原本会被该阶段放行的对象（如可信爬虫）反而会被封禁。 |
@@ -196,8 +196,8 @@ for step in result["steps"]:
     print(step.stage, step.outcome.value)
 ```
 
-## 延伸阅读 {#see-also}
+## 另请参阅 {#see-also}
 
-- [工作原理](how-it-works.md)：各阶段及其判定结果。
+- [工作原理](how-it-works.md)：各阶段及其裁决。
 - [扩展开发](extending.md)：自定义阶段，它们同样会参与布局和顺序检查。
 - [配置](configuration.md#run-time-settings)：布局所读取的设置。

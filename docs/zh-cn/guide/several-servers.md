@@ -1,4 +1,4 @@
-# 多服务器运行
+# 在多台服务器上运行
 
 [全部文档](README.md)
 
@@ -14,7 +14,7 @@
 |---|---|---|
 | 规则（封禁、白名单、临时封禁及其升级尝试次数） | 数据库，`shieldon_rules`（`SqlRuleRepository`） | 数据库 |
 | 日志（如果你写入了日志） | 数据库，`shieldon_logs`（`SqlLogRepository`） | 数据库 |
-| 运行时设置、流水线顺序及开关 | 数据库，`shieldon_settings`（`SqlSettingsRepository`） | 数据库；每个进程在构建其阶段时读取 |
+| 运行时设置、检查管道顺序及开关 | 数据库，`shieldon_settings`（`SqlSettingsRepository`） | 数据库；每个进程在构建其阶段时读取 |
 | 边缘同步状态（上次运行、已持有的条目） | 数据库，`shieldon_edge_syncs`、`shieldon_edge_entries` | 数据库 |
 | 过滤器计数器（频率、Cookie、Referer、多会话）、封禁前的探测计数、会话上限池、已使用的验证码令牌、滑块的失败次数限制、可信爬虫的查询配额及记住的结果、告警限流 | 计数器存储（`SqlCounterStore` 或 `CacheCounterStore`） | 计数器存储 |
 | rDNS 规则的 DNS 解析结果 | 你传给 `CachedResolver` 的缓存 | 无需共享：单机缓存最多只是重新查询一次 |

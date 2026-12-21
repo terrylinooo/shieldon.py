@@ -20,7 +20,7 @@
 | [规则组件](rule-components.md) | 阶段的排序与开关、顺序检查、基于数据构建的组件、试运行请求。 |
 | [蜜罐](honeypot.md) | 隐藏在 JavaScript 中的诱饵 URL，请求它们的客户端会被封禁。 |
 | [扫描器探测](scanner-probes.md) | 拒绝漏洞扫描器试探的路径，并封禁持续试探的客户端。 |
-| [封禁面向其他站点的请求](cross-site-bans.md) | 为什么浏览器为其他站点发出的请求默认不会被封禁，以及启用封禁的开关。 |
+| [跨站封禁](cross-site-bans.md) | 为什么浏览器为其他站点发出的请求默认不会被封禁，以及启用封禁的开关。 |
 | [JavaScript Cookie](javascript-cookie.md) | 对不运行 JavaScript 的客户端发起质询，同时保证 AJAX 和 API 客户端正常工作。 |
 | [验证码驱动](captcha.md) | 图片验证码、工作量证明、滑块拼图、reCAPTCHA 与 Turnstile：各自能证明什么、代价如何。 |
 
@@ -28,11 +28,11 @@
 
 | 文档 | 内容 |
 |---|---|
-| [封禁、允许与清理](actions.md) | 在代码中封禁和允许地址，并清理已过期的记录。 |
+| [封禁、放行与清理](actions.md) | 在代码中封禁和放行地址，并清理已过期的记录。 |
 | [存储](storage.md) | 基于 SQLite、MySQL、MariaDB 或 PostgreSQL 的 SQL 存储、计数器存储以及数据表。 |
 | [告警通知](alerts.md) | 通过 Slack、Discord 和 Telegram 发送封禁告警，以及防洪泛保护。 |
 | [边缘防火墙](edge-firewalls.md) | 将永久封禁推送至 Cloudflare、AWS WAF、Google Cloud Armor 或 Azure WAF，以及在边缘网络之后读取客户端地址。 |
-| [使用 fail2ban 在服务器端封禁](fail2ban.md) | 在访客直接访问的单台服务器上丢弃已封禁地址的流量。 |
+| [使用 fail2ban 在服务器上封禁](fail2ban.md) | 在访客直接访问的单台服务器上丢弃已封禁地址的流量。 |
 | [在多台服务器上运行](several-servers.md) | 各项状态存放在哪里，以及每台服务器必须共享哪些内容。 |
 | [已知限制](known-limitations.md) | 需要了解的取舍。 |
 

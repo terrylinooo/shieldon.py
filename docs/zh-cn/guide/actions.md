@@ -83,7 +83,7 @@ print(pruned.rules, pruned.logs)  # what was deleted
 counters.prune()  # SqlCounterStore: expired counters
 ```
 
-`log_days=None` 会保留所有日志记录；否则取值范围为 1 到 36,500。它会派发 `ExpiredPruned` 事件。如果有多台服务器，请只在其中一台上运行，或者自行在外层加锁；请参阅[多服务器运行](several-servers.md)。
+`log_days=None` 会保留所有日志记录；否则取值范围为 1 到 36,500。它会派发 `ExpiredPruned` 事件。如果有多台服务器，请只在其中一台上运行，或者自行在外层加锁；请参阅[在多台服务器上运行](several-servers.md)。
 
 ## 事件 {#events}
 

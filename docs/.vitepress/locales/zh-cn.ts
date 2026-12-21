@@ -55,7 +55,7 @@ export default {
           { text: '存储', link: '/guide/storage' },
           { text: '告警通知', link: '/guide/alerts' },
           { text: '边缘防火墙', link: '/guide/edge-firewalls' },
-          { text: '使用 fail2ban 封禁', link: '/guide/fail2ban' },
+          { text: '使用 fail2ban 在服务器上封禁', link: '/guide/fail2ban' },
           { text: '在多台服务器上运行', link: '/guide/several-servers' },
           { text: '已知限制', link: '/guide/known-limitations' },
         ],
@@ -152,7 +152,7 @@ export default {
     capabilitiesTitle: '核心能力',
     capabilities: [
       {
-        title: '有序检测管道',
+        title: '有序检查管道',
         desc: '十三个内置检测阶段按您指定的顺序执行；第一个给出的裁决即为最终结果，且每个裁决都会标明作出它的阶段。',
       },
       {
@@ -193,9 +193,9 @@ export default {
     previewTitle: '系统架构',
     previewTabsLabel: '架构图',
     tabLayers: '防御层级',
-    tabPipeline: '检测管道',
+    tabPipeline: '检查管道',
     layersAlt: 'Shieldon 的防御层级：边缘、服务器与您的 Python 应用',
-    pipelineAlt: '检测管道的内置阶段及其默认顺序',
+    pipelineAlt: '检查管道的内置阶段及其默认顺序',
     openDiagram: '查看完整架构图',
     layersNote: ['由外到内依次为边缘、服务器与您的应用。请参阅', '工作原理', '。'],
     pipelineNote: ['内置阶段按默认顺序排列。', '规则组件', '可在运行时调整其顺序。'],
@@ -248,7 +248,7 @@ export default {
     footerChangelog: '更新日志',
     footerAuthor: '作者',
     footerBlog: '博客',
-    footerLicensePrefix: 'Shieldon for Python 采用 ',
+    footerLicensePrefix: 'Shieldon for Python 基于 ',
     footerLicenseLink: 'MIT License',
     pcdiyEyebrow: '作者的另一个项目',
     pcdiyTitle: 'PCDIY — 免费浏览器在线工具集',

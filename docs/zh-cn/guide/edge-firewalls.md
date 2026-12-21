@@ -91,7 +91,7 @@ for record in state.syncs():
     print(record.name, record.synced_at, record.held)
 ```
 
-演练模式（dry run）不会做任何更改，也不会记录任何内容。运行时设置 `edge.drivers`、`edge.max_entries`、`edge.never_block`、`edge.dry_run`、`edge.skip_trusted_bots` 和 `edge.providers.<provider>.<field>`（即下文中的字段，凭据会加密保存；参见[配置](configuration.md#credentials)）保存的是相同的选项，供你在允许管理员修改时使用。
+试运行（dry run）不会做任何更改，也不会记录任何内容。运行时设置 `edge.drivers`、`edge.max_entries`、`edge.never_block`、`edge.dry_run`、`edge.skip_trusted_bots` 和 `edge.providers.<provider>.<field>`（即下文中的字段，凭据会加密保存；参见[配置](configuration.md#credentials)）保存的是相同的选项，供你在允许管理员修改时使用。
 
 ## 提供商 {#providers}
 
@@ -223,9 +223,9 @@ EdgeRanges.write(
 )
 ```
 
-边缘的请求头只作用于 Shieldon 自身的 `Visitor`：应用的其余部分还需要配置框架自身的代理处理（Werkzeug 的 `ProxyFix`、Django 的 `SECURE_PROXY_SSL_HEADER`、Uvicorn 的 `--forwarded-allow-ips`）。如果边缘与应用之间还有负载均衡器，请参阅[多服务器运行](several-servers.md#trusted-proxies-behind-a-load-balancer-and-an-edge)。
+边缘的请求头只作用于 Shieldon 自身的 `Visitor`：应用的其余部分还需要配置框架自身的代理处理（Werkzeug 的 `ProxyFix`、Django 的 `SECURE_PROXY_SSL_HEADER`、Uvicorn 的 `--forwarded-allow-ips`）。如果边缘与应用之间还有负载均衡器，请参阅[在多台服务器上运行](several-servers.md#trusted-proxies-behind-a-load-balancer-and-an-edge)。
 
 ## 另请参阅 {#see-also}
 
 - [fail2ban](fail2ban.md)：在没有边缘节点、由访客直接访问的单台服务器上进行封禁。
-- [封禁、白名单与清理](actions.md)：会被推送的封禁。
+- [封禁、放行与清理](actions.md)：会被推送的封禁。
