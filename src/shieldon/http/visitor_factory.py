@@ -7,7 +7,7 @@ from urllib.parse import quote
 
 from shieldon import _php
 from shieldon.enums.trusted_edge import TrustedEdge
-from shieldon.http._uri import PATH_SAFE
+from shieldon.http._uri import PATH_SAFE, native_bytes
 from shieldon.http.edge_ranges import EdgeRanges
 from shieldon.http.proxy_ranges import ProxyRanges
 from shieldon.inspection.visitor import Visitor
@@ -161,16 +161,18 @@ class VisitorFactory:
         seen as sent; otherwise SCRIPT_NAME and PATH_INFO, which the server
         already decoded, encoded back. Bytes outside ASCII in the raw path
         are percent-encoded, so a path sent raw and the same path sent
-        percent-encoded are one path. Raises ValueError when REMOTE_ADDR is
-        missing or invalid.
+        percent-encoded are one path. Each is read as a native string (its
+        bytes as latin-1); one with a character beyond latin-1 came from a
+        server that decoded it as text, and is read as UTF-8. Raises
+        ValueError when REMOTE_ADDR is missing or invalid.
         """
         raw = _string(environ, "REQUEST_URI") or _string(environ, "RAW_URI")
 
         if raw:
-            uri = _raw(_native_bytes(raw))
+            uri = _raw(native_bytes(raw))
         else:
             decoded = _string(environ, "SCRIPT_NAME") + _string(environ, "PATH_INFO")
-            uri = quote(decoded.encode("latin-1", "replace"), safe=PATH_SAFE)
+            uri = quote(native_bytes(decoded), safe=PATH_SAFE)
 
         return self._build(
             _string(environ, "REMOTE_ADDR"),
@@ -405,15 +407,6 @@ def _raw(target: bytes) -> str:
     that in Python, where decoding reads %XX escapes as UTF-8.
     """
     return quote(target, safe=_ASCII)
-
-
-def _native_bytes(value: str) -> bytes:
-    """The bytes of a WSGI "native string", which PEP 3333 decodes as latin-1."""
-    try:
-        return value.encode("latin-1")
-    except UnicodeEncodeError:
-        # Not a native string after all: a server that decoded the target as text.
-        return value.encode("utf-8", "surrogateescape")
 
 
 def _path(uri: str) -> str:

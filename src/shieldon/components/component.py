@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import ClassVar, Final, Self, TypedDict, final
 
 from shieldon import _php
+from shieldon.clock.timestamp import reject_bool
 from shieldon.components.condition import Condition, ConditionData
 from shieldon.components.invalid_component import InvalidComponent
 from shieldon.enums.component_action import ComponentAction
@@ -67,7 +68,15 @@ class Component:
         action: ComponentAction,
         conditions: Iterable[Condition],
     ) -> None:
-        """Raise InvalidComponent when a field does not fit."""
+        """Raise InvalidComponent when a field does not fit.
+
+        Raise TypeError when ``id`` is a bool or ``conditions`` one string,
+        as PHP's strict types do.
+        """
+        if id is not None:
+            reject_bool(id)
+
+        _php.refuse_one_string(conditions, "The conditions")
         conditions = tuple(conditions)
 
         if (

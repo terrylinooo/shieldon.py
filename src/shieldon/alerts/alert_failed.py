@@ -43,6 +43,10 @@ class AlertFailed(RuntimeError):
         super().__init__(message)
         self._channel = channel
 
+    def __reduce__(self) -> tuple[type["AlertFailed"], tuple[str, str]]:
+        """Pickled with its channel, not from ``args`` (the message alone)."""
+        return (AlertFailed, (self._channel, str(self)))
+
     @property
     def channel(self) -> str:
         """The service the alert was for ("Slack"); read-only, as in PHP."""

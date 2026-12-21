@@ -51,6 +51,16 @@ def test_answers_a_queued_visitor_with_503_and_when_to_come_back() -> None:
     assert b"try again in 30 seconds" in answer.body
 
 
+def test_reads_a_retry_after_or_position_that_is_a_bool_as_none() -> None:
+    answer = plain_guard().respond(
+        VISITOR, Verdict.queue(context={"retry_after": True, "position": True}), "/"
+    )
+
+    assert "Retry-After" not in dict(answer.headers)
+    assert b"seconds" not in answer.body
+    assert b"number" not in answer.body
+
+
 def test_blocks_a_challenged_visitor_when_there_is_no_captcha() -> None:
     guard = plain_guard()
 

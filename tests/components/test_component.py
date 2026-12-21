@@ -1,5 +1,6 @@
 """ComponentTest.php: components built in the panel, their conditions and their stage."""
 
+import dataclasses
 import time
 from typing import Any
 
@@ -298,6 +299,44 @@ def test_says_how_to_write_a_path_the_application_sees() -> None:
 def test_refuses_an_id_that_is_not_positive() -> None:
     with pytest.raises(InvalidComponent, match="positive"):
         Component.from_dict(definition(), 0)
+
+
+def test_refuses_a_bool_for_an_id_as_php_strict_types_do() -> None:
+    component = Component.from_dict(definition())
+
+    with pytest.raises(TypeError, match="bool given"):
+        Component.from_dict(definition(), True)
+    with pytest.raises(TypeError, match="bool given"):
+        component.with_id(True)
+    with pytest.raises(TypeError, match="bool given"):
+        dataclasses.replace(component, id=True)
+
+
+def test_refuses_one_string_for_the_conditions() -> None:
+    with pytest.raises(TypeError, match=r"^The conditions must be a list, not one string\.$"):
+        Component(None, "x", "", ComponentMatch.ALL, ComponentAction.DENY, "path")  # type: ignore[arg-type]
+
+
+def test_refuses_a_negate_that_is_not_a_bool_as_php_strict_types_do() -> None:
+    with pytest.raises(TypeError, match=r'^"negate" must be a bool, int given\.$'):
+        Condition(Field.METHOD, Op.EQUALS, "GET", None, 1)  # type: ignore[arg-type]
+
+
+def test_rebuilds_and_checks_a_condition_or_a_component_on_replace() -> None:
+    get = condition(Field.METHOD, Op.EQUALS, "GET")
+    not_get = dataclasses.replace(get, negate=True)
+    in_range = condition(Field.IP, Op.IN_RANGE, "192.0.2.0/24")
+    component = Component.from_dict(definition())
+
+    assert not_get == condition(Field.METHOD, Op.EQUALS, "GET", None, True)
+    assert not_get.matches(Visitor("192.0.2.1", method="POST"))
+    assert dataclasses.replace(in_range, value="198.51.100.0/24").matches(Visitor("198.51.100.7"))
+    assert dataclasses.replace(component, id=3).stage_id() == "component:3"
+
+    with pytest.raises(InvalidComponent) as caught:
+        dataclasses.replace(get, value="FETCH")
+
+    assert caught.value.field == "value"
 
 
 def test_keeps_the_message_of_an_address_that_is_not_one() -> None:

@@ -11,6 +11,8 @@ import re
 import secrets
 import threading
 from collections.abc import Mapping, Sequence
+from importlib import resources
+from importlib.resources.abc import Traversable
 from pathlib import Path
 from typing import ClassVar, Final, final
 
@@ -28,7 +30,8 @@ from shieldon.imaging.quantize import quantize
 from shieldon.inspection.visitor import Visitor
 from shieldon.net.ip_address import IpAddress
 
-_HERE: Final = Path(__file__).resolve().parent
+# The package's files, read through importlib so a zipped install reads them too.
+_HERE: Final = resources.files("shieldon.captcha")
 
 _TOKEN: Final = re.compile(
     r"([a-f0-9]{32})\.([0-9]{1,12})\.([A-Za-z0-9_-]{43})\.([A-Za-z0-9_-]{43})"
@@ -188,9 +191,9 @@ class SliderCaptcha(HasStyles):
     # The largest background picture taken, in pixels.
     MAX_BACKGROUND_PIXELS: Final = 12_000_000
 
-    SCRIPT: ClassVar[Path] = _HERE / "scripts" / "slider.js"
+    SCRIPT: ClassVar[Traversable] = _HERE / "scripts" / "slider.js"
 
-    STYLESHEET: ClassVar[Path] = _HERE / "styles" / "slider.css"
+    STYLESHEET: ClassVar[Traversable] = _HERE / "styles" / "slider.css"
 
     # Shapes by piece size and turn, kept for the process. Scaled backgrounds
     # by file and puzzle size, each with the stamp of the version it holds:

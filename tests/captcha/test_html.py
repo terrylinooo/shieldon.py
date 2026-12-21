@@ -1,10 +1,14 @@
 """HtmlTest.php: the inlined driver scripts, and the escaping helpers."""
 
 import re
+import subprocess
+import sys
+import zipfile
 from pathlib import Path
 
 import pytest
 
+import shieldon
 from shieldon.captcha.form_options import FormOptions
 from shieldon.captcha.html import Html
 
@@ -137,3 +141,41 @@ def test_renders_the_noscript_note_in_the_visitor_language() -> None:
     assert Html.noscript(FormOptions(text={"noscript": "<請開啟>"})) == (
         "<noscript><p>&lt;請開啟&gt;</p></noscript>"
     )
+
+
+def test_reads_the_shipped_scripts_and_styles_from_a_zipped_package(tmp_path: Path) -> None:
+    # zipimport has no files on disk: the assets are read through importlib.resources.
+    package = Path(shieldon.__file__).parent
+    archive = tmp_path / "shieldon.zip"
+
+    with zipfile.ZipFile(archive, "w") as zipped:
+        for file in package.rglob("*"):
+            if file.is_file() and "__pycache__" not in file.parts:
+                zipped.write(file, file.relative_to(package.parent).as_posix())
+
+    code = """
+import sys
+from shieldon.captcha.html import Html
+from shieldon.captcha.proof_of_work_captcha import ProofOfWorkCaptcha
+from shieldon.captcha.slider_captcha import SliderCaptcha
+assert Html.__module__ in sys.modules and ".zip" in sys.modules[Html.__module__].__file__
+print(len(Html.script(ProofOfWorkCaptcha.SCRIPT, None)) > 0)
+print(len(Html.script(SliderCaptcha.SCRIPT, None)) > 0)
+print(".shieldon-slider" in SliderCaptcha.STYLESHEET.read_text(encoding="utf-8"))
+"""
+    # -I -S: no site-packages, so the installed package cannot be found instead.
+    result = subprocess.run(  # noqa: S603 -- our own interpreter and code
+        [
+            sys.executable,
+            "-I",
+            "-S",
+            "-c",
+            f"import sys; sys.path.insert(0, {str(archive)!r})\n{code}",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.split() == ["True", "True", "True"]

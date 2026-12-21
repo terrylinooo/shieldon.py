@@ -13,6 +13,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from coverage.config import DEFAULT_EXCLUDE
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src" / "shieldon"
@@ -69,7 +70,9 @@ NETWORK_MODULES = frozenset(
 PURE_NETWORK_HELPERS = frozenset({"urllib.parse"})
 QUERY_IMPORTS = frozenset({PACKAGE, "datetime", "dataclasses", "typing"})
 RULE_SQL = "shieldon.storage.sql.rule_sql"
-PRAGMA = re.compile(r"pragma:\s*no\s*cover", re.IGNORECASE)
+# coverage.py's own exclusion of a "pragma: no cover" comment (with or
+# without the colon), read case-insensitively so no spelling slips past.
+PRAGMA = re.compile(next(regex for regex in DEFAULT_EXCLUDE if "pragma" in regex), re.IGNORECASE)
 JUSTIFIED_PRAGMA = re.compile(r"# pragma: no cover -- platform: \S")
 
 
@@ -559,9 +562,12 @@ def test_unjustified_pragmas_are_caught() -> None:
         "b = 2  # pragma: no cover -- platform: Windows has no fork()\n"
         "c = 3  # Pragma:  No  Cover\n"
         "d = 4  # pragma: no cover -- platform:\n"
+        "e = 5  # pragma no cover\n"
+        "f = 6  #pragma:nocover\n"
+        "g = 7  # PRAGMA NO COVER -- platform: Windows has no fork()\n"
     )
 
-    assert unjustified_pragmas(source) == [1, 3, 4]
+    assert unjustified_pragmas(source) == [1, 3, 4, 5, 6, 7]
 
 
 def test_packages_without_init_are_caught(tmp_path: Path) -> None:

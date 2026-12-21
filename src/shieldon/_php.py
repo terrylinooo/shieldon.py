@@ -9,15 +9,17 @@ where ``type()`` names them in Python's. ``try_from()`` is an enum's
 string. ``nests_to()`` counts nesting as ``json_decode()``'s depth limit
 does. ``utf8_bytes()`` is the byte string PHP holds for a text, for any
 text Python can hold. ``random_int()`` is PHP's ``random_int()``, an
-inclusive range drawn from the CSPRNG (``secrets``). These helpers keep the PHP
-behaviour where a message or a
-comparison depends on it.
+inclusive range drawn from the CSPRNG (``secrets``). ``is_int()`` is PHP's
+``is_int()``, false for a bool, which Python takes as an int.
+``refuse_one_string()`` refuses one string where PHP's ``array`` type wants a
+list, which Python would iterate character by character. These helpers keep
+the PHP behaviour where a message or a comparison depends on it.
 """
 
 import re
 import secrets
 from enum import StrEnum
-from typing import Final
+from typing import Final, TypeGuard
 
 # The characters PHP's trim() strips by default: " \t\n\r\0\x0B".
 WHITESPACE: Final = " \t\n\r\0\x0b"
@@ -131,3 +133,19 @@ _DEBUG_TYPES: Final[tuple[tuple[type | tuple[type, ...], str], ...]] = (
     (str, "string"),
     ((list, tuple, dict), "array"),
 )
+
+
+def is_int(value: object) -> TypeGuard[int]:
+    """PHP's ``is_int()``: an int that is not a bool."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def refuse_one_string(value: object, what: str) -> None:
+    """Raise TypeError when ``value`` is one string (or bytes) where a list is wanted.
+
+    PHP's ``array`` type refuses it; Python would read it as one item per
+    character. ``what`` names the argument ("The order").
+    """
+    if isinstance(value, str | bytes):
+        msg = f"{what} must be a list, not one string."
+        raise TypeError(msg)

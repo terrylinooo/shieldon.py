@@ -41,6 +41,19 @@ class Timestamp:
             raise ValueError(msg)
         return (time - EPOCH) // _SECOND
 
+    @staticmethod
+    def plus(time: datetime, seconds: int) -> datetime:
+        """``time`` once ``seconds`` have elapsed, in its own time zone.
+
+        PHP's ``modify('+N seconds')``. Python adds a timedelta to an aware
+        datetime on its wall clock, which a daylight saving change skews by
+        an hour; this adds elapsed seconds. Raises ValueError for a naive
+        datetime and TypeError for a bool.
+        """
+        reject_bool(seconds)
+        Timestamp.of(time)  # refuses a naive datetime
+        return (time.astimezone(UTC) + timedelta(seconds=seconds)).astimezone(time.tzinfo)
+
 
 def reject_bool(value: object) -> None:
     """Raise TypeError for a bool, which Python takes as an int and PHP's strict types do not."""

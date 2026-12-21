@@ -255,7 +255,7 @@ def _html(status: int, page: str, verdict: Verdict | None) -> GuardResponse:
     ]
     retry_after = None if verdict is None else verdict.visible_context().get("retry_after")
 
-    if isinstance(retry_after, int):
+    if _php.is_int(retry_after):
         headers.append(("Retry-After", str(retry_after)))
 
     return GuardResponse(status, tuple(headers), page.encode("utf-8", "replace"))

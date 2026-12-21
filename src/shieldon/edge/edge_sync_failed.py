@@ -29,6 +29,10 @@ class EdgeSyncFailed(RuntimeError):
         super().__init__(message)
         self.provider = provider
 
+    def __reduce__(self) -> tuple[type["EdgeSyncFailed"], tuple[str, str]]:
+        """Pickled with its provider, not from ``args`` (the message alone)."""
+        return (EdgeSyncFailed, (self.provider, str(self)))
+
     @classmethod
     def invalid_request(cls, provider: str) -> Self:
         return cls(provider, f"{provider}: the request could not be built; check the settings.")

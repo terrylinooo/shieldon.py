@@ -361,6 +361,10 @@ _ENCODED_KANJI = "/%E7%AE%A1%E7%90%86/x"
             id="wsgi path info",
         ),
         pytest.param(
+            lambda f: f.from_wsgi_environ({"REMOTE_ADDR": "192.0.2.1", "PATH_INFO": "/管理/x"}),
+            id="wsgi path info that is not a native string",
+        ),
+        pytest.param(
             lambda f: f.from_server_params({"REMOTE_ADDR": "192.0.2.1", "REQUEST_URI": "/管理/x"}),
             id="server params",
         ),

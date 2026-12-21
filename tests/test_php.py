@@ -73,3 +73,23 @@ def test_random_int_draws_from_the_whole_inclusive_range() -> None:
 def test_random_int_refuses_an_empty_range() -> None:
     with pytest.raises(ValueError, match="must be less than or equal"):
         _php.random_int(2, 1)
+
+
+def test_is_int_refuses_a_bool_as_php_is_int_does() -> None:
+    assert _php.is_int(3)
+    assert _php.is_int(-1)
+    assert not _php.is_int(True)
+    assert not _php.is_int(False)
+    assert not _php.is_int(3.0)
+    assert not _php.is_int("3")
+
+
+@pytest.mark.parametrize("value", ["ip", b"ip"], ids=["str", "bytes"])
+def test_refuse_one_string_refuses_a_string_for_a_list(value: object) -> None:
+    with pytest.raises(TypeError, match=r"^The order must be a list, not one string\.$"):
+        _php.refuse_one_string(value, "The order")
+
+
+def test_refuse_one_string_takes_a_list_or_a_tuple() -> None:
+    _php.refuse_one_string(["ip"], "The order")
+    _php.refuse_one_string(("ip",), "The order")

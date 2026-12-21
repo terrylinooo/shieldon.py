@@ -2,12 +2,15 @@
 
 import re
 import threading
+from importlib import resources
+from importlib.resources.abc import Traversable
 from pathlib import Path
 from typing import ClassVar, Final, final
 
 from shieldon.captcha.form_options import FormOptions
 
-_HERE: Final = Path(__file__).resolve().parent
+# The package's files, read through importlib so a zipped install reads them too.
+_HERE: Final = resources.files("shieldon.captcha")
 
 # PCRE's \s without /u: ASCII white space only.
 _LEADING_COMMENT: Final = re.compile(r"\A[ \t\n\x0b\f\r]*/\*.*?\*/[ \t\n\x0b\f\r]*", re.DOTALL)
@@ -97,7 +100,7 @@ class Html:
         return "".join(out)
 
     @staticmethod
-    def script(file: str | Path, nonce: str | None) -> str:
+    def script(file: str | Path | Traversable, nonce: str | None) -> str:
         """A driver's browser script, inlined in a ``<script>`` with the page's nonce.
 
         No file for the browser to fetch, nothing for a CSP to allow beyond
@@ -114,7 +117,7 @@ class Html:
         """
         parts = {
             "lib": Html._read(Html.LIB),
-            "driver": Html._read(Path(file)),
+            "driver": Html._read(Path(file) if isinstance(file, str) else file),
         }
         # One pass over the template: a marker inside a driver is left alone.
         source = _MARKERS.sub(lambda match: parts[match.group(1)], Html._read(Html.INLINE))
@@ -130,7 +133,7 @@ class Html:
         return f"<noscript><p>{Html.escape(text)}</p></noscript>"
 
     @staticmethod
-    def _read(file: Path) -> str:
+    def _read(file: Path | Traversable) -> str:
         key = str(file)
         cached = Html._scripts.get(key)
         if cached is not None:

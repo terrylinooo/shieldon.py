@@ -326,3 +326,42 @@ def test_refuses_an_order_that_does_not_name_every_stage_once(
 
     with pytest.raises(ValueError, match="stage of the pipeline"):
         layout.rearranged(layout.ids() if order is None else order, disabled)
+
+
+@pytest.mark.parametrize(
+    ("order", "disabled", "what"),
+    [
+        pytest.param("ip", [], "The order", id="order"),
+        pytest.param(None, "ip", "The stages switched off", id="disabled"),
+    ],
+)
+def test_refuses_one_string_for_a_list_when_rearranging(
+    order: str | None, disabled: list[str] | str, what: str
+) -> None:
+    layout = Pipelines.layout(DEFAULT_STAGES)
+
+    with pytest.raises(TypeError, match=rf"^{what} must be a list, not one string\.$"):
+        layout.rearranged(layout.ids() if order is None else order, disabled)
+
+
+@pytest.mark.parametrize(
+    ("argument", "what"),
+    [
+        pytest.param("order", "The order", id="order"),
+        pytest.param("enabled", "The stages switched on", id="enabled"),
+        pytest.param("disabled", "The stages switched off", id="disabled"),
+    ],
+)
+def test_refuses_one_string_for_a_list_when_arranging(argument: str, what: str) -> None:
+    with pytest.raises(TypeError, match=rf"^{what} must be a list, not one string\.$"):
+        Pipelines.layout(DEFAULT_STAGES, **{argument: "ip"})  # type: ignore[arg-type]
+
+
+def test_compares_switches_by_value_not_identity() -> None:
+    ip = Pipelines.entry(IpRule)
+
+    # A switch given as 1 is the same switch as True.
+    layout = PipelineLayout([ip], ["ip"], {"ip": 1}, False, [])  # type: ignore[dict-item]
+
+    assert layout.overrides() == {"enabled": [], "disabled": []}
+    assert not layout.differs_from_default()

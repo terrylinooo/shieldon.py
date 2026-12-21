@@ -230,6 +230,21 @@ def test_encodes_the_page_to_return_to(site: ProtectedSite, middleware: WsgiMidd
     assert b'value="/caf%C3%A9%20menu?q=caf%C3%A9&amp;r=%C3%A9"' in page.body
 
 
+def test_encodes_a_path_that_is_not_a_native_string_as_utf8(
+    site: ProtectedSite, middleware: WsgiMiddleware
+) -> None:
+    # A server that breaks PEP 3333 and decodes the target as UTF-8 text.
+    path = "/管理 x"
+    query = "q=管理"
+
+    for _ in range(4):
+        call(middleware, path=path, query=query)
+
+    page = call(middleware, path=path, query=query)
+
+    assert b'value="/%E7%AE%A1%E7%90%86%20x?q=%E7%AE%A1%E7%90%86"' in page.body
+
+
 def test_records_the_verdict_and_inspects_a_request_once(site: ProtectedSite) -> None:
     environs: list[WSGIEnvironment] = []
 

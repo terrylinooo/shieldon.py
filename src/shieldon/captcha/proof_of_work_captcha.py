@@ -5,7 +5,7 @@ import hmac
 import re
 import secrets
 from collections.abc import Mapping
-from pathlib import Path
+from importlib import resources
 from typing import Final, final
 
 from shieldon import _php
@@ -85,7 +85,7 @@ class ProofOfWorkCaptcha:
     # Seconds a token may be dated beyond the lifetime, for servers whose clocks differ.
     CLOCK_SKEW: Final = 5
 
-    SCRIPT: Final = Path(__file__).resolve().parent / "scripts" / "proof-of-work.js"
+    SCRIPT: Final = resources.files("shieldon.captcha") / "scripts" / "proof-of-work.js"
 
     __slots__ = ("_clock", "_counters", "_max_number", "_secret", "_ttl")
 

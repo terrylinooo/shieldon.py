@@ -4,6 +4,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from types import MappingProxyType
 from typing import TypedDict, final
 
+from shieldon import _php
 from shieldon.enums.stage_kind import StageKind
 from shieldon.pipeline.pipeline_entry import PipelineEntry
 
@@ -99,7 +100,13 @@ class PipelineLayout:
         - ``order``: the stored order, or None when none is stored.
         - ``enabled`` / ``disabled``: the stored ids of the stages switched
           on / off over the configuration.
+
+        Raise TypeError when ``order``, ``enabled`` or ``disabled`` is one
+        string, which PHP's ``array`` type refuses.
         """
+        _php.refuse_one_string(order, "The order")
+        _php.refuse_one_string(enabled, "The stages switched on")
+        _php.refuse_one_string(disabled, "The stages switched off")
         configured = tuple(configured)
         by_id: dict[str, PipelineEntry] = {}
 
@@ -153,8 +160,12 @@ class PipelineLayout:
         As the Rule components page saves it: ``order`` must name every
         stage once, and ``disabled`` only stages there are. Every stage not
         in ``disabled`` is on. Raise ValueError when ``order`` is not every
-        stage once, or ``disabled`` names a stage there is not.
+        stage once, or ``disabled`` names a stage there is not, and
+        TypeError when either is one string, which PHP's ``array`` type
+        refuses.
         """
+        _php.refuse_one_string(order, "The order")
+        _php.refuse_one_string(disabled, "The stages switched off")
         strings = [id for id in order if isinstance(id, str)]
         off = [id for id in disabled if isinstance(id, str)]
         given = set(strings)
@@ -282,7 +293,7 @@ class PipelineLayout:
         overrides: Overrides = {"enabled": [], "disabled": []}
 
         for entry in self.entries:
-            if entry.enabled is not self._default_switches[entry.id()]:
+            if entry.enabled != self._default_switches[entry.id()]:
                 overrides["enabled" if entry.enabled else "disabled"].append(entry.id())
 
         return overrides

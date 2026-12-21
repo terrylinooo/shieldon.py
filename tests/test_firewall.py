@@ -217,6 +217,17 @@ def test_announces_a_ban_that_escalated() -> None:
     assert verdict.visible_context() == {}
 
 
+def test_announces_no_escalation_for_a_count_that_is_a_bool_as_php_is_int() -> None:
+    events = RecordingDispatcher()
+    verdict = Verdict.deny(Reason.HOURLY_LIMIT, None, {RuleListRule.ESCALATED: True})
+    firewall = Firewall(InspectionPipeline([stage(verdict)]), events)
+
+    firewall.inspect(Visitor(VISITOR_IP))
+
+    assert not any(isinstance(event, BanEscalated) for event in events.events)
+    assert isinstance(events.events[-1], VisitorBlocked)
+
+
 def test_takes_a_second_look_with_one_stage_alone_at_an_undecided_verdict() -> None:
     # Stored and dispatched as the pipeline's is.
     log: list[str] = []

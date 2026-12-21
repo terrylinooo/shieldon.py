@@ -1,8 +1,9 @@
 """Bans challenged visitors for a while."""
 
-from datetime import timedelta
 from typing import final
 
+from shieldon import _php
+from shieldon.clock.timestamp import Timestamp
 from shieldon.contracts.clock import Clock
 from shieldon.contracts.rule_repository import RuleRepository
 from shieldon.enums.action import Action
@@ -60,7 +61,7 @@ class TemporaryBans:
 
         now = self._clock.now()
         ban = Rule.temporary_deny(
-            visitor.ip, verdict.reason, now, now + timedelta(seconds=self._seconds)
+            visitor.ip, verdict.reason, now, Timestamp.plus(now, self._seconds)
         )
         self._rules.save(ban)
 
@@ -80,7 +81,7 @@ class TemporaryBans:
         return verdict.with_context(
             {
                 "retry_after": max(
-                    window if isinstance(window, int) else 0,
+                    window if _php.is_int(window) else 0,
                     self._seconds if left is None else left,
                 )
             }

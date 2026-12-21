@@ -2,7 +2,7 @@
 
 import re
 from collections.abc import Iterable
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Final, Self, final
 
 from shieldon import _php
@@ -83,4 +83,4 @@ class AccessToken:
         ):
             raise EdgeSyncFailed.unexpected(provider, "no access token from the sign-in")
 
-        return cls(token, now + timedelta(seconds=min(expires_in, _MAX_LIFETIME)))
+        return cls(token, Timestamp.plus(now, min(expires_in, _MAX_LIFETIME)))

@@ -21,3 +21,7 @@ class PipelineRefused(ValueError):
             if finding.is_error()
         ]
         super().__init__(f"This order of the pipeline is refused: {', '.join(problems)}.")
+
+    def __reduce__(self) -> tuple[type["PipelineRefused"], tuple[tuple[OrderFinding, ...]]]:
+        """Pickled with its findings, which ``args`` (the message alone) cannot rebuild it from."""
+        return (PipelineRefused, (self.findings,))

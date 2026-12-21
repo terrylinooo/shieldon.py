@@ -3,6 +3,7 @@
 import re
 from typing import Final, Protocol, final
 
+from shieldon import _php
 from shieldon.captcha.form_options import FormOptions
 from shieldon.captcha.html import Html
 from shieldon.enums.action import Action
@@ -51,14 +52,14 @@ class DefaultPages:
             title = "Please wait"
             text = "The site is busy. Please try again in a moment."
             position = visible.get("position")
-            if isinstance(position, int):
+            if _php.is_int(position):
                 text += f" You are number {position} in the queue."
         else:
             title = "Access denied"
             text = "Your request was blocked by the site's firewall."
 
         retry_after = visible.get("retry_after")
-        if isinstance(retry_after, int):
+        if _php.is_int(retry_after):
             text += f" You may try again in {retry_after} seconds."
 
         body = f"<h1>{title}</h1><p>{Html.escape(text)}</p>"

@@ -1,4 +1,4 @@
-"""What quote() keeps as it is in a request target (internal)."""
+"""What quote() keeps as it is in a request target, and WSGI's native strings (internal)."""
 
 from typing import Final
 
@@ -6,3 +6,18 @@ from typing import Final
 PATH_SAFE: Final = "/!$&'()*+,;=:@-._~"
 # The same and "?": a query string quoted back.
 QUERY_SAFE: Final = PATH_SAFE + "?"
+
+
+def native_bytes(value: str) -> bytes:
+    """The bytes of a WSGI "native string", which PEP 3333 decodes as latin-1.
+
+    A string with a character beyond latin-1 is not a native string: the
+    server decoded the bytes as text (UTF-8), so it is encoded back as
+    UTF-8. A string within latin-1 cannot be told apart and is taken as
+    PEP 3333 says.
+    """
+    try:
+        return value.encode("latin-1")
+    except UnicodeEncodeError:
+        # Not a native string after all: a server that decoded the target as text.
+        return value.encode("utf-8", "surrogateescape")

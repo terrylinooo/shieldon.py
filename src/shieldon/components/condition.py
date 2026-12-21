@@ -75,7 +75,8 @@ class Condition:
     value: str
     header: str | None
     negate: bool
-    _range: IpRange | None = dataclasses.field(repr=False, compare=False)
+    # Parsed from the value, not given: dataclasses.replace() builds anew.
+    _range: IpRange | None = dataclasses.field(init=False, repr=False, compare=False)
 
     def __init__(
         self,
@@ -85,7 +86,17 @@ class Condition:
         header: str | None = None,
         negate: bool = False,
     ) -> None:
-        """Raise InvalidComponent when the condition does not fit, naming the field at fault."""
+        """Raise InvalidComponent when the condition does not fit, naming the field at fault.
+
+        Raise TypeError when ``negate`` is not a bool, as PHP's strict types
+        do: a truthy 1 would turn the condition around without a word.
+        """
+        switch: object = negate  # the annotation cannot stop a 1 at run time
+
+        if not isinstance(switch, bool):
+            msg = f'"negate" must be a bool, {_php.debug_type(switch)} given.'
+            raise TypeError(msg)
+
         if operator not in field.operators():
             msg = f'A {field.value} condition cannot use "{operator.value}".'
             raise InvalidComponent(msg, "operator")

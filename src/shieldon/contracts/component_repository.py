@@ -14,6 +14,11 @@ class ComponentRepository(Protocol):
     server, refresh that cache on every change, and build only the
     components asked for. A method that reads a stored component that
     does not fit (a row edited by hand) raises InvalidComponent.
+
+    Ids are ints, as in PHP, whose strict types refuse anything else: an
+    implementation should refuse a bool id (Python takes True as 1) and one
+    string for ``only()`` (Python would read it digit by digit) with
+    TypeError, as ``Component`` refuses a bool id.
     """
 
     def all(self) -> list[Component]:

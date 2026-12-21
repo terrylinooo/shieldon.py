@@ -4,7 +4,9 @@ import base64
 import json
 import pickle
 from collections.abc import Callable
+from datetime import datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
 from tests.fakes import fake_google_cloud
@@ -12,6 +14,7 @@ from tests.fakes.fake_google_cloud import EMAIL, PROJECT, TOKEN, FakeGoogleCloud
 from tests.fakes.scripted_edge_http import ScriptedEdgeHttp
 
 from shieldon.clock.frozen_clock import FrozenClock
+from shieldon.clock.timestamp import Timestamp
 from shieldon.contracts.edge_http import EdgeHttp
 from shieldon.edge._rsa import load_private_key
 from shieldon.edge.access_token import AccessToken
@@ -507,6 +510,16 @@ def test_keeps_a_token_no_longer_than_a_century() -> None:
 
     assert token.is_fresh_at(clock.now())
     assert token.expires_at.year == 2125
+
+
+def test_keeps_a_token_for_elapsed_seconds_across_a_daylight_saving_change() -> None:
+    # 01:30 EDT, half an hour before New York falls back to EST.
+    now = datetime(2026, 11, 1, 1, 30, tzinfo=ZoneInfo("America/New_York"))
+    token = AccessToken.from_response(
+        "Google Cloud Armor", EdgeResponse(200, '{"access_token": "t", "expires_in": 3600}'), now
+    )
+
+    assert Timestamp.of(token.expires_at) - Timestamp.of(now) == 3600
 
 
 def test_signs_with_the_signer_it_is_given_and_reads_no_private_key() -> None:

@@ -6,7 +6,7 @@ from typing import final
 from urllib.parse import quote
 from wsgiref.types import StartResponse, WSGIApplication, WSGIEnvironment
 
-from shieldon.http._uri import PATH_SAFE, QUERY_SAFE
+from shieldon.http._uri import PATH_SAFE, QUERY_SAFE, native_bytes
 from shieldon.http.visitor_factory import VisitorFactory
 from shieldon.middleware.guard import Guard, GuardSource, SessionId
 
@@ -95,7 +95,7 @@ def _form(environ: WSGIEnvironment) -> dict[str, str]:
 
 def _encoded_path(native: str) -> str:
     """A decoded WSGI path (PEP 3333: its bytes as latin-1) encoded back."""
-    return quote(native.encode("latin-1", "replace"), safe=PATH_SAFE)
+    return quote(native_bytes(native), safe=PATH_SAFE)
 
 
 def _target(environ: WSGIEnvironment) -> str:
@@ -105,6 +105,6 @@ def _target(environ: WSGIEnvironment) -> str:
     """
     path = _encoded_path(str(environ.get("SCRIPT_NAME", "")) + str(environ.get("PATH_INFO", "")))
     query = str(environ.get("QUERY_STRING", ""))
-    encoded = quote(query.encode("latin-1", "replace"), safe=QUERY_SAFE + "%")
+    encoded = quote(native_bytes(query), safe=QUERY_SAFE + "%")
 
     return f"{path or '/'}?{encoded}" if encoded else path or "/"

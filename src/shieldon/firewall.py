@@ -2,6 +2,7 @@
 
 from typing import ClassVar, Final, final
 
+from shieldon import _php
 from shieldon._version import version
 from shieldon.clock.system_clock import SystemClock
 from shieldon.contracts.clock import Clock
@@ -101,7 +102,7 @@ class Firewall:
             now = self._clock.now()
             attempts = verdict.context.get(RuleListRule.ESCALATED)
 
-            if isinstance(attempts, int) and verdict.reason is not None:
+            if _php.is_int(attempts) and verdict.reason is not None:
                 self._events.dispatch(BanEscalated(visitor, verdict.reason, attempts, now))
 
             self._events.dispatch(VisitorBlocked(visitor, verdict, now))

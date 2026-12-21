@@ -1,11 +1,13 @@
 """TemporaryBansTest.php: challenged visitors banned for a while."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from unittest.mock import create_autospec
+from zoneinfo import ZoneInfo
 
 import pytest
 
 from shieldon.clock.frozen_clock import FrozenClock
+from shieldon.clock.timestamp import Timestamp
 from shieldon.enums.action import Action
 from shieldon.enums.reason import Reason
 from shieldon.enums.rule_type import RuleType
@@ -56,6 +58,25 @@ def test_bans_a_challenged_visitor_for_the_reason_they_were_challenged(
     )
 
 
+class NewYorkClock:
+    """A clock in a zone with daylight saving time; the Clock contract allows any aware one."""
+
+    def now(self) -> datetime:
+        # 01:30 EDT, half an hour before New York falls back to EST.
+        return datetime(2026, 11, 1, 1, 30, tzinfo=ZoneInfo("America/New_York"))
+
+
+def test_bans_for_elapsed_seconds_across_a_daylight_saving_change() -> None:
+    clock = NewYorkClock()
+    rules = InMemoryRuleRepository(clock)
+
+    ban = TemporaryBans(rules, clock, 3600).ban(VISITOR, Verdict.challenge(Reason.HOURLY_LIMIT))
+
+    assert ban is not None
+    assert ban.expires_at is not None
+    assert Timestamp.of(ban.expires_at) - Timestamp.of(clock.now()) == 3600
+
+
 def test_tells_the_visitor_the_ban_lasts_longer_than_the_window_that_tripped(
     bans: TemporaryBans,
 ) -> None:
@@ -82,6 +103,14 @@ def test_keeps_a_window_that_outlasts_the_ban(bans: TemporaryBans) -> None:
 def test_reads_a_window_that_is_not_a_number_as_none(bans: TemporaryBans) -> None:
     verdict = ban_and_announce(
         bans, VISITOR, Verdict.challenge(Reason.DAILY_LIMIT, None, {"retry_after": "soon"})
+    )
+
+    assert verdict.context["retry_after"] == 600
+
+
+def test_reads_a_window_that_is_a_bool_as_none_as_php_is_int(bans: TemporaryBans) -> None:
+    verdict = ban_and_announce(
+        bans, VISITOR, Verdict.challenge(Reason.DAILY_LIMIT, None, {"retry_after": True})
     )
 
     assert verdict.context["retry_after"] == 600
