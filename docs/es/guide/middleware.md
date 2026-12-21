@@ -401,8 +401,8 @@ Compruebe un veredicto con `verdict.is_allowed()`, no comparándolo con un
 veredicto de permitir: una petición que ninguna etapa decide se permite con
 un veredicto propio (`Verdict.undecided_allow()`).
 
-## Consulte también {#see-also}
+## Véase también {#see-also}
 
 - [Instalación](installation.md): cómo construir el `Guard`.
 - [Configuración](configuration.md#the-pages-visitors-see): las páginas.
-- [Controladores CAPTCHA](captcha.md).
+- [Controladores de CAPTCHA](captcha.md).

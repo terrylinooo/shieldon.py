@@ -98,7 +98,7 @@ configuración del paquete PHP:
 | `rules.ip.allow`, `rules.ip.deny`, `rules.ip.deny_all` | Las listas de la regla de IP. |
 | `rules.user_agent.*`, `rules.header.require`, `rules.rdns.*`, `rules.trusted_bots.deny_impostors` | Las opciones de las demás reglas. |
 | `filters.frequency.per_second` ... `per_day`, `filters.cookie.*`, `filters.referer.*`, `filters.multi_session.*`, `filters.session_limit.*` | Los límites y ventanas de los filtros. |
-| `bans.temporary_seconds`, `bans.escalation.*` | La duración del bloqueo temporal y el escalado. |
+| `bans.temporary_seconds`, `bans.escalation.*` | La duración del bloqueo temporal y la escalada. |
 | `honeypot.*`, `probes.*` | Los bloqueos, grupos, patrones y excepciones del honeypot y de las sondas de escáneres. |
 | `captcha.driver`, `pages.show_reason`, `pages.contact_url`, `logs.retention_days`, `notifications.events` | El nombre del controlador CAPTCHA, las opciones de las páginas, la retención de los registros y los eventos de las alertas. |
 | `pipeline.order`, `pipeline.enabled`, `pipeline.disabled` | El orden de las etapas y sus interruptores; consulte [Componentes de reglas](rule-components.md). |
@@ -258,7 +258,7 @@ sencillas en inglés sin recursos externos. Dos argumentos las modifican:
   `challenge(form, styles, options)`, cada uno de los cuales devuelve un
   documento HTML completo, para dibujar las páginas con el estilo y el
   idioma de su sitio. `styles` es la hoja de estilos del CAPTCHA (el
-  deslizador tiene una) para un `<style>` en el `<head>`, con
+  rompecabezas deslizante tiene una) para un `<style>` en el `<head>`, con
   `options.nonce`. `DefaultPages(show_reason=True)` añade el código de
   motivo, como `minutely_limit`, a la página de bloqueo.
 - `form_options`: una función del visitante y de si su última respuesta
@@ -294,9 +294,9 @@ guard = Guard(firewall, captcha=captcha, resolve=resolve, pages=SitePages(), for
 debug_guard = Guard(firewall, captcha=captcha, resolve=resolve, pages=DefaultPages(show_reason=True))
 ```
 
-## Consulte también {#see-also}
+## Véase también {#see-also}
 
 - [Instalación](installation.md).
-- [Bloqueos, autorizaciones y la limpieza](actions.md): las acciones que
+- [Bloqueos, autorizaciones y limpieza](actions.md): las acciones que
   modifican las reglas y los ajustes.
 - [Extensión](extending.md#your-own-settings): ajustes propios.

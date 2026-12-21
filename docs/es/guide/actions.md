@@ -1,4 +1,4 @@
-# Bloqueos, autorizaciones y la limpieza
+# Bloqueos, autorizaciones y limpieza
 
 [Toda la documentación](README.md)
 

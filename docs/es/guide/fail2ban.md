@@ -12,10 +12,10 @@ bloqueo permanente en un registro, y
 ## Cuándo usarlo {#when-to-use-it}
 
 Modificar el cortafuegos del servidor requiere privilegios de root, que su
-aplicación web nunca debe tener, y detrás de una CDN, un balanceador de
+aplicación web nunca debe tener, y detrás de un CDN, un balanceador de
 carga o un proxy inverso el servidor solo ve la dirección del proxy, por lo
 que un bloqueo allí bloquearía al proxy y, con él, a todos los visitantes.
-Detrás de un perímetro, use [Cortafuegos perimetrales](edge-firewalls.md)
+Detrás de un perímetro, use [Firewalls perimetrales](edge-firewalls.md)
 en su lugar.
 
 fail2ban se ejecuta como root por su cuenta y lee un registro. Escriba una
@@ -63,7 +63,7 @@ firewall = Firewall(pipeline, events, TemporaryBans(rules, clock, seconds=3600))
 los bloqueos manuales y los bloqueos sin caducidad solicitados por una
 etapa, y deja fuera los bloqueos temporales y los bloqueos de una etapa que
 caducan por sí solos, como el día de bloqueo del [honeypot](honeypot.md) y
-de las [sondas de escáner](scanner-probes.md). De otro modo, estos últimos
+de las [sondas de escáneres](scanner-probes.md). De otro modo, estos últimos
 durarían el `bantime` de fail2ban (una semana, más abajo) en lugar de un
 día. Un bloqueo escalado llega como `BanEscalated`. Entregue a `BanIp` el
 mismo despachador para que también se escriban los bloqueos manuales.
@@ -114,7 +114,7 @@ ignoreip    = 127.0.0.1/8 ::1
 
 ## Véase también {#see-also}
 
-- [Cortafuegos perimetrales](edge-firewalls.md): los mismos bloqueos
-  enviados a una CDN o a un WAF en la nube.
-- [Bloqueos, permisos y la limpieza](actions.md#events): los eventos que
+- [Firewalls perimetrales](edge-firewalls.md): los mismos bloqueos
+  enviados a un CDN o a un WAF en la nube.
+- [Bloqueos, autorizaciones y limpieza](actions.md#events): los eventos que
   despacha Shieldon.

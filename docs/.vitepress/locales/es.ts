@@ -51,7 +51,7 @@ export default {
         text: 'Operaciones',
         collapsed: true,
         items: [
-          { text: 'Bloqueos, permisos y limpieza', link: '/guide/actions' },
+          { text: 'Bloqueos, autorizaciones y limpieza', link: '/guide/actions' },
           { text: 'Almacenamiento', link: '/guide/storage' },
           { text: 'Alertas', link: '/guide/alerts' },
           { text: 'Firewalls perimetrales', link: '/guide/edge-firewalls' },
@@ -131,14 +131,14 @@ export default {
         num: '03',
         label: 'Honeypot y sondas',
         inspection: 'Comprueba la ruta frente a las URL señuelo y el catálogo de sondas de escáneres.',
-        trigger: 'Una solicitud a un señuelo o a /.env.',
+        trigger: 'Una petición a un señuelo o a /.env.',
         verdict: 'Denegar 403 + bloqueo',
       },
       {
         num: '04',
         label: 'Filtros de comportamiento',
-        inspection: 'Cuenta las solicitudes, las sesiones y los visitantes en línea de cada cliente.',
-        trigger: 'Una ráfaga de solicitudes o un sitio lleno.',
+        inspection: 'Cuenta las peticiones, las sesiones y los visitantes en línea de cada cliente.',
+        trigger: 'Una ráfaga de peticiones o un sitio lleno.',
         verdict: 'Desafío / Cola 503',
       },
       {
@@ -173,12 +173,12 @@ export default {
       },
       {
         title: 'CAPTCHA autoalojado',
-        desc: 'Una imagen, una prueba de trabajo o un puzle deslizante dibujados en Python puro sin terceros, o bien reCAPTCHA y Turnstile.',
+        desc: 'Una imagen, una prueba de trabajo o un rompecabezas deslizante dibujados en Python puro sin terceros, o bien reCAPTCHA y Turnstile.',
       },
     ],
     setupTitle: 'Configuración rápida',
     setupTabsLabel: 'Opciones de configuración',
-    setupAsgiNote: ['Cree el firewall una sola vez, ', 'envuelva su aplicación ASGI', ' y cada solicitud se inspeccionará primero.'],
+    setupAsgiNote: ['Cree el firewall una sola vez, ', 'envuelva su aplicación ASGI', ' y cada petición se inspeccionará primero.'],
     setupWsgiNote: ['La misma protección, ', 'para una aplicación WSGI', ': Flask, Django, Pyramid, Bottle o Falcon.'],
     setupEdgeNote: ['', 'Configure un proveedor perimetral', ' y luego previsualice la sincronización desde cron con una ejecución de prueba.'],
     defaultsTitle: 'Listo para usar',
@@ -202,7 +202,7 @@ export default {
     principlesLabel: 'Principios de diseño',
     principles: [
       { title: 'Dentro de su aplicación', desc: 'Las comprobaciones se ejecutan en su proceso, antes que sus rutas y manejadores.' },
-      { title: 'Prevalece la primera regla decisiva', desc: 'Rastree cada solicitud bloqueada hasta la regla o el filtro que tomó la decisión.' },
+      { title: 'Prevalece la primera regla decisiva', desc: 'Rastree cada petición bloqueada hasta la regla o el filtro que tomó la decisión.' },
       { title: 'Conserve sus propios datos', desc: 'Los ajustes, contadores y registros permanecen en la infraestructura que usted controla.' },
     ],
     faqTitle: 'Preguntas frecuentes',
@@ -221,7 +221,7 @@ export default {
       },
       {
         q: '¿Todos los visitantes ven un CAPTCHA?',
-        a: 'No. Un CAPTCHA solo aparece cuando una etapa devuelve un desafío. Las solicitudes que superan la inspección llegan directamente a su aplicación.',
+        a: 'No. Un CAPTCHA solo aparece cuando una etapa devuelve un desafío. Las peticiones que superan la inspección llegan directamente a su aplicación.',
       },
       {
         q: '¿Qué bloqueos se envían al perímetro?',

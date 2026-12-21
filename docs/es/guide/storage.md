@@ -97,7 +97,7 @@ como hashes SHA-256, nunca tal cual.
 
 ## Almacenes de contadores {#counter-stores}
 
-Los filtros, los tokens de CAPTCHA, el límite de fallos del deslizante, los
+Los filtros, los tokens de CAPTCHA, el límite de fallos del rompecabezas deslizante, los
 presupuestos de consultas de los rastreadores de confianza, los recuentos
 de las sondas de escáneres y la limitación de las alertas residen en un
 `CounterStore`, que todos los workers y servidores deben compartir; de lo
@@ -161,4 +161,4 @@ servidor simplemente vuelve a consultar.
 - [Instalación](installation.md#create-the-tables).
 - [Ejecución en varios servidores](several-servers.md): lo que debe
   compartirse.
-- [Ampliación](extending.md#other-stores): almacenes propios.
+- [Extensión](extending.md#other-stores): almacenes propios.

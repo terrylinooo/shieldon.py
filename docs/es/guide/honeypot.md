@@ -160,7 +160,7 @@ recibe la página de desafío en una trampa, como en cualquier página: el
 bloqueo viene después del bloqueo temporal. Permita sus propios monitores y
 escáneres de seguridad antes de apuntarlos hacia el sitio.
 
-## Consulte también {#see-also}
+## Véase también {#see-also}
 
 - [Sondas de escáneres](scanner-probes.md): la otra etapa que bloquea por
   una URL que ningún visitante solicita.

@@ -32,15 +32,15 @@ en el código y se modifica en tiempo de ejecución con
 | [Sondas de escáneres](scanner-probes.md) | Denegar las rutas que prueban los escáneres de vulnerabilidades y bloquear a quienes insisten. |
 | [Bloquear peticiones hechas para otros sitios](cross-site-bans.md) | Por qué una petición que un navegador hizo para otro sitio no se bloquea por defecto, y el interruptor que la bloquea. |
 | [La cookie de JavaScript](javascript-cookie.md) | Desafiar a los clientes que no ejecutan JavaScript y mantener en funcionamiento los clientes AJAX y de API. |
-| [Controladores CAPTCHA](captcha.md) | Imagen, prueba de trabajo, rompecabezas deslizante, reCAPTCHA y Turnstile: qué demuestra y qué cuesta cada uno. |
+| [Controladores de CAPTCHA](captcha.md) | Imagen, prueba de trabajo, rompecabezas deslizante, reCAPTCHA y Turnstile: qué demuestra y qué cuesta cada uno. |
 
 ## Operaciones {#operations}
 
 | Documento | Qué cubre |
 |---|---|
-| [Bloqueos, autorizaciones y la limpieza](actions.md) | Bloquear y autorizar direcciones desde su código, y depurar lo que ha caducado. |
+| [Bloqueos, autorizaciones y limpieza](actions.md) | Bloquear y autorizar direcciones desde su código, y depurar lo que ha caducado. |
 | [Almacenamiento](storage.md) | Los almacenes SQL en SQLite, MySQL, MariaDB o PostgreSQL, los almacenes de contadores y las tablas. |
-| [Alertas](alerts.md) | Alertas de bloqueo en Slack, Discord y Telegram, y la protección contra inundaciones. |
+| [Alertas](alerts.md) | Alertas de bloqueo en Slack, Discord y Telegram, y la protección contra avalanchas. |
 | [Firewalls perimetrales](edge-firewalls.md) | Enviar los bloqueos permanentes a Cloudflare, AWS WAF, Google Cloud Armor o Azure WAF, y leer la dirección del cliente detrás de un servicio perimetral. |
 | [Bloqueo en el servidor con fail2ban](fail2ban.md) | Descartar las direcciones bloqueadas en un único servidor al que se accede directamente. |
 | [Ejecución en varios servidores](several-servers.md) | Qué estado reside dónde y qué deben compartir todos los servidores. |

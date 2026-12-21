@@ -13,12 +13,12 @@ conviene conocer antes de depender de ello.
   recibe su propio bloqueo. Asociar los bloqueos a la red también
   bloquearía a todos los que la comparten, y un bloqueo permanente sobre un
   `/64` es demasiado drástico para ser el comportamiento por defecto.
-- **El cortafuegos falla de forma cerrada (fail-closed).** Si la base de
+- **El firewall falla de forma cerrada (fail-closed).** Si la base de
   datos está caída, las peticiones que pasan por el middleware fallan en
   lugar de pasar sin comprobación (consulte
   [Instalación](installation.md#create-the-tables)).
 - **El núcleo es síncrono.** Los almacenes y las consultas DNS son
-  bloqueantes. El middleware ASGI ejecuta el cortafuegos en un hilo worker
+  bloqueantes. El middleware ASGI ejecuta el firewall en un hilo worker
   (`asyncio.to_thread`), de modo que el bucle de eventos nunca espera, pero
   cada petición ocupa un hilo del ejecutor por defecto mientras se
   inspecciona.
@@ -46,7 +46,7 @@ conviene conocer antes de depender de ello.
   aplicación web no debe ejecutarse como root, así que nftables e iptables
   se dejan intactos por diseño. Para descartar clientes bloqueados antes de
   que se ejecute Python, use los
-  [cortafuegos perimetrales](edge-firewalls.md), o [fail2ban](fail2ban.md)
+  [firewalls perimetrales](edge-firewalls.md), o [fail2ban](fail2ban.md)
   en un único servidor al que se accede directamente.
 
 ## Véase también {#see-also}

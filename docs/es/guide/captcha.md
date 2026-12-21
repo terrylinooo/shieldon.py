@@ -1,4 +1,4 @@
-# Controladores CAPTCHA
+# Controladores de CAPTCHA
 
 [Toda la documentación](README.md)
 
@@ -18,7 +18,7 @@ con el `ResolveChallenge` que comprueba las respuestas:
 |---|---|---|
 | `ImageCaptcha` | Escribe los caracteres de una imagen. | Ninguno. |
 | `ProofOfWorkCaptcha` | Nada: el navegador trabaja un instante y envía el formulario por sí solo. | Ninguno. |
-| `SliderCaptcha` | Arrastra una pieza de puzle hasta el hueco de una imagen (o usa las teclas de flecha). | Ninguno. |
+| `SliderCaptcha` | Arrastra una pieza de rompecabezas hasta el hueco de una imagen (o usa las teclas de flecha). | Ninguno. |
 | `ReCaptcha`, `ReCaptchaV3` | Marca la casilla de Google, o nada (v3 evalúa en segundo plano). | Google. |
 | `Turnstile` | Normalmente nada; Cloudflare decide. | Cloudflare. |
 
@@ -47,7 +47,7 @@ captcha = Turnstile(poster, config.TURNSTILE_SITE_KEY, config.TURNSTILE_SECRET_K
 guard = Guard(firewall, captcha=captcha, resolve=ResolveChallenge(rules, pipeline))
 ```
 
-- Los controladores de imagen y deslizante dibujan sus imágenes con un
+- Los controladores de imagen y de rompecabezas deslizante dibujan sus imágenes con un
   pequeño codificador PNG de la biblioteca estándar; no hay nada que
   instalar.
 - Con `ReCaptchaV3`, un visitante con puntuación inferior a `min_score`
@@ -59,7 +59,7 @@ guard = Guard(firewall, captcha=captcha, resolve=ResolveChallenge(rules, pipelin
   `Guard(form_options=...)` (consulte
   [Configuración](configuration.md#the-pages-visitors-see)).
 - Para añadir un controlador propio, consulte
-  [Ampliación](extending.md#your-own-captcha).
+  [Extensión](extending.md#your-own-captcha).
 
 ## El formulario del desafío {#the-challenge-form}
 
@@ -75,7 +75,7 @@ y solo después de un CAPTCHA resuelto.
 
 Cada respuesta le cuesta al servidor una comprobación; los tokens de los
 controladores autoalojados son válidos para un solo intento, y el límite
-de fallos del deslizante (más abajo) frena a un cliente tras unas pocas
+de fallos del rompecabezas deslizante (más abajo) frena a un cliente tras unas pocas
 respuestas erróneas. El paquete PHP limita su ruta del desafío a 10
 respuestas por minuto; el middleware no puede hacerlo, así que, para acotar
 la frecuencia con la que un cliente puede responder, establezca en su proxy
@@ -123,7 +123,7 @@ páginas HTTP; no hay archivo externo, cookie ni seguimiento.
 
 El rompecabezas deslizante (`SliderCaptcha`) sigue la interacción de
 [rc-slider-captcha](https://github.com/caijf/rc-slider-captcha): se recorta
-un hueco con forma de pieza de puzle en una imagen, y el visitante arrastra
+un hueco con forma de pieza de rompecabezas en una imagen, y el visitante arrastra
 la pieza hasta él con un ratón, un dedo o un lápiz, o la mueve con las
 teclas de flecha y pulsa Enter o el botón. Al soltar se bloquea el tirador
 y el formulario se envía un instante después; nada parece válido antes de
@@ -186,9 +186,9 @@ dibuja dos imágenes PNG en Python puro, insertadas en línea como URI
 `data:`: la imagen (256 colores) y la pieza.
 
 `backgrounds` acepta imágenes PNG propias (de como máximo 12 megapíxeles;
-alrededor del doble del tamaño del puzle es más que suficiente), recortadas
+alrededor del doble del tamaño del rompecabezas es más que suficiente), recortadas
 para encajar. El primer uso de una imagen grande la decodifica; se
-conserva una copia escalada al doble del puzle en el proceso y, con
+conserva una copia escalada al doble del rompecabezas en el proceso y, con
 `cache_directory`, en disco, legible únicamente por su propietario, para
 que un worker nuevo no vuelva a decodificarla. El directorio se crea si
 falta y el usuario del sitio debe poder escribir en él.
@@ -212,4 +212,4 @@ falta y el usuario del sitio debe poder escribir en él.
   CAPTCHA.
 - [Middleware y frameworks](middleware.md#what-the-middleware-answers): la
   página de desafío.
-- [Ampliación](extending.md#your-own-captcha): un controlador propio.
+- [Extensión](extending.md#your-own-captcha): un controlador propio.

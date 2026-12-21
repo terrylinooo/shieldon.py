@@ -246,7 +246,7 @@ Guárdelos en un almacén propio que cumpla el contrato
   (`Visitor.normalized_path`), con todo ello colapsado. Así, `/%61dmin` y
   `/admin/` son `/admin` en ambos casos, mientras que `/x/../admin`,
   `//admin` y `/admin%2F` son otras rutas para un enrutador y `/admin` una
-  vez resueltas. Como un permiso necesita ambas lecturas, esto peca de
+  vez resueltas. Como una autorización necesita ambas lecturas, esto peca de
   prudente. «Empieza por» nunca considera un segmento vacío como parte de
   lo que está debajo de la ruta, así que `/webhooks//x` no está bajo
   `/webhooks`.
@@ -254,7 +254,7 @@ Guárdelos en un almacén propio que cumpla el contrato
   cumplen en cualquiera de las dos lecturas, así que `/x/../admin` sigue
   bloqueado por una denegación sobre `/admin`; uno que permite coincide
   solo cuando se cumplen en ambas, de modo que `/x/../webhooks` o
-  `/webhooks/../admin` no pueden aprovechar un permiso escrito para
+  `/webhooks/../admin` no pueden aprovechar una autorización escrita para
   `/webhooks`. Una condición de ruta negada sigue la misma regla.
 - La ruta de una condición se escribe resuelta (decodificada, sin `//`,
   `.`, `..` ni `/` final).
@@ -295,7 +295,7 @@ for step in result["steps"]:
     print(step.stage, step.outcome.value)
 ```
 
-## Consulte también {#see-also}
+## Véase también {#see-also}
 
 - [Cómo funciona](how-it-works.md): las etapas y sus veredictos.
 - [Extensión](extending.md): etapas propias, que participan en el layout y

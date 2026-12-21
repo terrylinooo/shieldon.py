@@ -5,7 +5,7 @@
 Shieldon le avisa cuando bloquea una dirección: en Slack, en Discord o en
 Telegram, mediante el cliente HTTP de la biblioteca estándar, sin ningún
 paquete adicional. Esta página cubre la configuración de los canales, su
-comprobación, la elección de eventos, la protección frente a avalanchas, el
+comprobación, la elección de eventos, la protección contra avalanchas, el
 envío de alertas después de la respuesta y los canales propios.
 
 ## Configurar los canales {#setting-up-the-channels}
@@ -107,7 +107,7 @@ administrador pueda cambiarla.
   `shieldon.alerts`). Registre `AlertLog.describe(exception)`, que nunca
   cita una URL ni un token, en lugar de la propia excepción. No se
   reintenta nada.
-- **Protección frente a avalanchas.** Con un `AlertThrottle`, sale una
+- **Protección contra avalanchas.** Con un `AlertThrottle`, sale una
   alerta de cada tipo por ventana, de 10 minutos por defecto. Los bloqueos
   posteriores se cuentan y, una vez terminada la ventana, un resumen indica
   cuántos hubo («example.com: 37 more temporary bans during this period»).
@@ -202,6 +202,6 @@ consulte [Eventos](actions.md#events) y el ejemplo de
 
 ## Véase también {#see-also}
 
-- [Bloqueos, autorizaciones y la limpieza](actions.md#events): los eventos.
+- [Bloqueos, autorizaciones y limpieza](actions.md#events): los eventos.
 - [Ejecución en varios servidores](several-servers.md): el almacén de
   contadores compartido en el que cuenta la limitación.

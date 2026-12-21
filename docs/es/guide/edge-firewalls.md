@@ -1,8 +1,8 @@
-# Cortafuegos perimetrales
+# Firewalls perimetrales
 
 [Toda la documentación](README.md)
 
-Shieldon decide quién queda bloqueado; un cortafuegos perimetral
+Shieldon decide quién queda bloqueado; un firewall perimetral
 (Cloudflare, AWS WAF, Google Cloud Armor, Azure WAF) puede descartar a
 esos clientes antes de que lleguen al servidor. Esta página explica qué se
 envía y qué nunca se envía, cómo configurar la sincronización, la
@@ -22,19 +22,19 @@ real del cliente detrás de un perímetro.
   sin caducidad), los bloqueos temporales escalados a permanentes y los
   bloqueos definitivos solicitados por una etapa (los del
   [honeypot](honeypot.md) o los de las
-  [sondas de escáner](scanner-probes.md), con `ban_seconds=None`). Un
+  [sondas de escáneres](scanner-probes.md), con `ban_seconds=None`). Un
   bloqueo solicitado por una etapa con caducidad no se envía: provocaría
   una rotación constante en la lista del perímetro y podría desplazar a los
   bloqueos manuales por encima del límite.
-- **Los bloqueos temporales se quedan en la aplicación.** El cortafuegos
-  desafía a esos visitantes, y resolver el CAPTCHA levanta el bloqueo, algo
-  que un cliente descartado en el perímetro nunca podría hacer.
+- **Los bloqueos temporales se quedan en la aplicación.** El firewall de
+  Shieldon desafía a esos visitantes, y resolver el CAPTCHA levanta el
+  bloqueo, algo que un cliente descartado en el perímetro nunca podría hacer.
 - **Primero los bloqueos manuales y después los más recientes, hasta un
   límite** (`max_entries`, 1.000 por defecto), para que los bloqueos
   automáticos nunca sustituyan a un bloqueo manual. Los bloqueos más
-  antiguos que superen el límite permanecen en el cortafuegos, que sigue
-  rechazándolos. Mantenga el límite dentro del máximo del proveedor
-  (consulte cada [proveedor](#providers)).
+  antiguos que superen el límite permanecen en el firewall de Shieldon (en
+  la aplicación), que sigue rechazándolos. Mantenga el límite dentro del
+  máximo del proveedor (consulte cada [proveedor](#providers)).
 
 `DesiredBlocklist.pushes(rule)` es la prueba: indica si una regla
 almacenada es una de las que envía la sincronización.
@@ -418,5 +418,5 @@ el perímetro y su aplicación, consulte
 
 - [fail2ban](fail2ban.md): bloqueo en un único servidor al que se accede
   directamente, sin perímetro.
-- [Bloqueos, permisos y la limpieza](actions.md): los bloqueos que se
+- [Bloqueos, autorizaciones y limpieza](actions.md): los bloqueos que se
   envían.

@@ -90,4 +90,4 @@ frecuencia sigue contando a todo el mundo.
 ## Véase también {#see-also}
 
 - [Cómo funciona](how-it-works.md#filters): los demás filtros.
-- [Controladores CAPTCHA](captcha.md): lo que ve un cliente desafiado.
+- [Controladores de CAPTCHA](captcha.md): lo que ve un cliente desafiado.

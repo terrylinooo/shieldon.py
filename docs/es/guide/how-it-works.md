@@ -26,7 +26,7 @@ desde aquí cubren cada parte en detalle.
 
 ## Capas {#layers}
 
-![Capas de Shieldon: las peticiones pasan por la lista de bloqueo perimetral (Cloudflare, AWS WAF, Google Cloud Armor, Azure WAF) que descarta a los clientes bloqueados, luego por una capa opcional de servidor con fail2ban, y después por el middleware ASGI o WSGI y el pipeline de inspección de su aplicación Python, que devuelve allow, deny 403, challenge CAPTCHA o queue 503; los bloqueos que caducan permanecen en la aplicación, mientras que los bloqueos permanentes (por escalado, desactivado por defecto) y los bloqueos manuales se envían al servicio perimetral y pueden escribirse en un registro para fail2ban.](../../images/layers.svg)
+![Capas de Shieldon: las peticiones pasan por la lista de bloqueo perimetral (Cloudflare, AWS WAF, Google Cloud Armor, Azure WAF) que descarta a los clientes bloqueados, luego por una capa opcional de servidor con fail2ban, y después por el middleware ASGI o WSGI y el pipeline de inspección de su aplicación Python, que devuelve allow, deny 403, challenge CAPTCHA o queue 503; los bloqueos que caducan permanecen en la aplicación, mientras que los bloqueos permanentes (por escalada, desactivado por defecto) y los bloqueos manuales se envían al servicio perimetral y pueden escribirse en un registro para fail2ban.](../../images/layers.svg)
 
 Shieldon defiende por capas. De fuera hacia dentro, una petición se
 encuentra con:
@@ -190,7 +190,7 @@ sobre una caché propia. Consulte [Almacenamiento](storage.md#counter-stores).
   veces). Las respuestas al CAPTCHA no cuentan: el middleware recibe el
   formulario del desafío sin inspeccionarlo.
 - **Bloqueos manuales**: se crean con `BanIp` y se levantan con `UnbanIp`;
-  consulte [Bloqueos, autorizaciones y la limpieza](actions.md). Un CAPTCHA
+  consulte [Bloqueos, autorizaciones y limpieza](actions.md). Un CAPTCHA
   no puede levantarlos.
 - **Bloqueos solicitados por una etapa.** El [honeypot](honeypot.md) y las
   [sondas de escáneres](scanner-probes.md) bloquean al cliente por sí
@@ -221,7 +221,7 @@ bloqueos temporales se siguen guardando pero nada actúa sobre ellos, así que
 deje fuera también `TemporaryBans`. Los bloqueos permanentes pueden enviarse
 a los [firewalls perimetrales](edge-firewalls.md) y a [fail2ban](fail2ban.md).
 
-## Consulte también {#see-also}
+## Véase también {#see-also}
 
 - [Componentes de reglas](rule-components.md): ordenar las etapas,
   activarlas o desactivarlas y construir las suyas a partir de datos.

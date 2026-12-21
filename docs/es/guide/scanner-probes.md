@@ -138,7 +138,7 @@ ninguno pueda abarcar todas las rutas; uno que no cumpla esto lanza
 punto, ya que ninguna ruta comparada lo conserva.
 
 Las rutas se comparan decodificadas y resueltas, una `\` se lee como `/`,
-cada segmento se corta en un byte NUL y sin puntos ni espacios finales, de
+cada segmento se corta en un byte NUL y se le quitan los puntos y espacios finales, de
 modo que `/%2eenv`, `//.env`, `/x/../.env`, `/.ENV` y `/.env.` son todas
 `/.env`.
 
@@ -221,7 +221,7 @@ Python; tampoco lo hace una sonda a la que responde el propio servidor web,
 como `/.git/config` bajo una regla que deniega archivos ocultos
 (dotfiles).
 
-## Consulte también {#see-also}
+## Véase también {#see-also}
 
 - [Honeypot](honeypot.md).
 - [Bloquear peticiones hechas para otros sitios](cross-site-bans.md).

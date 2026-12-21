@@ -29,7 +29,7 @@ Un firewall de aplicaciones web para Python, con middleware ASGI y WSGI para
 cualquier framework: el port del Core de
 [Shieldon](https://github.com/terrylinooo/shieldon) 3.x.
 
-Shieldon examina cada solicitud antes que su aplicación. Deniega las
+Shieldon examina cada petición antes que su aplicación. Deniega las
 direcciones y los rastreadores que usted no desea, verifica los motores de
 búsqueda mediante DNS, cuenta con qué rapidez y de qué forma anómala navega
 cada cliente, y muestra un CAPTCHA a los que parecen scripts. Un visitante que
@@ -48,10 +48,10 @@ aplicación PHP pueden compartir una misma base de datos.
 
 ## Cómo defiende
 
-![Capas de Shieldon: las solicitudes pasan por el firewall perimetral (Cloudflare, AWS WAF, Google Cloud Armor, Azure WAF), que descarta a los clientes bloqueados, luego por un firewall de servidor opcional gestionado por fail2ban y después por el middleware ASGI o WSGI de su aplicación Python, cuyo pipeline permite, deniega, desafía con un CAPTCHA o pone en cola cada solicitud. Los bloqueos que caducan permanecen en la aplicación; los bloqueos permanentes y los manuales se envían al perímetro.](https://raw.githubusercontent.com/terrylinooo/shieldon.py/main/docs/images/layers.svg)
+![Capas de Shieldon: las peticiones pasan por el firewall perimetral (Cloudflare, AWS WAF, Google Cloud Armor, Azure WAF), que descarta a los clientes bloqueados, luego por un firewall de servidor opcional gestionado por fail2ban y después por el middleware ASGI o WSGI de su aplicación Python, cuyo pipeline permite, deniega, desafía con un CAPTCHA o pone en cola cada petición. Los bloqueos que caducan permanecen en la aplicación; los bloqueos permanentes y los manuales se envían al perímetro.](https://raw.githubusercontent.com/terrylinooo/shieldon.py/main/docs/images/layers.svg)
 
-Cada solicitud atraviesa un pipeline de etapas dentro de su aplicación. Las
-reglas deciden según el aspecto de la solicitud y los filtros según el
+Cada petición atraviesa un pipeline de etapas dentro de su aplicación. Las
+reglas deciden según el aspecto de la petición y los filtros según el
 comportamiento del cliente. La primera etapa que llega a un veredicto decide:
 
 | Veredicto | Lo que recibe el visitante |
@@ -74,10 +74,10 @@ del propio servidor. Consulte [Cómo funciona](https://terrylinooo.github.io/shi
 - **[Rastreadores de confianza](https://terrylinooo.github.io/shieldon.py/es/guide/how-it-works.html#rules)**: Google,
   Bing y otros, verificados mediante DNS; los impostores se deniegan.
 - **[Filtros de comportamiento](https://terrylinooo.github.io/shieldon.py/es/guide/how-it-works.html#filters)**: tasas de
-  solicitudes, una [cookie de JavaScript](https://terrylinooo.github.io/shieldon.py/es/guide/javascript-cookie.html), el
+  peticiones, una [cookie de JavaScript](https://terrylinooo.github.io/shieldon.py/es/guide/javascript-cookie.html), el
   referer, las sesiones por cliente y los visitantes en línea.
 - **[CAPTCHA](https://terrylinooo.github.io/shieldon.py/es/guide/captcha.html)**: una imagen, una prueba de trabajo o un
-  puzle deslizante sin terceros, o bien reCAPTCHA y Turnstile.
+  rompecabezas deslizante sin terceros, o bien reCAPTCHA y Turnstile.
 - **[Honeypot](https://terrylinooo.github.io/shieldon.py/es/guide/honeypot.html)**: URL señuelo ocultas en su JavaScript
   bloquean a los escáneres que las solicitan.
 - **[Sondas de escáneres](https://terrylinooo.github.io/shieldon.py/es/guide/scanner-probes.html)**: `/.env`,
@@ -90,9 +90,9 @@ del propio servidor. Consulte [Cómo funciona](https://terrylinooo.github.io/shi
   permanentes enviados a Cloudflare, AWS WAF, Google Cloud Armor o Azure WAF,
   sin ningún SDK de nube.
 - **[Alertas](https://terrylinooo.github.io/shieldon.py/es/guide/alerts.html)**: Slack, Discord y Telegram, con
-  protección contra avalanchas de mensajes.
+  protección contra avalanchas.
 - **[Ajustes y acciones en tiempo de ejecución](https://terrylinooo.github.io/shieldon.py/es/guide/actions.html)**:
-  bloquear, desbloquear, permitir, depurar y cambiar los límites sin desplegar
+  bloquear, desbloquear, permitir, depurar lo caducado y cambiar los límites sin desplegar
   de nuevo.
 - **[Middleware](https://terrylinooo.github.io/shieldon.py/es/guide/middleware.html)**: un middleware ASGI y otro WSGI,
   con recetas para Django, Flask, FastAPI, Starlette, Litestar, Quart, Falcon,
@@ -216,10 +216,10 @@ La documentación completa está en
 - **Protección:** [Componentes de reglas](https://terrylinooo.github.io/shieldon.py/es/guide/rule-components.html),
   [Honeypot](https://terrylinooo.github.io/shieldon.py/es/guide/honeypot.html),
   [Sondas de escáneres](https://terrylinooo.github.io/shieldon.py/es/guide/scanner-probes.html),
-  [Bloquear solicitudes dirigidas a otros sitios](https://terrylinooo.github.io/shieldon.py/es/guide/cross-site-bans.html),
+  [Bloquear peticiones hechas para otros sitios](https://terrylinooo.github.io/shieldon.py/es/guide/cross-site-bans.html),
   [La cookie de JavaScript](https://terrylinooo.github.io/shieldon.py/es/guide/javascript-cookie.html),
   [Controladores de CAPTCHA](https://terrylinooo.github.io/shieldon.py/es/guide/captcha.html).
-- **Operaciones:** [Bloqueos, permisos y limpieza](https://terrylinooo.github.io/shieldon.py/es/guide/actions.html),
+- **Operaciones:** [Bloqueos, autorizaciones y limpieza](https://terrylinooo.github.io/shieldon.py/es/guide/actions.html),
   [Almacenamiento](https://terrylinooo.github.io/shieldon.py/es/guide/storage.html),
   [Alertas](https://terrylinooo.github.io/shieldon.py/es/guide/alerts.html),
   [Firewalls perimetrales](https://terrylinooo.github.io/shieldon.py/es/guide/edge-firewalls.html),

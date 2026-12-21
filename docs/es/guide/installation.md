@@ -15,7 +15,7 @@ actualizar Shieldon. Para el middleware de su framework, consulte
   mediante `urllib`, el CAPTCHA de imagen y el rompecabezas deslizante
   mediante un pequeño codificador PNG integrado).
 - Una base de datos para las reglas almacenadas, los registros y los
-  ajustes: SQLite, que incluye la biblioteca estándar, o MySQL, MariaDB y
+  ajustes: SQLite, incluido en la biblioteca estándar, o MySQL, MariaDB y
   PostgreSQL mediante el controlador DB-API 2.0 que usted instale (PyMySQL,
   mysqlclient, MySQL Connector, MariaDB Connector, psycopg, psycopg2 o
   pg8000). Consulte [Almacenamiento](storage.md).
@@ -24,7 +24,7 @@ actualizar Shieldon. Para el middleware de su framework, consulte
 - Cualquier framework que hable WSGI (PEP 3333) o ASGI 3, o ninguno.
 - Google reCAPTCHA y Cloudflare Turnstile necesitan sus claves; los tres
   CAPTCHA autoalojados solo necesitan un secreto. Consulte
-  [Controladores CAPTCHA](captcha.md).
+  [Controladores de CAPTCHA](captcha.md).
 
 ## Instalar el paquete {#install-the-package}
 
@@ -184,7 +184,7 @@ pruned = PruneExpired(rules, SqlLogRepository(db), clock)(log_days=30)
 counters.prune()  # SqlCounterStore only: expired counters
 ```
 
-Consulte [Bloqueos, autorizaciones y la limpieza](actions.md#the-clean-up).
+Consulte [Bloqueos, autorizaciones y limpieza](actions.md#the-clean-up).
 
 ## Después de actualizar Shieldon {#after-updating-shieldon}
 
@@ -193,7 +193,7 @@ una vez más (o deje que lo haga su despliegue) para crear las nuevas tablas e
 índices, y luego reinicie sus workers. [CHANGELOG.md](../../../CHANGELOG.md)
 enumera los cambios por versión.
 
-## Consulte también {#see-also}
+## Véase también {#see-also}
 
 - [Cómo funciona](how-it-works.md): qué hace el middleware con cada
   petición.

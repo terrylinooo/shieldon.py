@@ -12,7 +12,7 @@ sustituir los almacenes.
 
 Una etapa es cualquier objeto con `inspect(visitor)` que devuelva un
 `Verdict` o `None` (el contrato `shieldon.inspection.stage.Stage`).
-Colóquela en la tubería (pipeline) donde corresponda. Si cuenta por
+Colóquela en el pipeline donde corresponda. Si cuenta por
 visitante, dele también un método `reset(visitor)` (`Resettable`), para
 que un CAPTCHA resuelto reinicie su recuento. Asigne a sus veredictos
 `Reason.CUSTOM_RULE` e indique en el detalle qué regla coincidió: los
@@ -38,7 +38,7 @@ pipeline = InspectionPipeline(
 ```
 
 Devuelva `None` para que decida la siguiente etapa. Cuando ninguna etapa
-decide, el veredicto de la tubería es `Verdict.undecided_allow()`, cuya
+decide, el veredicto del pipeline es `Verdict.undecided_allow()`, cuya
 acción es `Action.ALLOW`: compruebe un veredicto con `is_allowed()` o con
 su `action`, nunca comparándolo con `Verdict.allow()`.
 
@@ -46,7 +46,7 @@ Una etapa se ejecuta en cada petición, en el hilo de la petición: que sea
 ligera, y mantenga todo lo lento (una base de datos, DNS) detrás de una
 caché. No debe lanzar una excepción por una petición que no sepa
 clasificar; una etapa que lanza una excepción hace fallar la petición, ya
-que el cortafuegos falla de forma cerrada.
+que el firewall falla de forma cerrada.
 
 ### Describir su etapa {#describing-your-stage}
 
@@ -105,8 +105,8 @@ guarde nada.
 
 ### Solicitar un bloqueo {#asking-for-a-ban}
 
-Una etapa puede pedir al cortafuegos que bloquee al visitante, como hacen
-el honeypot y las sondas de escáner: devuelva
+Una etapa puede pedir al firewall que bloquee al visitante, como hacen
+el honeypot y las sondas de escáneres: devuelva
 `Verdict.deny(reason, ban=BanRequest.for_seconds(3600))` (o
 `BanRequest.for_good()`), y descríbala con `bans=True` para que la
 comprobación del orden advierta cuando se ejecute por encima de una etapa
@@ -116,7 +116,7 @@ petición de ese tipo desde la dirección en un plazo de 600 segundos,
 contada en el almacén de contadores que entregue a `RequestedBans`. Nunca
 se bloquea una dirección interna, ni se sustituye un bloqueo manual. El
 bloqueo genera una [alerta](alerts.md) como `stage_ban`; un bloqueo
-definitivo se envía a los [cortafuegos perimetrales](edge-firewalls.md).
+definitivo se envía a los [firewalls perimetrales](edge-firewalls.md).
 
 ```python
 from shieldon.inspection.ban_request import BanRequest
@@ -214,7 +214,7 @@ repositorio del paquete.
 
 ## Véase también {#see-also}
 
-- [Cómo funciona](how-it-works.md): la tubería a la que se une su etapa.
+- [Cómo funciona](how-it-works.md): el pipeline al que se une su etapa.
 - [Componentes de reglas](rule-components.md): la comprobación del orden y
   la ejecución de prueba.
 - [PORTING.md](../../../PORTING.md): cómo sigue la versión para Python el
