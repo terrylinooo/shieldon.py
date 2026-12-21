@@ -1,8 +1,33 @@
-# Shieldon for Python
+<h1><img src="https://raw.githubusercontent.com/terrylinooo/shieldon.py/main/docs/images/logo.svg" alt="Shieldon" width="314" height="75"></h1>
 
-A web application firewall for Python: the port of
-[Shieldon](https://github.com/terrylinooo/shieldon) 3.x Core, with ASGI and
-WSGI middleware for any framework.
+<p>
+  <a href="https://github.com/terrylinooo/shieldon.py/actions/workflows/ci.yml"><img src="https://github.com/terrylinooo/shieldon.py/actions/workflows/ci.yml/badge.svg?branch=main" alt="Build Status"></a>
+  <a href="https://pypi.org/project/shieldon/"><img src="https://img.shields.io/pypi/v/shieldon.svg" alt="Latest Version"></a>
+  <a href="https://pypi.org/project/shieldon/"><img src="https://img.shields.io/pypi/pyversions/shieldon.svg" alt="Python Version"></a>
+  <a href="https://github.com/terrylinooo/shieldon.py/blob/main/LICENSE"><img src="https://img.shields.io/pypi/l/shieldon.svg" alt="MIT License"></a>
+</p>
+
+<p>
+  <strong>English</strong> ·
+  <a href="https://github.com/terrylinooo/shieldon.py/blob/main/readmes/README.zh-tw.md">繁體中文</a> ·
+  <a href="https://github.com/terrylinooo/shieldon.py/blob/main/readmes/README.zh-cn.md">简体中文</a> ·
+  <a href="https://github.com/terrylinooo/shieldon.py/blob/main/readmes/README.ja.md">日本語</a> ·
+  <a href="https://github.com/terrylinooo/shieldon.py/blob/main/readmes/README.ko.md">한국어</a> ·
+  <a href="https://github.com/terrylinooo/shieldon.py/blob/main/readmes/README.fr.md">Français</a> ·
+  <a href="https://github.com/terrylinooo/shieldon.py/blob/main/readmes/README.de.md">Deutsch</a> ·
+  <a href="https://github.com/terrylinooo/shieldon.py/blob/main/readmes/README.es.md">Español</a> ·
+  <a href="https://github.com/terrylinooo/shieldon.py/blob/main/readmes/README.pt.md">Português</a> ·
+  <a href="https://github.com/terrylinooo/shieldon.py/blob/main/readmes/README.it.md">Italiano</a> ·
+  <a href="https://github.com/terrylinooo/shieldon.py/blob/main/readmes/README.ru.md">Русский</a> ·
+  <a href="https://github.com/terrylinooo/shieldon.py/blob/main/readmes/README.tr.md">Türkçe</a> ·
+  <a href="https://github.com/terrylinooo/shieldon.py/blob/main/readmes/README.vi.md">Tiếng Việt</a> ·
+  <a href="https://github.com/terrylinooo/shieldon.py/blob/main/readmes/README.id.md">Bahasa Indonesia</a> ·
+  <a href="https://github.com/terrylinooo/shieldon.py/blob/main/readmes/README.ar.md">العربية</a>
+</p>
+
+A web application firewall for Python, with ASGI and WSGI middleware for
+any framework: the port of [Shieldon](https://github.com/terrylinooo/shieldon)
+3.x Core.
 
 Shieldon looks at every request before your application does. It denies
 addresses and crawlers you do not want, verifies search engines by DNS,
@@ -12,21 +37,20 @@ browsing; a script that keeps hammering can be banned for good, and
 permanent bans can be pushed to Cloudflare, AWS WAF, Google Cloud Armor or
 Azure WAF so the client is dropped before it reaches your server.
 
-- Python 3.12 or later. **No runtime dependencies**: the standard library
-  only (SQLite through `sqlite3`, HTTP through `urllib`, the image CAPTCHA
-  through a small built-in PNG encoder).
-- Framework-agnostic: one ASGI and one WSGI middleware, written against
-  the bare protocols. See [the framework recipes](https://github.com/terrylinooo/shieldon.py/blob/main/docs/frameworks.md).
-- Typed (`py.typed`, checked with `mypy --strict`), tested at 100% line
-  coverage on Python 3.12, 3.13 and 3.14.
-- The same detection rules, defaults, stored schema and data formats as
-  the PHP package, so a Python app and a PHP app can share one database.
+It needs only the standard library (SQLite through `sqlite3`, HTTP through
+`urllib`, the image CAPTCHA through a small built-in PNG encoder), is
+typed (`py.typed`, checked with `mypy --strict`) and is tested at 100%
+line coverage on Python 3.12, 3.13 and 3.14. It keeps the PHP package's
+detection rules, defaults, stored tables and data formats, so a Python app
+and a PHP app can share one database.
 
 ## How it defends
 
-Every request runs through a pipeline of stages. Rules decide from what
-the request looks like, filters from how the client behaves. The first
-stage that reaches a verdict decides:
+![Shieldon's layers: requests pass the edge firewall (Cloudflare, AWS WAF, Google Cloud Armor, Azure WAF), which drops banned clients, then an optional server firewall run by fail2ban, then the ASGI or WSGI middleware in your Python app, whose pipeline allows, denies, challenges with a CAPTCHA or queues each request. Bans that expire stay in the app; permanent and manual bans are pushed out to the edge.](https://raw.githubusercontent.com/terrylinooo/shieldon.py/main/docs/images/layers.svg)
+
+Every request runs through a pipeline of stages in your app. Rules decide
+from what the request looks like, filters from how the client behaves. The
+first stage that reaches a verdict decides:
 
 | Verdict | What the visitor gets |
 |---|---|
@@ -36,25 +60,42 @@ stage that reaches a verdict decides:
 | queue | A 503 page saying the site is busy. |
 
 A suspicious client gets a CAPTCHA and a temporary ban; one that keeps
-going can be banned for good. See [How it works](https://github.com/terrylinooo/shieldon.py/blob/main/docs/how-it-works.md).
+going can be banned for good, and permanent bans can be pushed out to your
+edge firewall. On a single server with no edge in front,
+[fail2ban](https://terrylinooo.github.io/shieldon.py/guide/fail2ban.html) can drop them at the server's own firewall
+instead. See [How it works](https://terrylinooo.github.io/shieldon.py/guide/how-it-works.html).
 
 ## Features
 
-- **Rules**: IP allow and deny lists, stored bans, user agents, headers,
-  reverse DNS, and trusted crawlers (Google, Bing and others) verified by
-  DNS, with impostors denied.
-- **Behaviour filters**: request rates, a JavaScript cookie, the referer,
-  sessions per client and visitors online.
-- **CAPTCHA**: an image, a proof of work or a slider puzzle with no third
-  party, or reCAPTCHA and Turnstile. See [CAPTCHA drivers](https://github.com/terrylinooo/shieldon.py/blob/main/docs/captcha.md).
-- **Honeypot** and **scanner probes**: decoy URLs and the paths scanners
-  try (`/.env`, `/wp-login.php`, ...) ban the clients that request them.
-- **Edge firewalls**: permanent bans pushed to Cloudflare, AWS WAF,
-  Google Cloud Armor or Azure WAF, with no cloud SDK.
-- **Alerts**: Slack, Discord and Telegram, with flood protection.
-- **Run-time settings and actions**: ban, unban, allow, prune, and change
-  the limits without a deploy. See
-  [Settings and actions](https://github.com/terrylinooo/shieldon.py/blob/main/docs/settings-and-actions.md).
+- **[Rules](https://terrylinooo.github.io/shieldon.py/guide/how-it-works.html#rules)**: IP allow and deny lists, stored
+  bans, user agents, headers and reverse DNS.
+- **[Trusted crawlers](https://terrylinooo.github.io/shieldon.py/guide/how-it-works.html#rules)**: Google, Bing and
+  others verified by DNS; impostors are denied.
+- **[Behaviour filters](https://terrylinooo.github.io/shieldon.py/guide/how-it-works.html#filters)**: request rates, a
+  [JavaScript cookie](https://terrylinooo.github.io/shieldon.py/guide/javascript-cookie.html), the referer, sessions per
+  client and visitors online.
+- **[CAPTCHA](https://terrylinooo.github.io/shieldon.py/guide/captcha.html)**: an image, a proof of work or a slider
+  puzzle with no third party, or reCAPTCHA and Turnstile.
+- **[Honeypot](https://terrylinooo.github.io/shieldon.py/guide/honeypot.html)**: decoy URLs hidden in your JavaScript
+  ban the scanners that request them.
+- **[Scanner probes](https://terrylinooo.github.io/shieldon.py/guide/scanner-probes.html)**: `/.env`, `/wp-login.php`
+  and the other paths scanners try are denied, and a scanner that keeps
+  trying is banned.
+- **[Rule components](https://terrylinooo.github.io/shieldon.py/guide/rule-components.html)**: reorder and switch the
+  stages at run time, checked by an order judge, and build rules from
+  data.
+- **[Edge firewalls](https://terrylinooo.github.io/shieldon.py/guide/edge-firewalls.html)**: permanent bans pushed to
+  Cloudflare, AWS WAF, Google Cloud Armor or Azure WAF, with no cloud SDK.
+- **[Alerts](https://terrylinooo.github.io/shieldon.py/guide/alerts.html)**: Slack, Discord and Telegram, with flood
+  protection.
+- **[Run-time settings and actions](https://terrylinooo.github.io/shieldon.py/guide/actions.html)**: ban, unban, allow,
+  prune, and change the limits without a deploy.
+- **[Middleware](https://terrylinooo.github.io/shieldon.py/guide/middleware.html)**: one ASGI and one WSGI middleware,
+  with recipes for Django, Flask, FastAPI, Starlette, Litestar, Quart,
+  Falcon, Pyramid, Bottle, Sanic and aiohttp.
+- **[Several servers](https://terrylinooo.github.io/shieldon.py/guide/several-servers.html)**: SQLite, MySQL, MariaDB
+  or PostgreSQL through the DB-API driver you install, shared by every
+  server and worker.
 
 ## Install
 
@@ -63,6 +104,9 @@ pip install shieldon
 # or
 uv add shieldon
 ```
+
+Python 3.12 or later, with no runtime dependencies. See
+[Installation](https://terrylinooo.github.io/shieldon.py/guide/installation.html).
 
 ## Quick start
 
@@ -119,12 +163,12 @@ app = AsgiMiddleware(app, guard)
 ```
 
 For a WSGI app (Flask, Django's WSGI handler, Pyramid, Bottle, Falcon,
-...), wrap it in `WsgiMiddleware` instead:
+...), wrap it in `WsgiMiddleware` instead of the last line above:
 
 ```python
 from shieldon.middleware import WsgiMiddleware
 
-app.wsgi_app = WsgiMiddleware(app.wsgi_app, guard)  # Flask
+flask_app.wsgi_app = WsgiMiddleware(flask_app.wsgi_app, guard)  # Flask
 ```
 
 Behind a CDN or a load balancer, tell Shieldon first, or every visitor
@@ -150,49 +194,36 @@ PruneExpired(rules, SqlLogRepository(db), clock)(log_days=30)
 counters.prune()
 ```
 
-[Without a framework](https://github.com/terrylinooo/shieldon.py/blob/main/docs/without-a-framework.md) walks through the
-whole setup: the middleware's options, the honeypot, the scanner probes,
-alerts and the edge firewalls.
-
-## How the middleware answers
-
-The middleware inspects every HTTP request and WebSocket handshake. An
-allowed request goes to your application untouched. Otherwise:
-
-- **deny** answers 403 with a block page, **queue** 503, both with
-  `Retry-After` when the visitor may come back.
-- **challenge** answers 403 with the CAPTCHA in a form that posts to
-  `/shieldon/challenge` (below your app's mount point; the middleware
-  answers it, your app never sees it). Solved, the visitor is redirected
-  (303) to the page they asked for and goes through; a wrong answer shows
-  the form again (422). The answers are not inspected, so they never
-  count as more requests against a banned visitor.
-- A refused WebSocket is closed before it is accepted (the server answers
-  403).
-
-Every page is sent with `Cache-Control: no-store`. Pass `pages=` to
-`Guard` to draw them in your site's style, and `form_options=` to give
-the CAPTCHA the visitor's language and your CSP nonce. The ASGI middleware
-runs the synchronous core in a worker thread (`asyncio.to_thread`), so the
-event loop never waits on the database. The verdict is left for your app
-in `environ["shieldon.verdict"]` (WSGI) or
-`scope["state"]["shieldon.verdict"]` (ASGI), and a request is inspected
-once even if the middleware is wrapped twice.
+[Installation](https://terrylinooo.github.io/shieldon.py/guide/installation.html) walks through the whole setup, and
+[Middleware and frameworks](https://terrylinooo.github.io/shieldon.py/guide/middleware.html) has a recipe for each
+framework.
 
 ## Documentation
 
-- [How it works](https://github.com/terrylinooo/shieldon.py/blob/main/docs/how-it-works.md): stages, verdicts, rules, filters
-  and bans.
-- [Framework recipes](https://github.com/terrylinooo/shieldon.py/blob/main/docs/frameworks.md): Django, Flask, FastAPI,
-  Starlette, Litestar, Quart, Falcon, Pyramid, Bottle and others.
-- [Without a framework](https://github.com/terrylinooo/shieldon.py/blob/main/docs/without-a-framework.md): the full setup,
-  honeypot, scanner probes, alerts and edge firewalls.
-- [CAPTCHA drivers](https://github.com/terrylinooo/shieldon.py/blob/main/docs/captcha.md).
-- [Settings and actions](https://github.com/terrylinooo/shieldon.py/blob/main/docs/settings-and-actions.md): run-time
-  settings, bans, allows and the clean-up.
-- [PORTING.md](https://github.com/terrylinooo/shieldon.py/blob/main/PORTING.md): how this port follows the PHP source, and
-  every deliberate difference.
-- [CHANGELOG.md](https://github.com/terrylinooo/shieldon.py/blob/main/CHANGELOG.md).
+The full documentation is at
+[terrylinooo.github.io/shieldon.py](https://terrylinooo.github.io/shieldon.py/).
+
+- **Getting started:** [Installation](https://terrylinooo.github.io/shieldon.py/guide/installation.html),
+  [How it works](https://terrylinooo.github.io/shieldon.py/guide/how-it-works.html),
+  [Configuration](https://terrylinooo.github.io/shieldon.py/guide/configuration.html),
+  [Middleware and frameworks](https://terrylinooo.github.io/shieldon.py/guide/middleware.html).
+- **Protection:** [Rule components](https://terrylinooo.github.io/shieldon.py/guide/rule-components.html),
+  [Honeypot](https://terrylinooo.github.io/shieldon.py/guide/honeypot.html),
+  [Scanner probes](https://terrylinooo.github.io/shieldon.py/guide/scanner-probes.html),
+  [Ban requests made for other sites](https://terrylinooo.github.io/shieldon.py/guide/cross-site-bans.html),
+  [The JavaScript cookie](https://terrylinooo.github.io/shieldon.py/guide/javascript-cookie.html),
+  [CAPTCHA drivers](https://terrylinooo.github.io/shieldon.py/guide/captcha.html).
+- **Operations:** [Bans, allows and the clean-up](https://terrylinooo.github.io/shieldon.py/guide/actions.html),
+  [Storage](https://terrylinooo.github.io/shieldon.py/guide/storage.html),
+  [Alerts](https://terrylinooo.github.io/shieldon.py/guide/alerts.html),
+  [Edge firewalls](https://terrylinooo.github.io/shieldon.py/guide/edge-firewalls.html),
+  [Blocking on the server with fail2ban](https://terrylinooo.github.io/shieldon.py/guide/fail2ban.html),
+  [Running on several servers](https://terrylinooo.github.io/shieldon.py/guide/several-servers.html),
+  [Known limitations](https://terrylinooo.github.io/shieldon.py/guide/known-limitations.html).
+- **Extending:** [Extending](https://terrylinooo.github.io/shieldon.py/guide/extending.html).
+- **Contributors:** [PORTING.md](https://github.com/terrylinooo/shieldon.py/blob/main/PORTING.md) explains how this port
+  follows the PHP source and every deliberate difference;
+  [CHANGELOG.md](https://github.com/terrylinooo/shieldon.py/blob/main/CHANGELOG.md) lists the changes per release.
 
 ## Development
 
@@ -202,9 +233,15 @@ scripts/check.sh                  # every gate: format, lint, types, architectur
 UV_PYTHON=3.12 scripts/check.sh   # one entry of the CI matrix
 ```
 
+## Also available for
+
+- **PHP**: [Shieldon](https://github.com/terrylinooo/shieldon), with first-class Laravel integration ([documentation](https://terrylinooo.github.io/shieldon/)).
+- **JavaScript**: [shieldon.js](https://github.com/terrylinooo/shieldon.js).
+- **Go**: [shieldon.go](https://github.com/terrylinooo/shieldon.go).
+
 ## Author
 
-Created by **Terry Lin**: [terryl.in](https://terryl.in).
+Created by **Terry Lin** — [terryl.in](https://terryl.in) · [Blog (English)](https://terryl.in/en/blog) · [X (@terrylinooo)](https://x.com/terrylinooo) · [PCDIY](https://pcdiy.com)
 
 ## License
 

@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="1000" height="600" role="img" aria-labelledby="honeypot-title honeypot-desc">
+  <title id="honeypot-title">Honeypot: decoy URLs that ban whoever requests one</title>
+  <desc id="honeypot-desc">When you build: TrapGenerator writes shieldon-honeypot.json, a list of decoy paths such as /api/v2/invoices/2210984/pdf, committed with the app, through TrapFile. Your front-end build reads the file and writes the decoys into the built JavaScript, where nothing ever calls them. In production, a scanner pulls the endpoints out of the deployed scripts and requests one; the request reaches the ASGI or WSGI middleware and the honeypot stage. A request without Sec-Fetch headers (scanners, scripts, curl), or your own site's script fetching one, is denied with a 403 and the address is banned for a day by default. A browser's request made for another site, Sec-Fetch-Site: cross-site, is denied but not banned by default, so nobody can get your visitors banned. Internal addresses are never banned, and allowed addresses and verified crawlers skip the stage.</desc>
+  <defs>
+    <marker id="honeypot-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#334155"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; fill: #0f172a; font-size: 12.5px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+    .title { font-size: 18px; font-weight: 700; }
+    .lead { font-size: 13px; fill: #475569; }
+    .sec { font-size: 13px; font-weight: 700; fill: #334155; letter-spacing: 0.06em; }
+    .t { font-size: 14px; font-weight: 700; }
+    .s { font-size: 12.5px; fill: #475569; }
+    .code { font-size: 12px; fill: #334155; }
+    .c { text-anchor: middle; }
+  </style>
+
+  <rect x="0.5" y="0.5" width="999" height="599" rx="20" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="32" y="42" class="title">Honeypot: decoy URLs that ban whoever requests one</text>
+  <text x="32" y="64" class="lead">No person ever requests a decoy: only scanners and bots that pull URLs out of scripts find them.</text>
+
+  <text x="32" y="106" class="sec">WHEN YOU BUILD</text>
+
+  <rect x="32" y="122" width="250" height="96" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/>
+  <text x="48" y="148" class="t">TrapGenerator</text>
+  <text x="48" y="168" class="code mono">traps.write(</text>
+  <text x="48" y="186" class="code mono">  TrapGenerator().generate(12))</text>
+  <text x="48" y="206" class="s">once, or to rotate the decoys</text>
+  <path d="M282 170H318" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#honeypot-arrow)"/>
+
+  <rect x="322" y="122" width="270" height="96" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+  <text x="338" y="148" class="t mono">shieldon-honeypot.json</text>
+  <text x="338" y="168" class="s">12 decoy paths, committed with the app</text>
+  <text x="338" y="188" class="code mono">/api/v2/payments/…</text>
+  <text x="338" y="206" class="code mono">/api/v2/invoices/…</text>
+  <path d="M592 170H628" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#honeypot-arrow)"/>
+
+  <rect x="632" y="122" width="336" height="96" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+  <text x="648" y="148" class="t">Your built JavaScript</text>
+  <text x="648" y="168" class="s">Your build step reads <tspan class="mono">traps.load()</tspan> and</text>
+  <text x="648" y="186" class="s">writes the decoys into a script it ships;</text>
+  <text x="648" y="206" class="s">nothing ever calls them</text>
+
+  <path d="M800 218V258" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#honeypot-arrow)"/>
+  <text x="788" y="244" class="s" text-anchor="end">A scanner reads the deployed scripts</text>
+
+  <text x="32" y="290" class="sec">IN PRODUCTION</text>
+
+  <rect x="632" y="270" width="336" height="66" rx="10" fill="#0f172a"/>
+  <text x="648" y="296" class="t" style="fill:#ffffff">Scanner</text>
+  <text x="648" y="318" class="s" style="fill:#cbd5e1">pulls the endpoints out of your scripts</text>
+
+  <rect x="632" y="356" width="336" height="66" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="648" y="382" class="t">A page on another site</text>
+  <text x="648" y="404" class="s">makes a visitor's browser load a decoy</text>
+
+  <path d="M632 303H486V330" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#honeypot-arrow)"/>
+  <text x="622" y="296" class="code mono" text-anchor="end">GET /api/v2/invoices/…</text>
+  <text x="622" y="322" class="s" text-anchor="end">no Sec-Fetch headers</text>
+  <path d="M632 389H600" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#honeypot-arrow)"/>
+  <text x="610" y="444" class="s">Sec-Fetch-Site: cross-site</text>
+
+  <rect x="372" y="334" width="226" height="96" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/>
+  <text x="388" y="360" class="t">ASGI / WSGI middleware</text>
+  <text x="388" y="382" class="t">Honeypot stage</text>
+  <text x="388" y="402" class="s">the Sec-Fetch headers</text>
+  <text x="388" y="420" class="s">decide the ban</text>
+
+  <path d="M372 360H300" fill="none" stroke="#b91c1c" stroke-width="2" marker-end="url(#honeypot-arrow)"/>
+  <rect x="32" y="318" width="264" height="84" rx="10" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5"/>
+  <text x="48" y="344" class="t" style="fill:#7f1d1d">Denied and banned</text>
+  <text x="48" y="364" class="s">403; the address is banned</text>
+  <text x="48" y="382" class="s">for a day by default</text>
+
+  <path d="M372 410H300V440" fill="none" stroke="#b45309" stroke-width="2" marker-end="url(#honeypot-arrow)"/>
+  <rect x="32" y="444" width="264" height="84" rx="10" fill="#fffbeb" stroke="#b45309" stroke-width="1.5"/>
+  <text x="48" y="470" class="t" style="fill:#78350f">Denied, not banned by default</text>
+  <text x="48" y="490" class="s">403: nobody can get your</text>
+  <text x="48" y="508" class="s">visitors banned</text>
+
+  <text x="32" y="560" class="s">Banned: a request without Sec-Fetch headers (scanners, scripts, curl), or your own site's script fetching one.</text>
+  <text x="32" y="580" class="s">Never banned: internal addresses, and allowed addresses and verified crawlers, which skip the stage.</text>
+</svg>

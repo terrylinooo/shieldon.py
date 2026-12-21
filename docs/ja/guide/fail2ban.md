@@ -1,0 +1,84 @@
+# fail2banによるサーバー上でのブロック
+
+[すべてのドキュメント](README.md)
+
+Shieldonはサーバー自身のファイアウォール（iptables、nftables）を変更しません。このページでは、訪問者が直接アクセスする単一サーバー構成でも、BANされたアドレスをPythonに到達する前に遮断する方法を紹介します。具体的には、独自のリスナーが永久BANをログに書き出し、[fail2ban](https://github.com/fail2ban/fail2ban) がそれを読み取ります。
+
+## どのような場合に使うか {#when-to-use-it}
+
+サーバーのファイアウォールを変更するにはroot権限が必要ですが、Webアプリケーションにroot権限を絶対に与えるべきではありません。また、CDN・ロードバランサー・リバースプロキシの背後では、サーバーはプロキシのアドレスしか認識できないため、そこでBANするとプロキシ自体を、ひいてはすべての訪問者をブロックしてしまいます。エッジの背後にある場合は、代わりに[エッジファイアウォール](edge-firewalls.md)を使用してください。
+
+fail2banは独立してroot権限で動作し、ログを読み取ります。永久BANごとに専用のログへ1行ずつ書き出すようにします。一時的なBANは意図的に除外しています。一時的なBANはCAPTCHAを解くことで解除できますが、接続が遮断されるとそれは決してできないためです。
+
+## BANをログに書き出す {#write-the-bans-to-a-log}
+
+`Firewall` とアクションに渡すディスパッチャー上で、標準ライブラリの `logging` を使って `IpBanned` と `BanEscalated` をリッスンします。
+
+```python
+import logging
+
+from shieldon.dispatch.event_dispatcher import EventDispatcher
+from shieldon.edge.desired_blocklist import DesiredBlocklist
+from shieldon.events.ban_escalated import BanEscalated
+from shieldon.events.ip_banned import IpBanned
+
+fail2ban = logging.getLogger("shieldon.fail2ban")
+fail2ban.propagate = False
+handler = logging.FileHandler("/var/log/myapp/fail2ban.log")
+handler.setFormatter(logging.Formatter("[%(asctime)s] %(levelname)s: %(message)s", "%Y-%m-%d %H:%M:%S"))
+fail2ban.addHandler(handler)
+fail2ban.setLevel(logging.INFO)
+
+
+def on_ban(event: IpBanned) -> None:
+    if DesiredBlocklist.pushes(event.rule):
+        fail2ban.warning("Shieldon ban %s", event.rule.ip)
+
+
+def on_escalation(event: BanEscalated) -> None:
+    fail2ban.warning("Shieldon ban %s", event.visitor.ip)
+
+
+events = EventDispatcher({IpBanned: [on_ban], BanEscalated: [on_escalation]})
+firewall = Firewall(pipeline, events, TemporaryBans(rules, clock, seconds=3600))
+```
+
+`DesiredBlocklist.pushes()` は[エッジ同期](edge-firewalls.md#what-is-pushed)でも使われている判定です。手動BANおよび有効期限なしでステージが要求したBANを通過させ、一時的なBANや、[ハニーポット](honeypot.md)や[スキャナープローブ](scanner-probes.md)の1日間BANのように自動で期限切れになるステージのBANを除外します。これらを除外しないと、1日ではなくfail2banの `bantime`（下の例では1週間）の間ブロックされ続けてしまいます。エスカレーションによるBANは `BanEscalated` として届きます。手動BANも書き出されるよう、`BanIp` にも同じディスパッチャーを渡してください。
+
+各BANによって、`[2026-12-12 08:30:00] WARNING: Shieldon ban 203.0.113.7` のような行がサーバーのローカル時刻で出力されます。
+
+## fail2banを設定する {#configure-fail2ban}
+
+サーバー上に `/etc/fail2ban/filter.d/shieldon.conf` を作成します。
+
+```ini
+[Definition]
+failregex = ^\s*WARNING: Shieldon ban <HOST>\s*$
+datepattern = ^\[%%Y-%%m-%%d %%H:%%M:%%S\]
+```
+
+次に `/etc/fail2ban/jail.d/shieldon.local` を作成します。
+
+```ini
+[shieldon]
+enabled     = true
+filter      = shieldon
+logpath     = /var/log/myapp/fail2ban.log
+backend     = auto
+maxretry    = 1
+bantime     = 1w
+port        = http,https
+banaction   = nftables-multiport
+ignoreip    = 127.0.0.1/8 ::1
+```
+
+- `logging` は時刻をサーバーのローカルタイムゾーンで書き出し、fail2banもそれを前提とします。アプリケーションが別のタイムゾーンで動作している場合は `logtimezone` を追加してください。
+- `backend = auto` はファイルを読み取ります。デフォルトが `systemd` になっているディストリビューションでは、この指定がないとjailがログを認識しません。
+- `maxretry = 1`：1行で1回のBANとなります。`bantime` はfail2ban独自の設定です。Shieldon側で設定した有効期限は引き継がれず、Shieldon側でBANを解除してもfail2ban側のBANは解除されません。fail2ban側でも解除してください：`sudo fail2ban-client set shieldon unbanip 203.0.113.7`。
+- `ignoreip` には自分自身や監視サービスのアドレスを入れておいてください。
+- フィルターの確認は `fail2ban-regex /var/log/myapp/fail2ban.log shieldon` で、設定全体の確認は `sudo fail2ban-client --test` で行えます。
+
+## 関連項目 {#see-also}
+
+- [エッジファイアウォール](edge-firewalls.md)：同じBANをCDNやクラウドWAFにプッシュする方法。
+- [BAN、許可、クリーンアップ](actions.md#events)：Shieldonがディスパッチするイベント。

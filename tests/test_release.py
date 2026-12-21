@@ -19,12 +19,12 @@ import shieldon
 from shieldon.firewall import Firewall
 
 ROOT = Path(__file__).resolve().parent.parent
-DOCUMENTS = sorted([ROOT / "README.md", *(ROOT / "docs").glob("*.md")])
+DOCUMENTS = sorted([ROOT / "README.md", *(ROOT / "docs" / "guide").glob("*.md")])
 CODE = re.compile(r"^```python\n(.*?)^```", re.MULTILINE | re.DOTALL)
 # Where the README's links point: PyPI shows it as the project page, where a
 # relative link resolves against pypi.org and finds nothing.
 REPOSITORY = "https://github.com/terrylinooo/shieldon.py"
-REPOSITORY_FILE = re.compile(re.escape(REPOSITORY) + r"/(?:blob|tree)/main/([^)#\s]+)")
+REPOSITORY_FILE = re.compile(re.escape(REPOSITORY) + r"/(?:blob|tree)/main/([^)#\s\"]+)")
 
 
 def test_names_the_release_the_changelog_lists_last() -> None:

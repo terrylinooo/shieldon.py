@@ -1,0 +1,67 @@
+# Shieldon for Python
+
+> Shieldon for Python is an open-source (MIT) web application firewall (WAF) for Python 3.12+, the port of Shieldon 3.x Core: ASGI and WSGI middleware for any framework, ordered rules and behaviour filters, self-hosted CAPTCHAs, honeypot traps, scanner probe detection and edge firewall synchronization, with no runtime dependencies.
+
+- Repository: https://github.com/terrylinooo/shieldon.py
+- Documentation: https://terrylinooo.github.io/shieldon.py/
+- PyPI: https://pypi.org/project/shieldon/
+- License: MIT
+- Author: Terry Lin (https://terryl.in)
+
+## Quick Install
+
+```bash
+pip install shieldon
+```
+
+## Getting Started
+
+- [Documentation Index](https://terrylinooo.github.io/shieldon.py/guide/): Overview of all guides.
+- [Installation](https://terrylinooo.github.io/shieldon.py/guide/installation.html): Requirements, the tables, building the firewall, wrapping the app, trusted proxies and the clean-up.
+- [How It Works](https://terrylinooo.github.io/shieldon.py/guide/how-it-works.html): Defense layers, inspection pipeline, rules, filters, verdicts and bans.
+- [Configuration](https://terrylinooo.github.io/shieldon.py/guide/configuration.html): Every stage's options, run-time settings, sealed credentials and the pages visitors see.
+- [Middleware and Frameworks](https://terrylinooo.github.io/shieldon.py/guide/middleware.html): `AsgiMiddleware`, `WsgiMiddleware` and `Guard`, with recipes for Django, Flask, FastAPI, Starlette, Litestar, Quart, Falcon, Pyramid, Bottle, Sanic and aiohttp.
+
+## Defense & Mitigation
+
+- [Rule Components](https://terrylinooo.github.io/shieldon.py/guide/rule-components.html): Reordering and switching stages at run time, the order check, components built from data and dry runs.
+- [Honeypot](https://terrylinooo.github.io/shieldon.py/guide/honeypot.html): Decoy URLs written into your JavaScript that ban the scanners requesting them.
+- [Scanner Probes](https://terrylinooo.github.io/shieldon.py/guide/scanner-probes.html): Built-in catalogue of vulnerability scanner paths (`/.env`, `/wp-login.php`, etc.) and auto-banning.
+- [Cross-site Bans](https://terrylinooo.github.io/shieldon.py/guide/cross-site-bans.html): Requests a browser makes for another site, and when to ban them.
+- [JavaScript Cookie](https://terrylinooo.github.io/shieldon.py/guide/javascript-cookie.html): Lightweight client-side JavaScript cookie verification filter.
+- [CAPTCHA](https://terrylinooo.github.io/shieldon.py/guide/captcha.html): Image, proof-of-work and slider puzzle drivers in pure Python, Google reCAPTCHA and Cloudflare Turnstile.
+
+## Operations
+
+- [Bans, Allows and the Clean-up](https://terrylinooo.github.io/shieldon.py/guide/actions.html): `BanIp`, `UnbanIp`, `AllowIp`, logs, `PruneExpired` and events.
+- [Storage](https://terrylinooo.github.io/shieldon.py/guide/storage.html): SQLite, MySQL, MariaDB and PostgreSQL over DB-API, the tables, and counter stores.
+- [Alerts](https://terrylinooo.github.io/shieldon.py/guide/alerts.html): Throttled notifications via Slack, Discord and Telegram.
+- [Edge Firewalls](https://terrylinooo.github.io/shieldon.py/guide/edge-firewalls.html): Blocklist sync to Cloudflare, AWS WAF, Google Cloud Armor and Azure WAF, and the real client IP behind an edge.
+- [fail2ban](https://terrylinooo.github.io/shieldon.py/guide/fail2ban.html): Writing permanent bans to a log for server-level fail2ban blocking.
+- [Several Servers](https://terrylinooo.github.io/shieldon.py/guide/several-servers.html): Shared state, scheduling and trusted proxies across servers and workers.
+- [Known Limitations](https://terrylinooo.github.io/shieldon.py/guide/known-limitations.html): Trade-offs and boundaries.
+- [Extending](https://terrylinooo.github.io/shieldon.py/guide/extending.html): Writing your own stages, CAPTCHA drivers, settings and stores.
+
+## Localized Documentation (15 Languages)
+
+- English: https://terrylinooo.github.io/shieldon.py/
+- 繁體中文: https://terrylinooo.github.io/shieldon.py/zh-tw/
+- 简体中文: https://terrylinooo.github.io/shieldon.py/zh-cn/
+- 日本語: https://terrylinooo.github.io/shieldon.py/ja/
+- 한국어: https://terrylinooo.github.io/shieldon.py/ko/
+- Français: https://terrylinooo.github.io/shieldon.py/fr/
+- Deutsch: https://terrylinooo.github.io/shieldon.py/de/
+- Español: https://terrylinooo.github.io/shieldon.py/es/
+- Português: https://terrylinooo.github.io/shieldon.py/pt/
+- Italiano: https://terrylinooo.github.io/shieldon.py/it/
+- Русский: https://terrylinooo.github.io/shieldon.py/ru/
+- Türkçe: https://terrylinooo.github.io/shieldon.py/tr/
+- Tiếng Việt: https://terrylinooo.github.io/shieldon.py/vi/
+- Bahasa Indonesia: https://terrylinooo.github.io/shieldon.py/id/
+- العربية (RTL): https://terrylinooo.github.io/shieldon.py/ar/
+
+## Other Ports
+
+- PHP (with Laravel integration): https://github.com/terrylinooo/shieldon
+- JavaScript: https://github.com/terrylinooo/shieldon.js
+- Go: https://github.com/terrylinooo/shieldon.go

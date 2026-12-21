@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<!-- The social card (public/og-card.png, 1200x630). Regenerate with:
+     node scripts/og-card.mjs
+     which fills the version pill from pyproject.toml (1.0.0 -> v1.0) and screenshots this page with Chromium. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    font-family: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    background:
+      radial-gradient(circle at 78% 30%, rgba(20, 184, 166, 0.16), transparent 46%),
+      linear-gradient(rgba(45, 212, 191, 0.07) 1px, transparent 1px) 0 0 / 28px 28px,
+      linear-gradient(90deg, rgba(45, 212, 191, 0.07) 1px, transparent 1px) 0 0 / 28px 28px,
+      #07231e;
+    color: #e6f4f1;
+  }
+  .frame {
+    position: absolute; inset: 22px;
+    border: 1.5px solid rgba(45, 212, 191, 0.28);
+    border-radius: 26px;
+  }
+  .left { position: absolute; left: 80px; top: 112px; width: 560px; }
+  .brand { display: flex; align-items: center; gap: 16px; }
+  .brand img { height: 46px; }
+  .pill {
+    font-size: 15px; font-weight: 700; color: #34d399;
+    border: 1.5px solid rgba(52, 211, 153, 0.55); border-radius: 999px;
+    padding: 4px 13px; background: rgba(6, 78, 59, 0.45);
+  }
+  h1 { margin-top: 26px; font-size: 50px; line-height: 1.08; font-weight: 800; letter-spacing: -1.4px; color: #ffffff; }
+  h1 em { font-style: normal; color: #34d399; }
+  .sub { margin-top: 20px; font-size: 20px; line-height: 1.5; color: #a7c4bf; }
+  .pills { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 10px; }
+  .pills span {
+    font-size: 15.5px; font-weight: 700; color: #e6f4f1;
+    border: 1.5px solid rgba(45, 212, 191, 0.32); border-radius: 8px;
+    padding: 7px 14px; background: rgba(15, 61, 51, 0.7);
+  }
+  .url { position: absolute; left: 80px; bottom: 92px; font: 17px "JetBrains Mono", "Fira Code", ui-monospace, monospace; color: #5eead4; }
+  .win {
+    position: absolute; right: 78px; top: 104px; width: 470px; height: 432px;
+    border-radius: 16px; overflow: hidden;
+    background: #0b1512; border: 1.5px solid rgba(94, 234, 212, 0.35);
+    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.45);
+  }
+  .bar { height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 16px; background: #10201c; border-bottom: 1px solid rgba(94, 234, 212, 0.16); }
+  .bar i { width: 11px; height: 11px; border-radius: 50%; background: #3f5a54; }
+  .bar b { margin-left: 12px; font: 600 12.5px ui-monospace, monospace; color: #7f9c96; }
+  pre { padding: 14px 18px; font: 13.2px/1.62 "JetBrains Mono", "Fira Code", ui-monospace, monospace; color: #d1e7e2; white-space: pre; }
+  .k { color: #f472b6; } .f { color: #5eead4; } .s { color: #fcd34d; } .c { color: #5f7d77; } .n { color: #93c5fd; }
+  .term div { white-space: pre; }
+  .term { border-top: 1px solid rgba(94, 234, 212, 0.16); padding: 12px 18px; font: 12.6px/1.6 ui-monospace, monospace; color: #9fb8b2; background: #08110f; }
+  .term .ok { color: #34d399; } .term .no { color: #f87171; } .term .ch { color: #fbbf24; }
+</style>
+</head>
+<body>
+  <div class="frame"></div>
+  <div class="left">
+    <div class="brand">
+      <img src="../images/logo.svg" alt="Shieldon">
+      <span class="pill">{version}</span>
+    </div>
+    <h1>Application-Layer <em>WAF</em><br>for Python</h1>
+    <p class="sub">ASGI &amp; WSGI middleware, CAPTCHA, honeypot traps, scanner probes and edge firewall sync — MIT open source.</p>
+    <div class="pills">
+      <span>Python 3.12+</span>
+      <span>100% Coverage</span>
+      <span>Zero dependencies</span>
+      <span>15 Languages</span>
+    </div>
+  </div>
+  <div class="url">terrylinooo.github.io/shieldon.py</div>
+
+  <div class="win">
+    <div class="bar"><i></i><i></i><i></i><b>asgi.py</b></div>
+<pre><span class="k">from</span> shieldon.middleware <span class="k">import</span> <span class="n">AsgiMiddleware</span>, <span class="n">Guard</span>
+
+pipeline = <span class="f">InspectionPipeline</span>([
+    <span class="f">IpRule</span>(allow=[<span class="s">"127.0.0.1"</span>]),
+    <span class="f">RuleListRule</span>(rules, clock),
+    <span class="f">ProbeRule</span>(probes, routes=routes),
+    <span class="f">FrequencyFilter</span>(counters, clock,
+                    per_second=<span class="n">5</span>),
+])
+guard = <span class="f">Guard</span>(<span class="f">Firewall</span>(pipeline), captcha=captcha)
+
+<span class="c"># FastAPI, Starlette, Litestar, Quart, Django</span>
+app = <span class="f">AsgiMiddleware</span>(app, guard)</pre>
+    <div class="term">
+      <div><span class="ok">200</span>  GET /pricing          allow</div>
+      <div><span class="no">403</span>  GET /.env             deny · scan_probe</div>
+      <div><span class="ch">403</span>  GET /search?q=…       challenge · CAPTCHA</div>
+    </div>
+  </div>
+</body>
+</html>

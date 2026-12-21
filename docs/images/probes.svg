@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" width="1000" height="560" role="img" aria-labelledby="probes-title probes-desc">
+  <title id="probes-title">Scanner probes: how a probe meets the firewall</title>
+  <desc id="probes-desc">Three requests. The ASGI or WSGI middleware sees every request before your router, so every probe reaches the scanner probes stage, whatever your routes are. GET /.env, which no route answers, and GET /wp-login.php, which a catch-all route would take, are both in the probe catalogue: the stage denies them with a 403 logged as scan_probe, and bans the address for a day at the third probe within 10 minutes. GET /info.php is in the catalogue too, but your app serves it: AppRoutes says the path is yours, so the request goes on to your handler. The catalogue's groups are dotfiles, wordpress, db_admin, server_info, cms, frameworks, config_files, backups, webshells and devices; php_files is off by default.</desc>
+  <defs>
+    <marker id="probes-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#334155"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; fill: #0f172a; font-size: 12.5px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+    .title { font-size: 18px; font-weight: 700; }
+    .lead { font-size: 13px; fill: #475569; }
+    .sec { font-size: 13px; font-weight: 700; fill: #334155; letter-spacing: 0.06em; }
+    .t { font-size: 14px; font-weight: 700; }
+    .s { font-size: 12.5px; fill: #475569; }
+    .req { font-size: 13px; font-weight: 700; fill: #ffffff; }
+    .c { text-anchor: middle; }
+  </style>
+
+  <rect x="0.5" y="0.5" width="999" height="559" rx="20" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="32" y="42" class="title">Scanner probes: how a probe meets the firewall</text>
+  <text x="32" y="64" class="lead">The middleware sees every request before your router does, so every probe reaches the stage, whatever your routes are.</text>
+
+  <text x="32" y="106" class="sec">REQUEST</text>
+  <text x="246" y="106" class="sec">THE MIDDLEWARE</text>
+  <text x="480" y="106" class="sec">SCANNER PROBES STAGE</text>
+  <text x="742" y="106" class="sec">THE ANSWER</text>
+
+  <!-- one middleware box spanning all rows -->
+  <rect x="246" y="120" width="200" height="300" rx="12" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/>
+  <text x="346" y="250" class="t c">ASGI / WSGI</text>
+  <text x="346" y="270" class="t c">middleware</text>
+  <text x="346" y="294" class="s c">runs the firewall before</text>
+  <text x="346" y="311" class="s c">your router and handlers</text>
+
+  <!-- stage box spanning all rows -->
+  <rect x="480" y="120" width="222" height="300" rx="12" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+  <text x="496" y="146" class="t">Is the path in the</text>
+  <text x="496" y="164" class="t">catalogue?</text>
+  <text x="496" y="186" class="s">Any method. A path your app</text>
+  <text x="496" y="203" class="s">serves (<tspan class="mono">AppRoutes</tspan>) never is.</text>
+
+  <!-- row A -->
+  <rect x="32" y="222" width="184" height="32" rx="8" fill="#0f172a"/>
+  <text x="46" y="243" class="req mono">GET /.env</text>
+  <text x="32" y="274" class="s">No route answers it</text>
+  <path d="M216 238H242" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#probes-arrow)"/>
+
+  <!-- row B -->
+  <rect x="32" y="300" width="184" height="32" rx="8" fill="#0f172a"/>
+  <text x="46" y="321" class="req mono">GET /wp-login.php</text>
+  <text x="32" y="352" class="s">A catch-all route would take it</text>
+  <path d="M216 316H242" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#probes-arrow)"/>
+
+  <path d="M446 270H476" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#probes-arrow)"/>
+
+  <text x="496" y="262" class="lab mono" style="fill:#b91c1c;font-weight:700">/.env · /wp-login.php</text>
+  <text x="496" y="282" class="s">in the catalogue: a probe</text>
+  <path d="M702 276H738" fill="none" stroke="#b91c1c" stroke-width="2" marker-end="url(#probes-arrow)"/>
+  <rect x="742" y="228" width="226" height="98" rx="10" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5"/>
+  <text x="758" y="254" class="t" style="fill:#7f1d1d">Denied: 403</text>
+  <text x="758" y="274" class="s">logged as <tspan class="mono">scan_probe</tspan></text>
+  <text x="758" y="294" class="s">Ban at the 3rd probe</text>
+  <text x="758" y="312" class="s">within 10 minutes, for a day</text>
+
+  <!-- row C -->
+  <rect x="32" y="446" width="184" height="32" rx="8" fill="#0f172a"/>
+  <text x="46" y="467" class="req mono">GET /info.php</text>
+  <text x="32" y="498" class="s">Your app serves it</text>
+  <path d="M216 462H346V424" fill="none" stroke="#334155" stroke-width="2" marker-end="url(#probes-arrow)"/>
+
+  <text x="496" y="362" class="lab mono" style="fill:#047857;font-weight:700">/info.php</text>
+  <text x="496" y="382" class="s">in the catalogue, but yours:</text>
+  <text x="496" y="400" class="s">not a probe</text>
+  <path d="M702 380H738" fill="none" stroke="#047857" stroke-width="2" marker-end="url(#probes-arrow)"/>
+  <rect x="742" y="346" width="226" height="68" rx="10" fill="#ecfdf5" stroke="#047857" stroke-width="1.5"/>
+  <text x="758" y="372" class="t" style="fill:#065f46">Your handler answers</text>
+  <text x="758" y="392" class="s">a route of yours always wins</text>
+
+  <text x="32" y="530" class="s">The catalogue's groups: dotfiles, wordpress, db_admin, server_info, cms, frameworks, config_files, backups, webshells and devices;</text>
+  <text x="32" y="548" class="s"><tspan class="mono">php_files</tspan> is off by default. Every probe is denied; counting to 3 before the ban spares a person who followed one stale link.</text>
+</svg>

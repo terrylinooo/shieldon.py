@@ -13,3 +13,8 @@ htmlcov/
 .mypy_cache/
 .ruff_cache/
 .DS_Store
+
+# Docs site (VitePress)
+docs/node_modules/
+docs/.vitepress/dist/
+docs/.vitepress/cache/

@@ -1,0 +1,18 @@
+{
+  "name": "shieldon-py-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "docs:dev": "vitepress dev .",
+    "docs:build": "vitepress build .",
+    "docs:preview": "vitepress preview .",
+    "docs:check": "node scripts/check-locale.mjs",
+    "docs:og-card": "node scripts/og-card.mjs",
+    "docs:anchors": "node scripts/anchor-headings.mjs"
+  },
+  "devDependencies": {
+    "markdown-it": "^14.1.0",
+    "typescript": "^5.9.0",
+    "vitepress": "^1.6.3"
+  }
+}
