@@ -198,6 +198,16 @@ def test_refuses_a_file_that_is_not_a_trap_file(document: str | bytes, message: 
         TrapSet.from_json(document)
 
 
+def test_refuses_a_file_the_decoder_runs_out_of_stack_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Whether "[" * 100_000 overflows depends on the machine's stack.
+    def overflow(*_args: object, **_kwargs: object) -> object:
+        raise RecursionError
+
+    monkeypatch.setattr(json, "loads", overflow)
+    with pytest.raises(InvalidTrapFile, match="not valid JSON: Maximum stack depth exceeded"):
+        TrapSet.from_json("[[]]")
+
+
 ONE = '"traps": [{"path": "/a/b", "family": "x", "name": "ab"}]'
 
 
