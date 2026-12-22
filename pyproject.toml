@@ -72,6 +72,8 @@ include = [
 line-length = 100
 target-version = "py312"
 src = ["src", "tests"]
+# The guides keep their examples short and commented, as prose.
+extend-exclude = ["docs"]
 
 [tool.ruff.lint]
 select = [
