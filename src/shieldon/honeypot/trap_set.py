@@ -167,6 +167,13 @@ def _decode(json_text: str | bytes, max_depth: int) -> object:
         data: object = json.loads(json_text, parse_constant=_refuse_constant)
     except RecursionError:
         raise _not_json(_DEPTH_ERROR) from None
+    except json.JSONDecodeError as error:
+        # A stack deep enough to reach the end of "[[[[..." makes a syntax
+        # error of what PHP refuses for its depth on the way.
+        reason = (
+            _DEPTH_ERROR if _php.text_nests_to(error.doc[: error.pos], max_depth) else _SYNTAX_ERROR
+        )
+        raise _not_json(reason) from None
     except ValueError:
         raise _not_json(_SYNTAX_ERROR) from None
 

@@ -93,3 +93,18 @@ def test_refuse_one_string_refuses_a_string_for_a_list(value: object) -> None:
 def test_refuse_one_string_takes_a_list_or_a_tuple() -> None:
     _php.refuse_one_string(["ip"], "The order")
     _php.refuse_one_string(("ip",), "The order")
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param("[[[", True, id="three open"),
+        pytest.param("[[]", False, id="closed before the third"),
+        pytest.param('[{"a": [', True, id="objects count"),
+        pytest.param('["[[[", ', False, id="brackets in a string"),
+        pytest.param('["\\"[[[", ', False, id="an escaped quote keeps the string open"),
+        pytest.param('["\\\\", [[', True, id="an escaped backslash ends the escape"),
+    ],
+)
+def test_text_nests_to_counts_open_brackets_outside_strings(text: str, expected: bool) -> None:
+    assert _php.text_nests_to(text, 3) is expected

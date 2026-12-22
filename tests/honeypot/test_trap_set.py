@@ -182,6 +182,14 @@ T = '"generated_at": "2026-12-13T08:00:00Z"'
             id="digits that are not ASCII",
         ),
         pytest.param("[" * 100_000, "not valid JSON: Maximum stack depth exceeded", id="very deep"),
+        pytest.param(
+            "[" * 9 + "x",
+            "not valid JSON: Maximum stack depth exceeded",
+            id="too deep before a syntax error",
+        ),
+        pytest.param(
+            "[" * 7 + "x", "not valid JSON: Syntax error", id="a syntax error within the depth"
+        ),
         pytest.param(b'{"version": "\xff"}', "Malformed UTF-8 characters", id="not UTF-8"),
     ],
 )

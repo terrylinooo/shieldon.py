@@ -85,6 +85,36 @@ def nests_to(value: object, depth: int) -> bool:
     return False
 
 
+def text_nests_to(text: str, depth: int) -> bool:
+    """Whether ``[`` and ``{`` outside strings open ``depth`` deep in ``text``.
+
+    The same count as ``nests_to()``, read from JSON text that may not
+    parse: ``json_decode()`` refuses a document for its depth as soon as
+    the nesting goes past the limit, before any syntax error further on.
+    """
+    level = 0
+    in_string = escaped = False
+
+    for char in text:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+        elif char == '"':
+            in_string = True
+        elif char in "[{":
+            level += 1
+            if level >= depth:
+                return True
+        elif char in "]}":
+            level -= 1
+
+    return False
+
+
 # Lone surrogates that are not the bytes ``surrogateescape`` stands in for.
 _FOREIGN_SURROGATES: Final = re.compile("([\ud800-\udc7f\udd00-\udfff]+)")
 
