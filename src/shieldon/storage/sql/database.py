@@ -57,6 +57,7 @@ class Database:
         "pool_members",
         "edge_syncs",
         "edge_entries",
+        "components",
     )
 
     def __init__(

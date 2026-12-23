@@ -89,6 +89,33 @@ class EdgeSetup:
 
         return built, failed
 
+    def provider(self, settings: Settings, name: str) -> EdgeBlocklist:
+        """The provider ``name`` built from its settings, switched on in ``edge.drivers`` or not.
+
+        Raises InvalidEdgeSetting for a name that is not a driver, one
+        without credentials, or one its settings cannot build; the
+        settings' own errors (UnreadableSecret, InvalidSetting) as they are.
+        """
+        name = _ALIASES.get(name, name)
+
+        if name not in DRIVERS:
+            raise InvalidEdgeSetting(_unknown(name))
+
+        failures: list[Exception] = []
+
+        def report(error: Exception, _name: str) -> None:
+            failures.append(error)
+
+        built = EdgeProviders.from_settings(self._http, self._values(settings, name), report)
+
+        if failures:
+            raise failures[0]
+
+        if name not in built:
+            raise InvalidEdgeSetting(_empty(name))
+
+        return built[name]
+
     @staticmethod
     def safety(settings: Settings) -> EdgeSafety:
         """The addresses never pushed: the reserved ranges, ``edge.never_block`` and the allow list.

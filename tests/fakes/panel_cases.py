@@ -28,7 +28,7 @@ from shieldon.panel.response import PanelResponse
 
 OPENAPI: Final[dict[str, Any]] = json.loads((CONTRACT / "openapi.json").read_text(encoding="utf-8"))
 # The operations served so far: stage P1a's pages and logo, P1b's sign-in and
-# account, P2a's read-only pages (and the edge's state the dashboard shows).
+# account, P2a's and P2b's read-only pages.
 SERVED: Final = frozenset(
     {
         "getLoginPage",
@@ -56,6 +56,16 @@ SERVED: Final = frozenset(
         "getSettings",
         "getSystem",
         "runNetworkChecks",
+        "testEdgeProvider",
+        "getEdgeBlocklist",
+        "listEdgeRanges",
+        "getEdgeRanges",
+        "checkEdgeRange",
+        "getPipeline",
+        "checkPipeline",
+        "trialPipeline",
+        "getProbes",
+        "testProbe",
     }
 )
 COMPARED: Final = (
@@ -83,6 +93,20 @@ _BOOTSTRAP: Final = re.compile(
     r'<script type="application/json" id="shieldon-panel-config">(.*?)</script>', re.S
 )
 _REQUEST_PLACEHOLDER: Final = re.compile(r"<(capture|totp):([A-Za-z0-9_]+)>")
+# The built-in stages' descriptions that name the PHP package's commands and
+# Blade component (PORTING.md, "Stage descriptions naming Laravel"): the
+# cases record PHP's words, this port answers its own (PANEL.md, "Pending
+# upstream"). Each is held to the PHP words it replaces, so that a change
+# upstream fails here rather than passing unseen: by stage id, PHP's part
+# and this port's.
+PORT_DESCRIPTIONS: Final = {
+    "rule_list": ("with the API or shieldon:ban,", "with the API or the ban command,"),
+    "honeypot": (" (made by shieldon:honeypot generate)", ""),
+    "cookie": (
+        "Needs <x-shieldon::cookie-script /> in your layout",
+        "Needs the cookie script in your layout",
+    ),
+}
 
 
 def cases() -> list[Path]:
@@ -278,10 +302,26 @@ def check(operation: str, response: PanelResponse, expected: dict[str, Any]) -> 
 
     if "body" in expected:
         actual_body = json.loads(response.body)
-        assert matches(actual_body, expected["body"]), (operation, actual_body)
+        wanted = port_words(expected["body"]) if "stages" in expected["body"] else expected["body"]
+        assert matches(actual_body, wanted), (operation, actual_body)
 
     if expected.get("empty"):
         assert response.body == b"", operation
+
+
+def port_words(body: dict[str, Any]) -> dict[str, Any]:
+    """``getPipeline``'s recorded body with this port's words in ``PORT_DESCRIPTIONS``."""
+    stages = []
+
+    for stage in body["stages"]:
+        if stage["id"] in PORT_DESCRIPTIONS:
+            php, port = PORT_DESCRIPTIONS[stage["id"]]
+            assert php in stage["description"], f"{stage['id']}: the PHP words changed"
+            stages.append({**stage, "description": stage["description"].replace(php, port)})
+        else:
+            stages.append(stage)
+
+    return {**body, "stages": stages}
 
 
 def documented(operation: str, response: PanelResponse) -> None:

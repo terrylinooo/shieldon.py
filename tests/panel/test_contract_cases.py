@@ -29,10 +29,6 @@ LATER = {
     "getShellPage--screen-api-docs": {"getApiDocs", "getRestOpenApi"},
     "getShellPage--screen-api-keys": {"listApiKeys"},
     "getShellPage--screen-approvals": {"listApprovals"},
-    "getShellPage--screen-components": {"getPipeline", "getProbes"},
-    "getShellPage--screen-edge-blocklist": {"getEdgeBlocklist"},
-    "getShellPage--screen-edge-ranges": {"getEdgeRanges"},
-    "getShellPage--screen-edge": {"listEdgeRanges"},
 }
 PARTIAL = [path for path in ALL if path.stem in LATER and served_steps(load(path)) > 0]
 
@@ -40,7 +36,7 @@ PARTIAL = [path for path in ALL if path.stem in LATER and served_steps(load(path
 def test_replays_every_case_of_the_operations_served() -> None:
     names = {path.stem for path in REPLAYED}
 
-    assert len(REPLAYED) == 134
+    assert len(REPLAYED) == 193
     assert {
         "getLoginPage--screen-login",
         "getShellPage--screen-account",
@@ -51,6 +47,10 @@ def test_replays_every_case_of_the_operations_served() -> None:
         "getShellPage--screen-users",
         "getShellPage--screen-settings",
         "getShellPage--screen-system",
+        "getShellPage--screen-edge",
+        "getShellPage--screen-edge-blocklist",
+        "getShellPage--screen-edge-ranges",
+        "getShellPage--screen-components",
         "logout",
         "verifyTwoFactor--recovery-code",
         "login--throttled",

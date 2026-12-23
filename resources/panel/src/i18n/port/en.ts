@@ -20,6 +20,14 @@ const port: Partial<Messages> = {
   'system.row.php': 'Python',
   'system.row.laravel': 'Server interface',
   'system.row.app_key': 'Panel secret key',
+  'blocklist.keepBanNote': 'never_block is then kept in the database with the whole list in force, so a later change to static_settings applies only after “Use config value” on the Edge firewalls page.',
+  'ranges.manualList': '{edge} publishes its list at a new address every week: refresh it with EdgeRanges.write(), or edit it below.',
+  'components.how.config': 'static_settings gives the order and the switches; what you save here goes over it stage by stage, and “Back to the configuration” forgets it. Changes apply from the next request; an order with an error is refused.',
+  'components.fromConfig': 'The order is the one in static_settings until you save one here.',
+  'components.resetConfirm': 'Forget the order and the switches saved here? static_settings decides them again from the next request.',
+  'components.resetDone': 'The pipeline follows static_settings again, from the next request.',
+  'probes.intro': 'The groups and their patterns ship with Shieldon; static_settings can replace them (probes.catalogue) or add to them (probes.extra). Switch groups off, and add your own patterns and exceptions, in the options above; a group a later release adds is on. A route of your app wins over a pattern, but a single-page app or a catch-all route answers every path: list the paths it really serves as exceptions.',
+  'help.edge.providers.google.credentials': 'The JSON key of a service account with only networksecurity.addressGroups.get, .update and networksecurity.operations.get. A path to the key file can only be set in static_settings.',
 };
 
 export default port;

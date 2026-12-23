@@ -395,8 +395,11 @@ and code guessing, and serves the Account page: the password, two-factor
 authentication and recovery codes. It also serves the read-only pages: the
 dashboard, the rules, the firewall log, the audit log (kept in its own
 `panel_audit` table), the users, the settings and the System page with its
-health checks. Changing rules, settings and users, and the Edge firewalls
-and Rule components pages, arrive in later stages. See
+health checks, and, read only, the Edge firewalls pages (each provider's
+test and blocklist, the edge networks' ranges) and the Rule components
+page (the pipeline, its order's findings, a request tester and the probes
+tester). Changing rules, settings, users, edge ranges and components
+arrives in later stages. See
 [PANEL.md](https://github.com/terrylinooo/shieldon.py/blob/main/PANEL.md) for
 the stages.
 

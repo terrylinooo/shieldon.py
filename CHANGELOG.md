@@ -72,6 +72,27 @@ the behaviour of Shieldon 3.x Core.
   languages. 134 of the contract's cases are replayed, and the Dashboard,
   Rules, Logs, Audit, Users, Settings and System screenshots match the
   baselines outside the allow-list.
+- The admin panel's Edge firewalls and Rule components pages, read only
+  (stage P2b): `POST /api/edge/test/{provider}` (the provider built from
+  the settings in force reads its list; a failure says why without a
+  credential), `GET /api/edge/blocklist/{provider}` (held, waiting and
+  kept-off entries, as the next sync would push them), `GET
+  /api/edge/ranges`, `/api/edge/ranges/{edge}` and its `check`, `GET
+  /api/components`, `POST /api/components/pipeline/check` and
+  `/api/components/trial` (a sample request run through the stages
+  checked in memory; nothing counted or stored), `GET
+  /api/components/probes` and `POST /api/components/probes/test`. The
+  components built in the panel are kept in Core
+  (`ComponentRepository`: `InMemoryComponentRepository`,
+  `SqlComponentRepository` in the new `components` table, made by
+  `migrate`; `Setup.components`), and the dashboard, the System page and
+  the Rule components page show them in the pipeline. `PanelOptions`
+  takes `components`, `edge_ranges` (`ShippedEdgeRanges`), `routes` and
+  `build_app_stage`; `build()` takes `routes`. The frontend's words about
+  PHP on these pages are this port's where no screenshot shows them, in
+  all 15 languages (PANEL.md lists those still pending upstream). 193 of
+  the contract's cases are replayed, and the Edge, EdgeBlocklist,
+  EdgeRanges and Components screenshots match the baselines.
 - Choosing the storage by configuration (`shieldon.config`), as the PHP
   package's `config/shieldon.php` does: `ShieldonConfig` (from a mapping,
   JSON, a file or the environment: `SHIELDON_DB_DRIVER`, `SHIELDON_DB_PATH`,

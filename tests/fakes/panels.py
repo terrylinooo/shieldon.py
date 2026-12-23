@@ -4,7 +4,8 @@
 far, as the contract README's "The seed" says a port loads it: the
 accounts and the two-factor policy, the rules, the log, the audit log,
 the stored settings (credentials sealed) with the pipeline's, the edge's
-last sync, and the fake Cloudflare list the network checks read.
+last sync, the components, and the fake Cloudflare list the network
+checks and the provider test read.
 """
 
 import json
@@ -19,6 +20,8 @@ from shieldon.access.permissions import Permissions
 from shieldon.auth.recovery_codes import RecoveryCodes
 from shieldon.clock.frozen_clock import FrozenClock
 from shieldon.clock.timestamp import Timestamp
+from shieldon.components.component import Component
+from shieldon.contracts.component_repository import ComponentRepository
 from shieldon.contracts.edge_state_repository import EdgeStateRepository
 from shieldon.contracts.log_repository import LogRepository
 from shieldon.contracts.rule_repository import RuleRepository
@@ -45,6 +48,7 @@ from shieldon.panel.options import PanelOptions
 from shieldon.panel.panel import Panel
 from shieldon.rules.rule import Rule
 from shieldon.settings.settings_schema import SettingsSchema
+from shieldon.storage.in_memory_component_repository import InMemoryComponentRepository
 from shieldon.storage.in_memory_edge_state_repository import InMemoryEdgeStateRepository
 from shieldon.storage.in_memory_log_repository import InMemoryLogRepository
 from shieldon.storage.in_memory_rule_repository import InMemoryRuleRepository
@@ -156,6 +160,13 @@ def seed_edge(state: EdgeStateRepository) -> None:
         )
 
 
+def seed_components(store: ComponentRepository) -> None:
+    """The seed's two components, by id: the next is 3."""
+    for component in SEED["components"]:
+        added = store.add(Component.from_dict(component))
+        assert added.id == component["id"]
+
+
 def fake_cloudflare() -> FakeCloudflare:
     """The fake Cloudflare Lists API, holding the seed's ``edge.cloudflare.items``."""
     cloudflare = FakeCloudflare()
@@ -241,6 +252,10 @@ def make_panel(**options: Any) -> tuple[Panel, FrozenClock]:
     if "edge_state" not in options:
         options["edge_state"] = InMemoryEdgeStateRepository()
         seed_edge(options["edge_state"])
+
+    if "components" not in options:
+        options["components"] = InMemoryComponentRepository()
+        seed_components(options["components"])
 
     options.setdefault("edge_http", fake_cloudflare())
     options.setdefault("secure_cookie", False)

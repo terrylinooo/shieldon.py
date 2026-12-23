@@ -147,7 +147,8 @@ def test_says_so_when_no_edge_is_on() -> None:
 
     assert ("Edge firewalls", "ok", "none switched on (edge.drivers)") in found
     assert ("Settings", "ok", "1 stored over the configuration") in found
-    assert ("Pipeline", "ok", "8 of 13 stages switched on") in found
+    # The seed's two components are off until the stored switches turn them on.
+    assert ("Pipeline", "ok", "8 of 15 stages switched on") in found
     assert not [check for check in found if check[0] == "Edge sync state"]
 
 

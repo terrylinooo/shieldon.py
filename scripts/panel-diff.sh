@@ -53,6 +53,7 @@ DIFFERS_ON_PURPOSE=(
 declare -A EDITED_LINES=(
     [resources/panel/vite.config.ts]=53
     [resources/panel/src/i18n/index.tsx]=50
+    [resources/panel/test/components.test.tsx]=8
     [resources/panel/test/edge.test.tsx]=2
     [resources/panel/test/edgepage.test.tsx]=2
     [resources/panel/test/logo.test.tsx]=2

@@ -20,6 +20,14 @@ const port: Partial<Messages> = {
   'system.row.php': 'Python',
   'system.row.laravel': 'Interfaz del servidor',
   'system.row.app_key': 'Clave secreta del panel',
+  'blocklist.keepBanNote': 'never_block pasa entonces a guardarse en la base de datos con la lista completa vigente, de modo que un cambio posterior en static_settings solo se aplica tras pulsar «Usar el valor de la configuración» en la página Firewalls perimetrales.',
+  'ranges.manualList': '{edge} publica su lista en una dirección nueva cada semana: actualícela con EdgeRanges.write() o edítela más abajo.',
+  'components.how.config': 'static_settings define el orden y qué está activado; lo que guarde aquí lo sustituye etapa por etapa, y «Volver a la configuración» lo descarta. Los cambios se aplican desde la siguiente solicitud; un orden con errores se rechaza.',
+  'components.fromConfig': 'El orden es el de static_settings hasta que guarde uno aquí.',
+  'components.resetConfirm': '¿Descartar el orden y los interruptores guardados aquí? static_settings volverá a definirlos desde la siguiente solicitud.',
+  'components.resetDone': 'La cadena de inspección vuelve a seguir static_settings desde la siguiente solicitud.',
+  'probes.intro': 'Los grupos y sus patrones vienen incluidos con Shieldon; static_settings puede sustituirlos (probes.catalogue) o ampliarlos (probes.extra). En las opciones de arriba puede desactivar grupos y añadir sus propios patrones y excepciones; un grupo que añada una versión posterior estará activado. Una ruta de su aplicación prevalece sobre un patrón, pero una aplicación de una sola página o una ruta comodín responde a cualquier ruta: indique como excepciones las rutas que realmente sirve.',
+  'help.edge.providers.google.credentials': 'La clave JSON de una cuenta de servicio que solo tenga networksecurity.addressGroups.get, .update y networksecurity.operations.get. La ruta a un archivo de clave solo se puede definir en static_settings.',
 };
 
 export default port;

@@ -52,13 +52,16 @@ from shieldon.panel.sessions.panel_session import PanelSession
 from shieldon.panel.sessions.sql_session_store import SqlSessionStore
 from shieldon.panel.storage.panel_schema import PanelSchema
 from shieldon.panel.wsgi import WsgiPanel
+from shieldon.probes.static_app_routes import StaticAppRoutes
 from shieldon.rules.rule import Rule
 from shieldon.storage.cache.cache_counter_store import CacheCounterStore
+from shieldon.storage.in_memory_component_repository import InMemoryComponentRepository
 from shieldon.storage.in_memory_counter_store import InMemoryCounterStore
 from shieldon.storage.in_memory_edge_state_repository import InMemoryEdgeStateRepository
 from shieldon.storage.in_memory_log_repository import InMemoryLogRepository
 from shieldon.storage.in_memory_rule_repository import InMemoryRuleRepository
 from shieldon.storage.in_memory_settings_repository import InMemorySettingsRepository
+from shieldon.storage.sql.sql_component_repository import SqlComponentRepository
 from shieldon.storage.sql.sql_counter_store import SqlCounterStore
 from shieldon.storage.sql.sql_edge_state_repository import SqlEdgeStateRepository
 from shieldon.storage.sql.sql_log_repository import SqlLogRepository
@@ -75,6 +78,7 @@ TABLES = [
     "shieldon_pool_members",
     "shieldon_edge_syncs",
     "shieldon_edge_entries",
+    "shieldon_components",
     "shieldon_panel_users",
     "shieldon_panel_sessions",
     "shieldon_panel_limits",
@@ -99,6 +103,7 @@ def test_keeps_everything_in_memory(clock: FrozenClock) -> None:
         assert isinstance(setup.logs, InMemoryLogRepository)
         assert isinstance(setup.settings, InMemorySettingsRepository)
         assert isinstance(setup.edge_state, InMemoryEdgeStateRepository)
+        assert isinstance(setup.components, InMemoryComponentRepository)
         assert isinstance(setup.counters, InMemoryCounterStore)
         assert isinstance(setup.accounts, InMemoryAccountStore)
         assert isinstance(setup.sessions, InMemorySessionStore)
@@ -130,6 +135,7 @@ def test_keeps_everything_in_a_sqlite_file_readable_by_its_owner_only(
     assert isinstance(setup.logs, SqlLogRepository)
     assert isinstance(setup.settings, SqlSettingsRepository)
     assert isinstance(setup.edge_state, SqlEdgeStateRepository)
+    assert isinstance(setup.components, SqlComponentRepository)
     assert isinstance(setup.counters, SqlCounterStore)
     assert isinstance(setup.accounts, SqlAccountStore)
     assert isinstance(setup.sessions, SqlSessionStore)
@@ -339,7 +345,11 @@ def test_builds_the_panels_options_from_the_configuration(
         },
     )
 
-    with build(config, clock=clock, visitors=visitors, audit=audit, hasher=FAST_HASHER) as setup:
+    routes = StaticAppRoutes(["/about"])
+
+    with build(
+        config, clock=clock, visitors=visitors, audit=audit, hasher=FAST_HASHER, routes=routes
+    ) as setup:
         options = setup.panel_options()
 
         assert options is setup.panel
@@ -358,6 +368,8 @@ def test_builds_the_panels_options_from_the_configuration(
         assert options.sessions is setup.sessions
         assert options.limits is setup.limits
         assert options.two_factor_policy is setup.two_factor_policy
+        assert options.components is setup.components
+        assert options.routes is routes
         assert (options.visitors, options.audit, options.hasher, options.clock) == (
             visitors,
             audit,

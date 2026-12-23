@@ -20,6 +20,14 @@ const port: Partial<Messages> = {
   'system.row.php': 'Python',
   'system.row.laravel': 'Interface serveur',
   'system.row.app_key': 'Clé secrète du panneau',
+  'blocklist.keepBanNote': 'never_block est alors conservé en base de données avec toute la liste en vigueur ; une modification ultérieure de static_settings ne s\'appliquera qu\'après « Utiliser la valeur de configuration » sur la page Pare-feu périphériques.',
+  'ranges.manualList': '{edge} publie sa liste à une nouvelle adresse chaque semaine : actualisez-la avec EdgeRanges.write(), ou modifiez-la ci-dessous.',
+  'components.how.config': 'static_settings définit l\'ordre et les interrupteurs ; ce que vous enregistrez ici s\'y superpose étape par étape, et « Revenir à la configuration » l\'oublie. Les changements s\'appliquent dès la requête suivante ; un ordre comportant une erreur est refusé.',
+  'components.fromConfig': 'L\'ordre est celui de static_settings tant que vous n\'en enregistrez pas un ici.',
+  'components.resetConfirm': 'Oublier l\'ordre et les interrupteurs enregistrés ici ? static_settings décidera de nouveau dès la requête suivante.',
+  'components.resetDone': 'Le pipeline suit de nouveau static_settings dès la requête suivante.',
+  'probes.intro': 'Les groupes et leurs motifs sont fournis avec Shieldon ; static_settings peut les remplacer (probes.catalogue) ou en ajouter (probes.extra). Désactivez des groupes et ajoutez vos propres motifs et exceptions dans les options ci-dessus ; un groupe ajouté par une version ultérieure est activé. Une route de votre application prime sur un motif, mais une application monopage ou une route générique répond à tous les chemins : listez les chemins réellement servis comme exceptions.',
+  'help.edge.providers.google.credentials': 'La clé JSON d\'un compte de service disposant uniquement de networksecurity.addressGroups.get, .update et networksecurity.operations.get. Un chemin vers le fichier de clé ne peut être défini que dans static_settings.',
 };
 
 export default port;

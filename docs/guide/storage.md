@@ -87,6 +87,7 @@ database:
 | `shieldon_settings` | Run-time settings. | `SqlSettingsRepository` |
 | `shieldon_counters`, `shieldon_pool_members` | Counters and the session pools. | `SqlCounterStore` |
 | `shieldon_edge_syncs`, `shieldon_edge_entries` | The edge sync's last run and what each provider holds. | `SqlEdgeStateRepository` |
+| `shieldon_components` | The rule components built in the admin panel. | `SqlComponentRepository` |
 
 Times are Unix timestamps, so no database time zone is involved. Session
 ids are stored as SHA-256 hashes, never as they are.

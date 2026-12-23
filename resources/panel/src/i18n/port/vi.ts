@@ -20,6 +20,14 @@ const port: Partial<Messages> = {
   'system.row.php': 'Python',
   'system.row.laravel': 'Giao diện máy chủ',
   'system.row.app_key': 'Khóa bí mật của bảng quản trị',
+  'blocklist.keepBanNote': 'Khi đó never_block được lưu trong cơ sở dữ liệu cùng toàn bộ danh sách đang áp dụng, nên thay đổi sau này trong static_settings chỉ có hiệu lực sau khi chọn “Dùng giá trị cấu hình” trên trang Tường lửa biên.',
+  'ranges.manualList': '{edge} công bố danh sách ở một địa chỉ mới mỗi tuần: hãy cập nhật bằng EdgeRanges.write(), hoặc sửa bên dưới.',
+  'components.how.config': 'static_settings quy định thứ tự và trạng thái bật/tắt; những gì bạn lưu ở đây sẽ ghi đè lên từng giai đoạn, và “Quay về cấu hình” sẽ bỏ chúng đi. Thay đổi có hiệu lực từ yêu cầu tiếp theo; thứ tự có lỗi sẽ bị từ chối.',
+  'components.fromConfig': 'Thứ tự lấy theo static_settings cho đến khi bạn lưu một thứ tự ở đây.',
+  'components.resetConfirm': 'Bỏ thứ tự và trạng thái bật/tắt đã lưu ở đây? static_settings sẽ quyết định lại kể từ yêu cầu tiếp theo.',
+  'components.resetDone': 'Chuỗi kiểm tra lại theo static_settings, kể từ yêu cầu tiếp theo.',
+  'probes.intro': 'Các nhóm và mẫu của chúng đi kèm Shieldon; static_settings có thể thay thế (probes.catalogue) hoặc bổ sung (probes.extra). Bạn có thể tắt nhóm, thêm mẫu và ngoại lệ của riêng mình trong phần tùy chọn ở trên; nhóm mới do phiên bản sau thêm vào sẽ được bật. Route của ứng dụng luôn được ưu tiên hơn mẫu, nhưng ứng dụng một trang (SPA) hoặc route bắt mọi đường dẫn sẽ trả lời mọi đường dẫn: hãy liệt kê các đường dẫn nó thực sự phục vụ vào mục ngoại lệ.',
+  'help.edge.providers.google.credentials': 'Khóa JSON của một tài khoản dịch vụ chỉ có quyền networksecurity.addressGroups.get, .update và networksecurity.operations.get. Đường dẫn tới tệp khóa chỉ có thể đặt trong static_settings.',
 };
 
 export default port;

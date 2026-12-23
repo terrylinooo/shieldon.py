@@ -9,6 +9,8 @@ from shieldon.panel.accounts.accounts import Accounts
 from shieldon.panel.api import answers
 from shieldon.panel.api.account_api import AccountApi
 from shieldon.panel.api.auth_api import AuthApi
+from shieldon.panel.api.components_api import ComponentsApi
+from shieldon.panel.api.edge_api import EdgeApi
 from shieldon.panel.api.firewall_api import FirewallApi
 from shieldon.panel.api.panel_api import PanelApi
 from shieldon.panel.api.validation import Invalid
@@ -21,6 +23,7 @@ from shieldon.panel.auth.two_factor import TwoFactor
 from shieldon.panel.auth.two_factor_policy import TwoFactorPolicy
 from shieldon.panel.call import PanelCall
 from shieldon.panel.firewall.default_settings import DEFAULT_SETTINGS
+from shieldon.panel.firewall.edge_blocklist_view import EdgeBlocklistView
 from shieldon.panel.firewall.edge_setup import EdgeSetup
 from shieldon.panel.firewall.edge_status import EdgeStatus
 from shieldon.panel.firewall.panel_firewall import PanelFirewall
@@ -36,6 +39,7 @@ from shieldon.panel.sessions.sessions import Sessions
 from shieldon.panel.shell import Shell, ShellBootstrap
 from shieldon.panel.system.doctor import Doctor
 from shieldon.panel.system.system_report import SystemReport
+from shieldon.storage.in_memory_component_repository import InMemoryComponentRepository
 from shieldon.storage.in_memory_edge_state_repository import InMemoryEdgeStateRepository
 from shieldon.storage.in_memory_log_repository import InMemoryLogRepository
 from shieldon.storage.in_memory_rule_repository import InMemoryRuleRepository
@@ -148,6 +152,11 @@ class Panel:
         )
         pages = FirewallApi(firewall, clock)
         panel = PanelApi(firewall, self._accounts, policy, options.audit, report)
+        edges = EdgeApi(
+            firewall,
+            EdgeBlocklistView(firewall.edge_status, firewall.edge_state, firewall.rules, clock),
+        )
+        pipeline = ComponentsApi(firewall, clock, options.routes, options.build_app_stage)
         # The handlers the routes name.
         self._handlers: Mapping[str, _Handler] = {
             "shell": self._shell,
@@ -173,6 +182,16 @@ class Panel:
             "settings": panel.settings,
             "system": panel.system,
             "network_checks": panel.network_checks,
+            "test_edge_provider": edges.test_provider,
+            "edge_blocklist": edges.blocklist,
+            "edge_ranges_list": edges.ranges,
+            "edge_ranges": edges.edge_ranges,
+            "check_edge_range": edges.check_range,
+            "pipeline": pipeline.pipeline,
+            "check_pipeline": pipeline.check,
+            "trial_pipeline": pipeline.trial,
+            "probes": pipeline.probes,
+            "test_probe": pipeline.test_probe,
         }
         unknown = sorted({route.handler for route in ROUTES} - self._handlers.keys())
 
@@ -466,6 +485,9 @@ def _firewall(options: PanelOptions) -> PanelFirewall:
     )
     edge = EdgeSetup(options.edge_http if options.edge_http is not None else UrllibEdgeHttp(), box)
     state = options.edge_state if options.edge_state is not None else InMemoryEdgeStateRepository()
+    components = (
+        options.components if options.components is not None else InMemoryComponentRepository()
+    )
 
     return PanelFirewall(
         rules=options.rules if options.rules is not None else InMemoryRuleRepository(clock),
@@ -478,7 +500,9 @@ def _firewall(options: PanelOptions) -> PanelFirewall:
         edge_state=state,
         edge=edge,
         edge_status=EdgeStatus(edge, state),
-        catalog=PipelineCatalog(options.stages),
+        edge_ranges=options.edge_ranges,
+        components=components,
+        catalog=PipelineCatalog(options.stages, components),
     )
 
 

@@ -20,6 +20,14 @@ const port: Partial<Messages> = {
   'system.row.php': 'Python',
   'system.row.laravel': 'Antarmuka server',
   'system.row.app_key': 'Kunci rahasia panel',
+  'blocklist.keepBanNote': 'never_block kemudian disimpan di basis data dengan seluruh daftar yang berlaku, sehingga perubahan berikutnya di static_settings baru berlaku setelah “Gunakan nilai konfigurasi” di halaman Firewall edge.',
+  'ranges.manualList': '{edge} memublikasikan daftarnya di alamat baru setiap minggu: perbarui dengan EdgeRanges.write(), atau ubah di bawah.',
+  'components.how.config': 'static_settings menentukan urutan dan status aktifnya; yang Anda simpan di sini menimpanya per tahap, dan “Kembali ke konfigurasi” menghapusnya. Perubahan berlaku mulai permintaan berikutnya; urutan yang mengandung kesalahan ditolak.',
+  'components.fromConfig': 'Urutan yang berlaku adalah urutan di static_settings sampai Anda menyimpan urutan di sini.',
+  'components.resetConfirm': 'Hapus urutan dan status aktif yang disimpan di sini? static_settings kembali menentukannya mulai permintaan berikutnya.',
+  'components.resetDone': 'Alur pemeriksaan kembali mengikuti static_settings, mulai permintaan berikutnya.',
+  'probes.intro': 'Grup dan polanya disertakan dalam Shieldon; static_settings dapat menggantinya (probes.catalogue) atau menambahkannya (probes.extra). Nonaktifkan grup, serta tambahkan pola dan pengecualian Anda sendiri, di opsi di atas; grup yang ditambahkan pada rilis berikutnya dalam keadaan aktif. Route aplikasi Anda selalu mengalahkan pola, tetapi aplikasi satu halaman (SPA) atau route catch-all menjawab semua jalur: daftarkan jalur yang benar-benar dilayaninya sebagai pengecualian.',
+  'help.edge.providers.google.credentials': 'Kunci JSON akun layanan yang hanya memiliki networksecurity.addressGroups.get, .update, dan networksecurity.operations.get. Jalur ke file kunci hanya dapat diatur di static_settings.',
 };
 
 export default port;

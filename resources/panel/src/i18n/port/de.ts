@@ -20,6 +20,14 @@ const port: Partial<Messages> = {
   'system.row.php': 'Python',
   'system.row.laravel': 'Server-Schnittstelle',
   'system.row.app_key': 'Geheimer Schlüssel des Panels',
+  'blocklist.keepBanNote': 'never_block wird dann mit der gesamten geltenden Liste in der Datenbank gespeichert. Eine spätere Änderung in static_settings wirkt daher erst nach „Konfigurationswert verwenden“ auf der Seite „Edge-Firewalls“.',
+  'ranges.manualList': '{edge} veröffentlicht seine Liste jede Woche unter einer neuen Adresse: Aktualisieren Sie sie mit EdgeRanges.write() oder bearbeiten Sie sie unten.',
+  'components.how.config': 'static_settings legt die Reihenfolge und die Schalter fest; was Sie hier speichern, hat Vorrang, Stufe für Stufe, und „Zurück zur Konfiguration“ verwirft es. Änderungen gelten ab der nächsten Anfrage; eine fehlerhafte Reihenfolge wird abgelehnt.',
+  'components.fromConfig': 'Es gilt die Reihenfolge aus static_settings, bis Sie hier eine speichern.',
+  'components.resetConfirm': 'Die hier gespeicherte Reihenfolge und die Schalter verwerfen? Ab der nächsten Anfrage bestimmt wieder static_settings darüber.',
+  'components.resetDone': 'Die Pipeline folgt ab der nächsten Anfrage wieder static_settings.',
+  'probes.intro': 'Die Gruppen und ihre Muster werden mit Shieldon ausgeliefert; static_settings kann sie ersetzen (probes.catalogue) oder ergänzen (probes.extra). In den Optionen oben schalten Sie Gruppen aus und fügen eigene Muster und Ausnahmen hinzu; eine Gruppe, die eine spätere Version mitbringt, ist eingeschaltet. Eine Route Ihrer App hat Vorrang vor einem Muster, aber eine Single-Page-App oder eine Catch-all-Route beantwortet jeden Pfad: Tragen Sie die Pfade, die sie tatsächlich bedient, als Ausnahmen ein.',
+  'help.edge.providers.google.credentials': 'Der JSON-Schlüssel eines Dienstkontos, das nur networksecurity.addressGroups.get, .update und networksecurity.operations.get hat. Ein Pfad zur Schlüsseldatei kann nur in static_settings festgelegt werden.',
 };
 
 export default port;

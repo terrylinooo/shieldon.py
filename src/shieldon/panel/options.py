@@ -1,12 +1,14 @@
 """How the admin panel is set up."""
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import ClassVar, Final, final
 
 from shieldon.clock.system_clock import SystemClock
+from shieldon.contracts.app_routes import AppRoutes
 from shieldon.contracts.clock import Clock
+from shieldon.contracts.component_repository import ComponentRepository
 from shieldon.contracts.edge_http import EdgeHttp
 from shieldon.contracts.edge_state_repository import EdgeStateRepository
 from shieldon.contracts.log_repository import LogRepository
@@ -15,12 +17,14 @@ from shieldon.contracts.secret_box import SecretBox
 from shieldon.contracts.settings_repository import SettingsRepository
 from shieldon.enums.panel_locale import PanelLocale
 from shieldon.http.visitor_factory import VisitorFactory
+from shieldon.inspection.stage import Stage
 from shieldon.panel.accounts.account_store import AccountStore
 from shieldon.panel.audit.in_memory_audit_log import InMemoryAuditLog
 from shieldon.panel.audit.panel_audit import AuditLog
 from shieldon.panel.auth.in_memory_two_factor_policy_store import InMemoryTwoFactorPolicyStore
 from shieldon.panel.auth.password_hasher import PasswordHasher
 from shieldon.panel.auth.two_factor_policy_store import TwoFactorPolicyStore
+from shieldon.panel.firewall.edge_ranges_source import EdgeRangesSource, ShippedEdgeRanges
 from shieldon.panel.firewall.pipeline_catalog import DEFAULT_STAGES
 from shieldon.panel.limits.in_memory_limit_store import InMemoryLimitStore
 from shieldon.panel.limits.limit_store import LimitStore
@@ -53,10 +57,18 @@ class PanelOptions:
       authentication; none by default (``SqlTwoFactorPolicyStore``).
     - ``audit``: the audit log, which the panel writes and the Audit page
       reads; in memory by default (``SqlAuditLog`` to keep it).
-    - ``rules``, ``logs``, ``settings``, ``edge_state``: the firewall's
-      stores (its rules, its log, its stored settings, its edge syncs),
-      which the panel reads; in memory when not given, which only suits
-      the tests: give the firewall's own.
+    - ``rules``, ``logs``, ``settings``, ``edge_state``, ``components``:
+      the firewall's stores (its rules, its log, its stored settings, its
+      edge syncs, the components built in the panel), which the panel
+      reads; in memory when not given, which only suits the tests: give
+      the firewall's own.
+    - ``edge_ranges``: where the edge networks' published ranges are read
+      (``ShippedEdgeRanges``: a refreshed file, or those Shieldon ships).
+    - ``routes``: the app's own routes (``AppRoutes``), which the probes
+      stage lets through; the probe tester says which one answers a path.
+    - ``build_app_stage``: builds an app's stage class that is checked in
+      memory, for the Rule components page's tester (the class called
+      with no argument by default).
     - ``static_settings``: the firewall's configuration, layered over
       ``DEFAULT_SETTINGS`` (the PHP package's config/shieldon.php); the
       stored settings are layered over it. ``schema`` is the editable
@@ -96,6 +108,10 @@ class PanelOptions:
     logs: LogRepository | None = None
     settings: SettingsRepository | None = None
     edge_state: EdgeStateRepository | None = None
+    components: ComponentRepository | None = None
+    edge_ranges: EdgeRangesSource = field(default_factory=ShippedEdgeRanges)
+    routes: AppRoutes | None = None
+    build_app_stage: Callable[[type], Stage] | None = None
     static_settings: Mapping[str, object] = field(default_factory=dict)
     schema: SettingsSchema | None = None
     stages: Sequence[type] = DEFAULT_STAGES

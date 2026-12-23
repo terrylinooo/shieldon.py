@@ -11,8 +11,10 @@ from shieldon.actions.resolve_challenge import ResolveChallenge
 from shieldon.clock.system_clock import SystemClock
 from shieldon.config.config_error import ConfigError
 from shieldon.config.shieldon_config import ENVIRONMENT, ShieldonConfig
+from shieldon.contracts.app_routes import AppRoutes
 from shieldon.contracts.cache import Cache
 from shieldon.contracts.clock import Clock
+from shieldon.contracts.component_repository import ComponentRepository
 from shieldon.contracts.counter_store import CounterStore
 from shieldon.contracts.edge_state_repository import EdgeStateRepository
 from shieldon.contracts.event_dispatcher import EventDispatcherInterface
@@ -54,12 +56,14 @@ from shieldon.rules.escalation import Escalation
 from shieldon.rules.requested_bans import RequestedBans
 from shieldon.rules.temporary_bans import TemporaryBans
 from shieldon.storage.cache.cache_counter_store import CacheCounterStore
+from shieldon.storage.in_memory_component_repository import InMemoryComponentRepository
 from shieldon.storage.in_memory_counter_store import InMemoryCounterStore
 from shieldon.storage.in_memory_edge_state_repository import InMemoryEdgeStateRepository
 from shieldon.storage.in_memory_log_repository import InMemoryLogRepository
 from shieldon.storage.in_memory_rule_repository import InMemoryRuleRepository
 from shieldon.storage.in_memory_settings_repository import InMemorySettingsRepository
 from shieldon.storage.sql.database import Database
+from shieldon.storage.sql.sql_component_repository import SqlComponentRepository
 from shieldon.storage.sql.sql_counter_store import SqlCounterStore
 from shieldon.storage.sql.sql_edge_state_repository import SqlEdgeStateRepository
 from shieldon.storage.sql.sql_log_repository import SqlLogRepository
@@ -74,7 +78,7 @@ class Setup:
     """Everything ``build()`` made from a configuration, for the application to mount.
 
     The stores (``rules``, ``logs``, ``settings``, ``edge_state``,
-    ``counters``, and the panel's ``accounts``, ``sessions``, ``limits``,
+    ``components``, ``counters``, and the panel's ``accounts``, ``sessions``, ``limits``,
     ``two_factor_policy`` and ``audit``), the ``Database`` they share (None for the
     ``memory`` driver), the panel's options (None without
     ``panel.secret_key``), and the firewall's pieces that need the stores.
@@ -90,6 +94,7 @@ class Setup:
     logs: LogRepository
     settings: SettingsRepository
     edge_state: EdgeStateRepository
+    components: ComponentRepository
     counters: CounterStore
     accounts: AccountStore
     sessions: SessionStore
@@ -193,14 +198,16 @@ def build(
     audit: AuditLog | None = None,
     hasher: PasswordHasher | None = None,
     static_settings: Mapping[str, object] | None = None,
+    routes: AppRoutes | None = None,
 ) -> Setup:
     """Every store ``config`` chooses, the firewall's pieces and the panel's options.
 
     ``visitors`` (the middleware's ``VisitorFactory``), ``audit`` (the
     audit log, in the database by default), ``hasher`` and
     ``static_settings`` (the firewall's configuration, layered over the
-    panel's ``DEFAULT_SETTINGS``) go to the panel's options, with the
-    firewall's stores; ``clock`` to every store.
+    panel's ``DEFAULT_SETTINGS``) and ``routes`` (the app's own routes,
+    which the probes stage lets through) go to the panel's options, with
+    the firewall's stores; ``clock`` to every store.
     Opens the SQLite file (made, readable by its owner only, when
     missing), or calls ``database.connection`` once when it is a
     function: the setup keeps that one connection, never reconnects and
@@ -230,11 +237,13 @@ def build(
         logs: LogRepository = InMemoryLogRepository()
         settings: SettingsRepository = InMemorySettingsRepository()
         edge_state: EdgeStateRepository = InMemoryEdgeStateRepository()
+        components: ComponentRepository = InMemoryComponentRepository()
     else:
         rules = SqlRuleRepository(db, clock)
         logs = SqlLogRepository(db)
         settings = SqlSettingsRepository(db)
         edge_state = SqlEdgeStateRepository(db)
+        components = SqlComponentRepository(db, clock)
 
     panel = config.panel
     options = (
@@ -251,6 +260,8 @@ def build(
             logs=logs,
             settings=settings,
             edge_state=edge_state,
+            components=components,
+            routes=routes,
             static_settings=static_settings if static_settings is not None else {},
             path=panel.path,
             session_minutes=panel.session_minutes,
@@ -274,6 +285,7 @@ def build(
         logs=logs,
         settings=settings,
         edge_state=edge_state,
+        components=components,
         counters=counters,
         accounts=accounts,
         sessions=sessions,

@@ -43,7 +43,7 @@ def test_every_route_is_a_contract_operation_with_its_fields() -> None:
         assert route.throttle == (None if throttle is None else Throttle(**throttle))
 
 
-# Stage P2a's operations: the read-only pages, and the edge's state the dashboard shows.
+# Stages P2a's and P2b's operations: the read-only pages, the edge's, the pipeline's.
 READ_ONLY = frozenset(
     {
         "getDashboard",
@@ -56,6 +56,16 @@ READ_ONLY = frozenset(
         "getSettings",
         "getSystem",
         "runNetworkChecks",
+        "testEdgeProvider",
+        "getEdgeBlocklist",
+        "listEdgeRanges",
+        "getEdgeRanges",
+        "checkEdgeRange",
+        "getPipeline",
+        "checkPipeline",
+        "trialPipeline",
+        "getProbes",
+        "testProbe",
     }
 )
 
@@ -69,7 +79,7 @@ def test_every_operation_of_the_pages_signing_in_and_the_account_has_a_route() -
     }
 
     # Stage P1a served the pages and the logo, P1b signing in and the
-    # account, P2a the read-only pages.
+    # account, P2a and P2b the read-only pages.
     assert routed == served | READ_ONLY == SERVED
     assert len({(route.method, route.path) for route in ROUTES}) == len(ROUTES)
     # The catch-all last, so that it never takes another route's path.

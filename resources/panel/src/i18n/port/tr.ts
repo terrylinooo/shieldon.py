@@ -20,6 +20,14 @@ const port: Partial<Messages> = {
   'system.row.php': 'Python',
   'system.row.laravel': 'Sunucu arayüzü',
   'system.row.app_key': 'Panelin gizli anahtarı',
+  'blocklist.keepBanNote': 'Bundan sonra never_block, geçerli listenin tamamıyla birlikte veritabanında tutulur. Bu yüzden static_settings dosyasında sonradan yapılan bir değişiklik, ancak Uç güvenlik duvarları sayfasında “Yapılandırma değerini kullan” seçildikten sonra uygulanır.',
+  'ranges.manualList': '{edge} listesini her hafta yeni bir adreste yayımlıyor: EdgeRanges.write() komutuyla yenileyin ya da aşağıdan düzenleyin.',
+  'components.how.config': 'Sırayı ve açma/kapama durumlarını static_settings belirler; burada kaydettikleriniz aşama aşama bunların yerine geçer, “Yapılandırmaya dön” ise kaydedilenleri unutur. Değişiklikler bir sonraki istekten itibaren geçerli olur; hata içeren bir sıra reddedilir.',
+  'components.fromConfig': 'Burada bir sıra kaydedene kadar static_settings içindeki sıra geçerlidir.',
+  'components.resetConfirm': 'Burada kaydedilen sıra ve açma/kapama durumları unutulsun mu? Bir sonraki istekten itibaren bunları yeniden static_settings belirler.',
+  'components.resetDone': 'Denetim hattı, bir sonraki istekten itibaren yeniden static_settings dosyasına uyar.',
+  'probes.intro': 'Gruplar ve kalıpları Shieldon ile birlikte gelir; static_settings bunların yerine geçebilir (probes.catalogue) veya bunlara ekleme yapabilir (probes.extra). Yukarıdaki seçeneklerden grupları kapatın, kendi kalıplarınızı ve istisnalarınızı ekleyin; sonraki bir sürümle gelen yeni bir grup açık olur. Uygulamanızdaki bir rota her zaman kalıptan önce gelir; ancak tek sayfalı bir uygulama veya her şeyi yakalayan bir rota her yola yanıt verir: gerçekten sunduğu yolları istisna olarak ekleyin.',
+  'help.edge.providers.google.credentials': 'Yalnızca networksecurity.addressGroups.get, .update ve networksecurity.operations.get izinlerine sahip bir hizmet hesabının JSON anahtarı. Anahtar dosyasının yolu yalnızca static_settings içinde ayarlanabilir.',
 };
 
 export default port;

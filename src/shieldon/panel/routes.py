@@ -123,10 +123,12 @@ def _route(
 
 # An address in a path, as the contract's getRule takes it.
 _IP: Final = re.compile(r"[0-9A-Fa-f:.]{2,45}")
+# An edge firewall driver, and an edge network the trusted-proxy presets read.
+_EDGE: Final = re.compile(r"cloudflare|aws|google|azure")
 
 # The operations served so far, by stage: P1a the pages and the logo, P1b
-# signing in and the account, P2a the read-only pages. Each later one is a
-# row here, with its handler.
+# signing in and the account, P2a and P2b the read-only pages. Each later
+# one is a row here, with its handler.
 ROUTES: Final = (
     _route("GET", "/login", "getLoginPage", "shell", "guest"),
     _route("GET", "/api/auth/session", "getSession", "session", "guest"),
@@ -207,6 +209,98 @@ ROUTES: Final = (
         permission=("system:view", "edge:test"),
         state_changing=False,
         throttle=Throttle(limit=3, minutes=1, bucket="system-network"),
+    ),
+    _route(
+        "POST",
+        "/api/edge/test/{provider}",
+        "testEdgeProvider",
+        "test_edge_provider",
+        "signed_in",
+        permission="edge:test",
+        state_changing=False,
+        throttle=Throttle(limit=10, minutes=1, bucket="edge-test"),
+        parameters={"provider": _EDGE},
+    ),
+    _route(
+        "GET",
+        "/api/edge/blocklist/{provider}",
+        "getEdgeBlocklist",
+        "edge_blocklist",
+        "signed_in",
+        permission="edge:view",
+        parameters={"provider": _EDGE},
+    ),
+    _route(
+        "GET",
+        "/api/edge/ranges",
+        "listEdgeRanges",
+        "edge_ranges_list",
+        "signed_in",
+        permission="edge:view",
+    ),
+    _route(
+        "GET",
+        "/api/edge/ranges/{edge}",
+        "getEdgeRanges",
+        "edge_ranges",
+        "signed_in",
+        permission="edge:view",
+        parameters={"edge": _EDGE},
+    ),
+    _route(
+        "GET",
+        "/api/edge/ranges/{edge}/check",
+        "checkEdgeRange",
+        "check_edge_range",
+        "signed_in",
+        permission="edge:view",
+        parameters={"edge": _EDGE},
+    ),
+    _route(
+        "GET",
+        "/api/components",
+        "getPipeline",
+        "pipeline",
+        "signed_in",
+        permission="components:view",
+    ),
+    _route(
+        "POST",
+        "/api/components/pipeline/check",
+        "checkPipeline",
+        "check_pipeline",
+        "signed_in",
+        permission="components:view",
+        state_changing=False,
+        throttle=Throttle(limit=120, minutes=1, bucket="components-check"),
+    ),
+    _route(
+        "POST",
+        "/api/components/trial",
+        "trialPipeline",
+        "trial_pipeline",
+        "signed_in",
+        permission="components:view",
+        state_changing=False,
+        throttle=Throttle(limit=60, minutes=1, bucket="components-trial"),
+    ),
+    _route(
+        "GET",
+        "/api/components/probes",
+        "getProbes",
+        "probes",
+        "signed_in",
+        permission="components:view",
+    ),
+    _route(
+        "POST",
+        "/api/components/probes/test",
+        "testProbe",
+        "test_probe",
+        "signed_in",
+        permission="components:view",
+        state_changing=False,
+        throttle=Throttle(limit=60, minutes=1, bucket="components-probes"),
     ),
     _route("GET", "/logo", "getLogo", "logo", "signed_in"),
     _route("GET", "/", "getShellHome", "shell", "signed_in"),

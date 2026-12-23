@@ -1,10 +1,12 @@
-"""InMemoryStoresTest.php: the rule, log, settings and edge state contracts, in memory."""
+"""InMemoryStoresTest.php: the rule, log, settings, edge state, component contracts, in memory."""
 
 import sys
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
 import pytest
+from tests.contracts.component_repository_contract import ComponentRepositoryContract, sample
 from tests.contracts.edge_state_repository_contract import EdgeStateRepositoryContract
 from tests.contracts.log_repository_contract import LogRepositoryContract
 from tests.contracts.rule_repository_contract import RuleRepositoryContract
@@ -17,6 +19,7 @@ from shieldon.enums.reason import Reason
 from shieldon.logs.log_entry import LogEntry
 from shieldon.logs.log_query import LogQuery
 from shieldon.rules.rule import Rule
+from shieldon.storage.in_memory_component_repository import InMemoryComponentRepository
 from shieldon.storage.in_memory_edge_state_repository import InMemoryEdgeStateRepository
 from shieldon.storage.in_memory_log_repository import InMemoryLogRepository
 from shieldon.storage.in_memory_rule_repository import InMemoryRuleRepository
@@ -66,6 +69,23 @@ class TestSettings(SettingsRepositoryContract):
 
 class TestEdgeState(EdgeStateRepositoryContract):
     pass
+
+
+class TestComponents(ComponentRepositoryContract):
+    @pytest.fixture
+    def components(self) -> InMemoryComponentRepository:
+        return InMemoryComponentRepository()
+
+    @pytest.fixture
+    def broken(self, components: InMemoryComponentRepository) -> Callable[[int], None]:
+        return lambda id: components.put(id, {"name": "Broken", "match": "any", "action": "x"})
+
+
+def test_numbers_a_component_after_the_highest_row_put() -> None:
+    components = InMemoryComponentRepository()
+    components.put(5, {"name": "Broken"})
+
+    assert components.add(sample()).id == 6
 
 
 # Python only: the in-memory stores are shared by the threads of a process.

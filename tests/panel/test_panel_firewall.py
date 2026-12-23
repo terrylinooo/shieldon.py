@@ -20,6 +20,7 @@ from shieldon.panel.firewall.pipeline_catalog import describe as describe_stage
 from shieldon.rules.rule import Rule
 from shieldon.settings.settings import Settings
 from shieldon.settings.settings_schema import SettingsSchema
+from shieldon.storage.in_memory_component_repository import InMemoryComponentRepository
 from shieldon.storage.in_memory_edge_state_repository import InMemoryEdgeStateRepository
 from shieldon.storage.in_memory_settings_repository import InMemorySettingsRepository
 
@@ -117,7 +118,7 @@ def test_names_a_stage_without_a_description_by_its_class() -> None:
         pass
 
     assert describe_stage(CountryRule).name == "CountryRule"
-    assert PipelineCatalog([IpRule]).stage_of("nothing.here") is None
+    assert PipelineCatalog([IpRule], InMemoryComponentRepository()).stage_of("nothing.here") is None
 
 
 def test_shows_the_stages_on_on_the_dashboard() -> None:
@@ -126,4 +127,5 @@ def test_shows_the_stages_on_on_the_dashboard() -> None:
 
     stages = answer(panel, "/shieldon/api/dashboard")[1]["status"]["stages"]
 
-    assert stages[:2] == ["IpRule", "RuleListRule"]
+    # The seed's order starts with a component, switched on.
+    assert stages[:3] == ["component:1", "IpRule", "RuleListRule"]

@@ -20,6 +20,14 @@ const port: Partial<Messages> = {
   'system.row.php': 'Python',
   'system.row.laravel': '服务器接口',
   'system.row.app_key': '后台密钥',
+  'blocklist.keepBanNote': '之后 never_block 会把当前生效的整份清单存进数据库，所以日后改 static_settings 要到边缘防火墙页点「使用配置文件的值」才会生效。',
+  'ranges.manualList': '{edge} 每周把列表放到新的网址：请用 EdgeRanges.write() 更新，或在下方编辑。',
+  'components.how.config': 'static_settings 决定顺序和开关；在这里保存的内容会逐一覆盖它，点“回到配置文件”即可清除。更改从下一个请求开始生效；有错误的顺序会被拒绝。',
+  'components.fromConfig': '在这里保存顺序之前，使用的是 static_settings 中的顺序。',
+  'components.resetConfirm': '要清除在这里保存的顺序和开关吗？从下一个请求起改由 static_settings 决定。',
+  'components.resetDone': '检查流程已回到 static_settings 的设置，从下一个请求起生效。',
+  'probes.intro': '分组和其中的模式随 Shieldon 提供；static_settings 可以整份替换（probes.catalogue），或另外添加（probes.extra）。要关闭分组、添加自己的模式和例外，请在上面的选项中设置；之后版本新增的分组默认开启。网站自己的路由优先于模式，但单页应用或接住所有路径的路由会响应每个路径：它真正提供的路径请列为例外。',
+  'help.edge.providers.google.credentials': '服务账号的 JSON 密钥，该账号只有 networksecurity.addressGroups.get、.update 和 networksecurity.operations.get 权限。密钥文件的路径只能在 static_settings 中设置。',
 };
 
 export default port;

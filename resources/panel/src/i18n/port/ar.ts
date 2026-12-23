@@ -20,6 +20,14 @@ const port: Partial<Messages> = {
   'system.row.php': 'Python',
   'system.row.laravel': 'واجهة الخادم',
   'system.row.app_key': 'المفتاح السري للوحة',
+  'blocklist.keepBanNote': 'عندئذٍ تُحفظ never_block في قاعدة البيانات بالقائمة السارية كاملةً، لذا لن يسري أي تغيير لاحق في static_settings إلا بعد الضغط على «استخدام قيمة ملف الإعداد» في صفحة جدران حماية الحافة.',
+  'ranges.manualList': 'ينشر {edge} قائمته على عنوان جديد كل أسبوع: حدّثها بالأمر EdgeRanges.write()، أو عدّلها أدناه.',
+  'components.how.config': 'يحدّد static_settings الترتيب وحالة التفعيل؛ وما تحفظه هنا يتقدّم عليه مرحلةً مرحلة، والزر «العودة إلى ملف الإعداد» يتجاهله. تسري التغييرات بدءًا من الطلب التالي، ويُرفض أي ترتيب فيه خطأ.',
+  'components.fromConfig': 'الترتيب هو المحدَّد في static_settings إلى أن تحفظ ترتيبًا هنا.',
+  'components.resetConfirm': 'هل تريد تجاهل الترتيب وحالات التفعيل المحفوظة هنا؟ سيعود static_settings إلى تحديدها بدءًا من الطلب التالي.',
+  'components.resetDone': 'تتبع سلسلة الفحص static_settings مجددًا، بدءًا من الطلب التالي.',
+  'probes.intro': 'المجموعات وأنماطها مضمَّنة في Shieldon، ويمكن لـ static_settings استبدالها (probes.catalogue) أو الإضافة إليها (probes.extra). عطّل المجموعات وأضف أنماطك واستثناءاتك من الخيارات أعلاه؛ وأي مجموعة يضيفها إصدار لاحق تكون مفعَّلة. المسار الذي يجيب عنه تطبيقك يتغلّب على النمط، لكن تطبيق الصفحة الواحدة أو المسار الشامل (catch-all) يجيب عن كل المسارات: أدرِج المسارات التي يخدمها فعلًا ضمن الاستثناءات.',
+  'help.edge.providers.google.credentials': 'مفتاح JSON لحساب خدمة لا يملك إلا networksecurity.addressGroups.get و‎.update وnetworksecurity.operations.get. لا يمكن تحديد مسار ملف المفتاح إلا في static_settings.',
 };
 
 export default port;

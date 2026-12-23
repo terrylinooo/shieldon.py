@@ -8,11 +8,12 @@ them is also checked on a ScriptedConnection at the end of this file.
 
 import hashlib
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import timedelta
 from pathlib import Path
 
 import pytest
+from tests.contracts.component_repository_contract import ComponentRepositoryContract, sample
 from tests.contracts.counter_store_contract import CounterStoreContract
 from tests.contracts.edge_state_repository_contract import EdgeStateRepositoryContract
 from tests.contracts.log_repository_contract import LogRepositoryContract
@@ -27,6 +28,7 @@ from shieldon.enums.dialect import Dialect
 from shieldon.enums.reason import Reason
 from shieldon.rules.rule import Rule
 from shieldon.storage.sql.database import Database
+from shieldon.storage.sql.sql_component_repository import SqlComponentRepository
 from shieldon.storage.sql.sql_counter_store import SqlCounterStore
 from shieldon.storage.sql.sql_edge_state_repository import SqlEdgeStateRepository
 from shieldon.storage.sql.sql_log_repository import SqlLogRepository
@@ -108,6 +110,47 @@ class TestSettings(OnEveryDialect, SettingsRepositoryContract):
 
 class TestEdgeState(OnEveryDialect, EdgeStateRepositoryContract):
     pass
+
+
+class TestComponents(OnEveryDialect, ComponentRepositoryContract):
+    @pytest.fixture
+    def components(self, db: Database, clock: FrozenClock) -> SqlComponentRepository:
+        return SqlComponentRepository(db, clock)
+
+    @pytest.fixture
+    def broken(self, db: Database) -> Callable[[int], None]:
+        def put(id: int) -> None:
+            db.run(
+                f"INSERT INTO {db.table('components')} (id, name, description, "
+                f"{db.dialect.quote('match')}, action, conditions, created_at, updated_at) "
+                "VALUES (?, 'Broken', '', 'any', 'x', '[]', 0, 0)",
+                (id,),
+            )
+            db.connection.commit()
+
+        return put
+
+
+def test_reads_a_component_whose_conditions_are_not_json_as_one_that_does_not_fit(
+    db: Database, clock: FrozenClock
+) -> None:
+    components = SqlComponentRepository(db, clock)
+    components.add(sample())
+    db.run(f"UPDATE {db.table('components')} SET conditions = '{{nope'")
+    db.connection.commit()
+
+    assert list(components.survey()[1]) == [1]
+
+
+def test_keeps_a_component_s_times_as_unix_seconds_and_reads_the_system_clock_by_default(
+    db: Database, clock: FrozenClock
+) -> None:
+    SqlComponentRepository(db, clock).add(sample())
+    SqlComponentRepository(db).add(sample())
+    times = db.rows(f"SELECT created_at, updated_at FROM {db.table('components')} ORDER BY id")
+
+    assert times[0] == {"created_at": 1_700_000_000, "updated_at": 1_700_000_000}
+    assert Database.int_of(times[1]["created_at"]) > 1_700_000_000
 
 
 def test_reads_a_stored_setting_that_is_not_valid_json_as_null(

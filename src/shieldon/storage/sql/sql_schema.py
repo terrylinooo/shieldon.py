@@ -156,6 +156,21 @@ class SqlSchema:
                     ("_cidr_index", ("cidr",), False),
                 ],
             ),
+            # The components built in the panel (PHP: the Laravel package's
+            # shieldon_components); MATCH is a reserved word in MySQL.
+            "components": (
+                [
+                    identity,
+                    "name VARCHAR(100) NOT NULL",
+                    "description VARCHAR(500) NOT NULL DEFAULT ''",
+                    f"{dialect.quote('match')} VARCHAR(8) NOT NULL",
+                    "action VARCHAR(16) NOT NULL",
+                    "conditions TEXT NOT NULL",
+                    f"created_at {bigint} NOT NULL",
+                    f"updated_at {bigint} NOT NULL",
+                ],
+                [],
+            ),
         }
 
     def _add_missing_my_sql_indexes(self) -> None:

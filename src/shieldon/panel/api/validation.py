@@ -1,13 +1,14 @@
 """The input of the panel's API, checked as Laravel's validator checks it."""
 
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Final, final
 
 from shieldon.panel.request import PanelRequest
 
 # A field's rules, Laravel's way: "required", "string", "max:64",
-# "confirmed", "required_without:code".
+# "confirmed", "required_without:code", "present", "array", "in:GET,POST",
+# "starts_with:/".
 type Rules = Mapping[str, tuple[str, ...]]
 
 _MESSAGES: Final = {
@@ -16,6 +17,11 @@ _MESSAGES: Final = {
     "string": "The {field} field must be a string.",
     "max": "The {field} field must not be greater than {value} characters.",
     "confirmed": "The {field} field confirmation does not match.",
+    "present": "The {field} field must be present.",
+    "array": "The {field} field must be an array.",
+    "items": "The {field} field must not have more than {value} items.",
+    "in": "The selected {field} is invalid.",
+    "starts_with": "The {field} field must start with one of the following: {value}.",
 }
 
 
@@ -117,30 +123,54 @@ def _check(
 
     for rule in listed:
         kind, _, argument = rule.partition(":")
-        broken = False
 
-        if kind == "required":
-            broken = not _present(value)
-        elif kind == "required_without":
-            broken = not _present(value) and not _present(data.get(argument))
-        elif not _present(value):
+        if kind not in _IMPLICIT and not _present(value):
             continue
-        elif kind == "string":
-            broken = not isinstance(value, str)
-        elif kind == "max":
-            broken = isinstance(value, str) and len(value) > int(argument)
-        elif kind == "confirmed":
-            broken = data.get(f"{name}_confirmation") != value
-        else:
+
+        if kind == "max" and isinstance(value, list | dict):
+            kind = "items"
+
+        test = _RULES.get(kind)
+
+        if test is None:
             msg = f'"{rule}" is not a rule.'
             raise ValueError(msg)
 
-        if broken:
+        if test(name, value, data, argument):
             return _MESSAGES[kind].format(
-                field=field, other=argument.replace("_", " "), value=argument
+                field=field, other=argument.replace("_", " "), value=argument.replace(",", ", ")
             )
 
     return None
+
+
+# The rules checked on a field that is missing or empty too.
+_IMPLICIT: Final = frozenset({"required", "present", "required_without"})
+
+# Whether a value breaks a rule, given the field's name, its value, the
+# whole input and the rule's argument.
+type _Test = Callable[[str, object, Mapping[str, object], str], bool]
+
+_RULES: Final[Mapping[str, _Test]] = {
+    "required": lambda name, value, data, argument: not _present(value),
+    "present": lambda name, value, data, argument: name not in data,
+    "required_without": lambda name, value, data, argument: (
+        not _present(value) and not _present(data.get(argument))
+    ),
+    "string": lambda name, value, data, argument: not isinstance(value, str),
+    "items": lambda name, value, data, argument: (
+        isinstance(value, list | dict) and len(value) > int(argument)
+    ),
+    "max": lambda name, value, data, argument: (
+        isinstance(value, str) and len(value) > int(argument)
+    ),
+    "array": lambda name, value, data, argument: not isinstance(value, list | dict),
+    "in": lambda name, value, data, argument: value not in argument.split(","),
+    "starts_with": lambda name, value, data, argument: (
+        not isinstance(value, str) or not value.startswith(tuple(argument.split(",")))
+    ),
+    "confirmed": lambda name, value, data, argument: data.get(f"{name}_confirmation") != value,
+}
 
 
 def _present(value: object) -> bool:

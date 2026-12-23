@@ -20,6 +20,14 @@ const port: Partial<Messages> = {
   'system.row.php': 'Python',
   'system.row.laravel': '서버 인터페이스',
   'system.row.app_key': '패널 비밀 키',
+  'blocklist.keepBanNote': '이후 never_block은 현재 적용 중인 전체 목록과 함께 데이터베이스에 저장되므로, 나중에 static_settings를 변경해도 엣지 방화벽 페이지에서 “설정 파일 값 사용”을 누르기 전까지는 적용되지 않습니다.',
+  'ranges.manualList': '{edge}은(는) 매주 새 주소에 목록을 게시합니다. EdgeRanges.write() 명령으로 갱신하거나 아래에서 편집하세요.',
+  'components.how.config': '순서와 켜기/끄기는 static_settings에서 정하며, 여기에서 저장한 내용은 단계별로 이를 덮어씁니다. “설정 파일로 되돌리기”를 누르면 저장한 내용을 버립니다. 변경 내용은 다음 요청부터 적용되며, 오류가 있는 순서는 저장되지 않습니다.',
+  'components.fromConfig': '여기에서 순서를 저장하기 전까지는 static_settings의 순서를 따릅니다.',
+  'components.resetConfirm': '여기에서 저장한 순서와 켜기/끄기를 버릴까요? 다음 요청부터 다시 static_settings가 이를 결정합니다.',
+  'components.resetDone': '다음 요청부터 파이프라인이 다시 static_settings를 따릅니다.',
+  'probes.intro': '그룹과 패턴은 Shieldon에 기본으로 포함되어 있으며, static_settings에서 교체(probes.catalogue)하거나 추가(probes.extra)할 수 있습니다. 위의 옵션에서 그룹을 끄고 직접 만든 패턴과 예외를 추가할 수 있으며, 이후 릴리스에서 추가되는 그룹은 켜진 상태로 적용됩니다. 앱의 라우트가 패턴보다 우선하지만, 싱글 페이지 앱이나 모든 경로를 받는 라우트는 어떤 경로에든 응답합니다. 실제로 제공하는 경로는 예외로 등록하세요.',
+  'help.edge.providers.google.credentials': 'networksecurity.addressGroups.get, .update와 networksecurity.operations.get 권한만 있는 서비스 계정의 JSON 키입니다. 키 파일 경로는 static_settings에서만 설정할 수 있습니다.',
 };
 
 export default port;
