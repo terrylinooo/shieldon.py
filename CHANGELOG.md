@@ -49,6 +49,29 @@ the behaviour of Shieldon 3.x Core.
   these operations are replayed and checked against `openapi.json`, and
   the Login and Account screenshots match the baselines
   (`scripts/panel-screenshots.sh`).
+- The admin panel's read-only pages (stage P2a): `GET /api/dashboard`,
+  `/api/edge`, `/api/rules` and `/api/rules/{ip}`, `/api/logs`,
+  `/api/audit`, `/api/users`, `/api/settings`, `/api/system` and `POST
+  /api/system/network-checks`, with the contract's permissions, paging,
+  filters, 422 messages and order. The audit log is kept and read back
+  (`AuditLog`, `InMemoryAuditLog`, `SqlAuditLog` in the `panel_audit`
+  table, made by `migrate`, with the columns of the Go and TypeScript
+  ports' table; `PanelOptions.audit` defaults to the in-memory one, which
+  keeps the last 10,000 entries): signing in and the account's changes
+  are recorded and the Audit page lists them. A failure to write an audit
+  record is logged (`shieldon.panel`) and never fails the request, so a
+  site that has not run `shieldon migrate` yet still signs in. `PanelOptions` takes the firewall's stores
+  (`rules`, `logs`, `settings`, `edge_state`), its configuration
+  (`static_settings`, `schema`, `stages`), `edge_http`, `secret_box` and
+  `system`, and `build()` fills them from the configuration. The System
+  page reports this port's runtime, storage and `SHIELDON_*` variables,
+  with health checks (each store, the settings, the pipeline, the sign-in,
+  each edge firewall, asked for its list by the network checks). The
+  frontend says `shieldon migrate`, `ShieldonConfig` and Python where the
+  PHP package names `php artisan`, `.env` and Laravel, in all 15
+  languages. 134 of the contract's cases are replayed, and the Dashboard,
+  Rules, Logs, Audit, Users, Settings and System screenshots match the
+  baselines outside the allow-list.
 - Choosing the storage by configuration (`shieldon.config`), as the PHP
   package's `config/shieldon.php` does: `ShieldonConfig` (from a mapping,
   JSON, a file or the environment: `SHIELDON_DB_DRIVER`, `SHIELDON_DB_PATH`,

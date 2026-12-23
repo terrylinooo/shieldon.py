@@ -392,8 +392,11 @@ code or a recovery code when two-factor authentication is on), keeps the
 session server-side behind an opaque cookie with a CSRF token, asks for the
 password again before sensitive changes (sudo mode), throttles password
 and code guessing, and serves the Account page: the password, two-factor
-authentication and recovery codes. The other pages' API (rules, logs, edge
-firewalls, settings, users...) arrives in later stages. See
+authentication and recovery codes. It also serves the read-only pages: the
+dashboard, the rules, the firewall log, the audit log (kept in its own
+`panel_audit` table), the users, the settings and the System page with its
+health checks. Changing rules, settings and users, and the Edge firewalls
+and Rule components pages, arrive in later stages. See
 [PANEL.md](https://github.com/terrylinooo/shieldon.py/blob/main/PANEL.md) for
 the stages.
 
@@ -406,8 +409,9 @@ shieldon admin password ada --database /var/lib/myapp/panel.sqlite # a new passw
 shieldon admin list --database /var/lib/myapp/panel.sqlite         # or set SHIELDON_DB_PATH
 ```
 
-Then mount the panel beside your app (or take `shieldon.asgi_panel()` from the
-configuration, as "Choosing the storage" above shows):
+Then mount the panel beside your app; `shieldon.asgi_panel()` from the
+configuration ("Choosing the storage" above) also gives it the firewall's
+rules, log and settings to show, and keeps the audit log in the database:
 
 ```python
 import sqlite3
@@ -416,6 +420,7 @@ from shieldon.panel import AsgiPanel, PanelOptions
 from shieldon.panel.stores import (
     PanelSchema,
     SqlAccountStore,
+    SqlAuditLog,
     SqlLimitStore,
     SqlSessionStore,
     SqlTwoFactorPolicyStore,
@@ -434,6 +439,8 @@ panel = AsgiPanel(
         sessions=SqlSessionStore(panel_db),
         limits=SqlLimitStore(panel_db),
         two_factor_policy=SqlTwoFactorPolicyStore(panel_db),
+        audit=SqlAuditLog(panel_db),
+        # The firewall's stores, the pages show: rules=, logs=, settings=, edge_state=
     )
 )
 # Starlette / FastAPI: app.mount("/shieldon", panel)

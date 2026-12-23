@@ -121,8 +121,12 @@ def _route(
     )
 
 
+# An address in a path, as the contract's getRule takes it.
+_IP: Final = re.compile(r"[0-9A-Fa-f:.]{2,45}")
+
 # The operations served so far, by stage: P1a the pages and the logo, P1b
-# signing in and the account. Each later one is a row here, with its handler.
+# signing in and the account, P2a the read-only pages. Each later one is a
+# row here, with its handler.
 ROUTES: Final = (
     _route("GET", "/login", "getLoginPage", "shell", "guest"),
     _route("GET", "/api/auth/session", "getSession", "session", "guest"),
@@ -167,6 +171,42 @@ ROUTES: Final = (
         "disable_two_factor",
         "signed_in",
         sudo=True,
+    ),
+    _route(
+        "GET",
+        "/api/dashboard",
+        "getDashboard",
+        "dashboard",
+        "signed_in",
+        permission="dashboard:view",
+    ),
+    _route("GET", "/api/edge", "getEdge", "edge", "signed_in", permission="edge:view"),
+    _route("GET", "/api/rules", "listRules", "rules", "signed_in", permission="rules:view"),
+    _route(
+        "GET",
+        "/api/rules/{ip}",
+        "getRule",
+        "rule",
+        "signed_in",
+        permission="rules:view",
+        parameters={"ip": _IP},
+    ),
+    _route("GET", "/api/logs", "listLogs", "logs", "signed_in", permission="logs:view"),
+    _route("GET", "/api/audit", "listAudit", "audit", "signed_in", permission="audit:view"),
+    _route("GET", "/api/users", "listUsers", "users", "signed_in", permission="users:view"),
+    _route(
+        "GET", "/api/settings", "getSettings", "settings", "signed_in", permission="settings:view"
+    ),
+    _route("GET", "/api/system", "getSystem", "system", "signed_in", permission="system:view"),
+    _route(
+        "POST",
+        "/api/system/network-checks",
+        "runNetworkChecks",
+        "network_checks",
+        "signed_in",
+        permission=("system:view", "edge:test"),
+        state_changing=False,
+        throttle=Throttle(limit=3, minutes=1, bucket="system-network"),
     ),
     _route("GET", "/logo", "getLogo", "logo", "signed_in"),
     _route("GET", "/", "getShellHome", "shell", "signed_in"),

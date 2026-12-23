@@ -1,10 +1,12 @@
 """Signing in and out, sudo mode and the account, beyond the contract's cases."""
 
 import json
+import logging
 from dataclasses import replace
 from typing import Any
 
 import pytest
+from tests.fakes.databases import connect, random_prefix
 from tests.fakes.panel_cases import Client, start
 from tests.fakes.panels import NOW, SEED, make_panel, password_of
 from tests.fakes.recording_audit import RecordingAudit
@@ -13,11 +15,13 @@ from shieldon.auth.totp import Totp
 from shieldon.enums.audit_actor_type import AuditActorType
 from shieldon.enums.role import Role
 from shieldon.panel.accounts.in_memory_account_store import InMemoryAccountStore
+from shieldon.panel.audit.sql_audit_log import SqlAuditLog
 from shieldon.panel.auth.in_memory_two_factor_policy_store import InMemoryTwoFactorPolicyStore
 from shieldon.panel.call import PanelCall
 from shieldon.panel.panel import Panel, _issuer
 from shieldon.panel.request import PanelRequest
 from shieldon.panel.routes import ROUTES, PanelRoute
+from shieldon.storage.sql.database import Database
 
 ADA_SECRET = str(next(u for u in SEED["users"] if u["username"] == "ada")["two_factor"]["secret"])
 
@@ -109,6 +113,32 @@ def test_a_recovery_code_signs_in_and_confirms_and_says_how_many_are_left() -> N
         {"with": "recovery_code", "codes_left": 8},
     ]
     assert get(guest, "/api/account")[1]["two_factor"]["recovery_left"] == 8
+
+
+def test_signs_in_and_out_when_the_audit_log_cannot_be_written(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # A site that upgraded without running "shieldon migrate": no panel_audit.
+    connection = connect()
+    audit = SqlAuditLog(Database(connection, random_prefix()))
+    guest = client(audit=audit)
+    password = password_of("vera")
+
+    with caplog.at_level(logging.ERROR, logger="shieldon.panel"):
+        failed, _ = post(guest, "/api/auth/login", {"username": "vera", "password": "wrong"})
+        status, session = post(guest, "/api/auth/login", {"username": "vera", "password": password})
+        signed_out, _ = post(guest, "/api/auth/logout")
+
+    assert (failed, status, session["state"], signed_out) == (422, 200, "signed_in", 200)
+    assert [record.getMessage() for record in caplog.records] == [
+        f"Shieldon's panel could not write {event} to its audit log: OperationalError"
+        for event in ("session.login_failed", "session.login", "session.logout")
+    ]
+    # Neither the record nor the driver's message is logged.
+    assert password not in caplog.text
+    assert "vera" not in caplog.text
+    assert "127.0.0.1" not in caplog.text
+    connection.close()
 
 
 def test_records_the_account_s_changes_in_the_audit() -> None:

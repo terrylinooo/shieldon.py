@@ -2,6 +2,7 @@
 
 import os
 import sqlite3
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Self, cast, final
 
@@ -9,7 +10,7 @@ from shieldon.actions.prune_expired import PruneExpired
 from shieldon.actions.resolve_challenge import ResolveChallenge
 from shieldon.clock.system_clock import SystemClock
 from shieldon.config.config_error import ConfigError
-from shieldon.config.shieldon_config import ShieldonConfig
+from shieldon.config.shieldon_config import ENVIRONMENT, ShieldonConfig
 from shieldon.contracts.cache import Cache
 from shieldon.contracts.clock import Clock
 from shieldon.contracts.counter_store import CounterStore
@@ -31,7 +32,9 @@ from shieldon.panel.accounts.account_store import AccountStore
 from shieldon.panel.accounts.in_memory_account_store import InMemoryAccountStore
 from shieldon.panel.accounts.sql_account_store import SqlAccountStore
 from shieldon.panel.asgi import AsgiPanel
-from shieldon.panel.audit.panel_audit import NoAudit, PanelAudit
+from shieldon.panel.audit.in_memory_audit_log import InMemoryAuditLog
+from shieldon.panel.audit.panel_audit import AuditLog
+from shieldon.panel.audit.sql_audit_log import SqlAuditLog
 from shieldon.panel.auth.in_memory_two_factor_policy_store import InMemoryTwoFactorPolicyStore
 from shieldon.panel.auth.password_hasher import PasswordHasher
 from shieldon.panel.auth.sql_two_factor_policy_store import SqlTwoFactorPolicyStore
@@ -45,6 +48,7 @@ from shieldon.panel.sessions.in_memory_session_store import InMemorySessionStore
 from shieldon.panel.sessions.session_store import SessionStore
 from shieldon.panel.sessions.sql_session_store import SqlSessionStore
 from shieldon.panel.storage.panel_schema import PANEL_TABLES, PanelSchema
+from shieldon.panel.system.system_facts import SystemFacts
 from shieldon.panel.wsgi import WsgiPanel
 from shieldon.rules.escalation import Escalation
 from shieldon.rules.requested_bans import RequestedBans
@@ -70,8 +74,8 @@ class Setup:
     """Everything ``build()`` made from a configuration, for the application to mount.
 
     The stores (``rules``, ``logs``, ``settings``, ``edge_state``,
-    ``counters``, and the panel's ``accounts``, ``sessions``, ``limits``
-    and ``two_factor_policy``), the ``Database`` they share (None for the
+    ``counters``, and the panel's ``accounts``, ``sessions``, ``limits``,
+    ``two_factor_policy`` and ``audit``), the ``Database`` they share (None for the
     ``memory`` driver), the panel's options (None without
     ``panel.secret_key``), and the firewall's pieces that need the stores.
     Nothing is global: two setups share nothing. ``migrate()`` creates the
@@ -91,6 +95,7 @@ class Setup:
     sessions: SessionStore
     limits: LimitStore
     two_factor_policy: TwoFactorPolicyStore
+    audit: AuditLog
     panel: PanelOptions | None
     # The SQLite file build() opened, which close() closes: not part of the API.
     _opened: sqlite3.Connection | None = field(default=None, repr=False)
@@ -185,13 +190,17 @@ def build(
     *,
     clock: Clock | None = None,
     visitors: VisitorFactory | None = None,
-    audit: PanelAudit | None = None,
+    audit: AuditLog | None = None,
     hasher: PasswordHasher | None = None,
+    static_settings: Mapping[str, object] | None = None,
 ) -> Setup:
     """Every store ``config`` chooses, the firewall's pieces and the panel's options.
 
-    ``visitors`` (the middleware's ``VisitorFactory``), ``audit`` and
-    ``hasher`` go to the panel's options; ``clock`` to every store.
+    ``visitors`` (the middleware's ``VisitorFactory``), ``audit`` (the
+    audit log, in the database by default), ``hasher`` and
+    ``static_settings`` (the firewall's configuration, layered over the
+    panel's ``DEFAULT_SETTINGS``) go to the panel's options, with the
+    firewall's stores; ``clock`` to every store.
     Opens the SQLite file (made, readable by its owner only, when
     missing), or calls ``database.connection`` once when it is a
     function: the setup keeps that one connection, never reconnects and
@@ -212,29 +221,9 @@ def build(
     policy: TwoFactorPolicyStore = (
         InMemoryTwoFactorPolicyStore() if db is None else SqlTwoFactorPolicyStore(db)
     )
-    panel = config.panel
-    options = (
-        None
-        if panel.secret_key is None
-        else PanelOptions(
-            secret_key=panel.secret_key,
-            accounts=accounts,
-            sessions=sessions,
-            limits=limits,
-            two_factor_policy=policy,
-            audit=audit if audit is not None else NoAudit(),
-            path=panel.path,
-            session_minutes=panel.session_minutes,
-            secure_cookie=panel.secure_cookie,
-            cookie_name=panel.cookie_name,
-            visitors=visitors if visitors is not None else VisitorFactory(),
-            app_name=panel.app_name,
-            locale=PanelLocale(panel.locale),
-            logo_url=panel.logo_url,
-            clock=clock,
-            hasher=hasher if hasher is not None else PasswordHasher(),
-        )
-    )
+
+    if audit is None:
+        audit = InMemoryAuditLog() if db is None else SqlAuditLog(db)
 
     if db is None:
         rules: RuleRepository = InMemoryRuleRepository(clock)
@@ -246,6 +235,36 @@ def build(
         logs = SqlLogRepository(db)
         settings = SqlSettingsRepository(db)
         edge_state = SqlEdgeStateRepository(db)
+
+    panel = config.panel
+    options = (
+        None
+        if panel.secret_key is None
+        else PanelOptions(
+            secret_key=panel.secret_key,
+            accounts=accounts,
+            sessions=sessions,
+            limits=limits,
+            two_factor_policy=policy,
+            audit=audit,
+            rules=rules,
+            logs=logs,
+            settings=settings,
+            edge_state=edge_state,
+            static_settings=static_settings if static_settings is not None else {},
+            path=panel.path,
+            session_minutes=panel.session_minutes,
+            secure_cookie=panel.secure_cookie,
+            cookie_name=panel.cookie_name,
+            visitors=visitors if visitors is not None else VisitorFactory(),
+            app_name=panel.app_name,
+            locale=PanelLocale(panel.locale),
+            logo_url=panel.logo_url,
+            clock=clock,
+            hasher=hasher if hasher is not None else PasswordHasher(),
+            system=_facts(config),
+        )
+    )
 
     return Setup(
         config=config,
@@ -260,9 +279,40 @@ def build(
         sessions=sessions,
         limits=limits,
         two_factor_policy=policy,
+        audit=audit,
         panel=options,
         _opened=opened,
     )
+
+
+def _facts(config: ShieldonConfig) -> SystemFacts:
+    """What the System page says of the configuration: its drivers and its variables."""
+    database = config.database.kind
+    values: dict[str, object] = {
+        "database.driver": database.value,
+        "database.path": config.database.path,
+        "database.prefix": config.database.prefix,
+        "counters.driver": config.counters.kind.value,
+        "panel.sessions.driver": config.panel.sessions.kind.value,
+        "panel.path": config.panel.path,
+        "panel.secret_key": config.panel.secret_key,
+        "panel.session_minutes": config.panel.session_minutes,
+    }
+
+    return SystemFacts(
+        database=database.value,
+        prefix=None if database is DatabaseDriver.MEMORY else config.database.prefix,
+        counters=_in_force(config.counters.kind, database),
+        sessions=_in_force(config.panel.sessions.kind, database),
+        variables={key: (name, values.get(key)) for key, name in ENVIRONMENT.items()},
+    )
+
+
+def _in_force(driver: StoreDriver, database: DatabaseDriver) -> str:
+    """Where a store really is: ``database`` on the ``memory`` database is in the process."""
+    memory = driver is StoreDriver.DATABASE and database is DatabaseDriver.MEMORY
+
+    return StoreDriver.MEMORY.value if memory else driver.value
 
 
 def _database(config: ShieldonConfig) -> tuple[sqlite3.Connection | None, Database | None]:

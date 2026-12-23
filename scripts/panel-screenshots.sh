@@ -19,7 +19,7 @@ cd "$(dirname "$0")/.."
 
 PORT="${PORT:-8765}"
 OUT="${OUT:-$(mktemp -d)/port}"
-PAGES="${PAGES:-Login,Account}"
+PAGES="${PAGES:-Login,Account,Dashboard,Rules,Logs,Audit,Users,Settings,System}"
 
 # Something already listening there would be screenshotted instead.
 if curl -s -o /dev/null "http://127.0.0.1:$PORT/"; then

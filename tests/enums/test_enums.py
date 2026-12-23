@@ -26,6 +26,7 @@ from shieldon.enums.database_driver import DatabaseDriver
 from shieldon.enums.dialect import Dialect
 from shieldon.enums.edge_exclusion import EdgeExclusion
 from shieldon.enums.finding_severity import FindingSeverity
+from shieldon.enums.health_status import HealthStatus
 from shieldon.enums.ip_family import IpFamily
 from shieldon.enums.logo_format import LogoFormat
 from shieldon.enums.logo_problem import LogoProblem
@@ -38,6 +39,7 @@ from shieldon.enums.setting_type import SettingType
 from shieldon.enums.stage_cost import StageCost
 from shieldon.enums.stage_kind import StageKind
 from shieldon.enums.stage_source import StageSource
+from shieldon.enums.storage_status import StorageStatus
 from shieldon.enums.store_driver import StoreDriver
 from shieldon.enums.trial_outcome import TrialOutcome
 from shieldon.enums.trusted_edge import TrustedEdge
@@ -244,6 +246,11 @@ PHP_VALUES: dict[type[StrEnum], list[str]] = {
     # same values in the three ports.
     DatabaseDriver: ["memory", "sqlite", "mysql", "pgsql"],
     StoreDriver: ["database", "cache", "memory"],
+    HealthStatus: ["ok", "warn", "fail", "skip"],
+    StorageStatus: [
+        "shared", "single_server", "per_request", "uncached", "database", "custom", "unknown",
+        "undefined",
+    ],
 }  # fmt: skip
 
 
@@ -255,7 +262,7 @@ def test_keeps_the_php_values_in_the_php_order(enum: type[StrEnum]) -> None:
 def test_covers_every_enum_of_the_package() -> None:
     names = {path.stem for path in ENUMS.glob("*.py")} - {"__init__"}
 
-    assert len(PHP_VALUES) == len(names) == 34
+    assert len(PHP_VALUES) == len(names) == 36
 
 
 def test_keeps_the_php_values_so_stored_data_reads_back() -> None:

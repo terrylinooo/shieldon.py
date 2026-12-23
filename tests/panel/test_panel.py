@@ -145,7 +145,7 @@ def test_someone_signed_in_gets_every_page() -> None:
         "/shieldon/rules/",
         "/shieldon/edge/AWS",
         "/shieldon/unknown",
-        "/shieldon/api/dashboard",
+        "/shieldon/api/nothing",
         "/shieldonx",
         "/",
     ],

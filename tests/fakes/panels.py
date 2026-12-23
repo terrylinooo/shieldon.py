@@ -1,25 +1,54 @@
-"""An admin panel for the tests: the contract's seed accounts, a frozen clock, fast hashes."""
+"""An admin panel for the tests: the contract's seed, a frozen clock, fast hashes, a fake edge.
+
+``make_panel()`` loads every section of ``seed.json`` this port serves so
+far, as the contract README's "The seed" says a port loads it: the
+accounts and the two-factor policy, the rules, the log, the audit log,
+the stored settings (credentials sealed) with the pipeline's, the edge's
+last sync, and the fake Cloudflare list the network checks read.
+"""
 
 import json
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Final
 
+from tests.fakes.fake_cloudflare import FakeCloudflare
+from tests.fakes.recording_audit import RecordingAudit
+
 from shieldon.access.permissions import Permissions
 from shieldon.auth.recovery_codes import RecoveryCodes
 from shieldon.clock.frozen_clock import FrozenClock
 from shieldon.clock.timestamp import Timestamp
+from shieldon.contracts.edge_state_repository import EdgeStateRepository
+from shieldon.contracts.log_repository import LogRepository
+from shieldon.contracts.rule_repository import RuleRepository
+from shieldon.contracts.settings_repository import SettingsRepository
+from shieldon.edge.edge_sync_result import EdgeSyncResult
+from shieldon.enums.action import Action
+from shieldon.enums.audit_actor_type import AuditActorType
+from shieldon.enums.audit_event import AuditEvent
+from shieldon.enums.reason import Reason
 from shieldon.enums.role import Role
+from shieldon.enums.rule_type import RuleType
+from shieldon.logs.log_entry import LogEntry
 from shieldon.panel.accounts.account import Account
 from shieldon.panel.accounts.account_store import AccountStore
 from shieldon.panel.accounts.in_memory_account_store import InMemoryAccountStore
 from shieldon.panel.accounts.new_account import NewAccount
 from shieldon.panel.accounts.two_factor_record import TwoFactorRecord
+from shieldon.panel.audit.audit_record import AuditActor, AuditRecord
+from shieldon.panel.audit.panel_audit import AuditLog
 from shieldon.panel.auth.in_memory_two_factor_policy_store import InMemoryTwoFactorPolicyStore
 from shieldon.panel.auth.panel_secret_box import PanelSecretBox
 from shieldon.panel.auth.password_hasher import PasswordHasher
 from shieldon.panel.options import PanelOptions
 from shieldon.panel.panel import Panel
+from shieldon.rules.rule import Rule
+from shieldon.settings.settings_schema import SettingsSchema
+from shieldon.storage.in_memory_edge_state_repository import InMemoryEdgeStateRepository
+from shieldon.storage.in_memory_log_repository import InMemoryLogRepository
+from shieldon.storage.in_memory_rule_repository import InMemoryRuleRepository
+from shieldon.storage.in_memory_settings_repository import InMemorySettingsRepository
 
 ROOT: Final = Path(__file__).resolve().parent.parent.parent
 CONTRACT: Final = ROOT / "contracts" / "panel"
@@ -32,6 +61,107 @@ FAST_HASHER: Final = PasswordHasher(iterations=1000)
 
 def timestamp(value: str | None) -> int | None:
     return None if value is None else Timestamp.of(datetime.fromisoformat(value))
+
+
+def moment(value: str | None) -> datetime | None:
+    return None if value is None else datetime.fromisoformat(value)
+
+
+def seed_rules(store: RuleRepository) -> None:
+    """The seed's allows and bans, as given."""
+    for rule in SEED["rules"]:
+        store.save(
+            Rule(
+                rule["ip"],
+                RuleType(rule["type"]),
+                Reason(rule["reason"]),
+                datetime.fromisoformat(rule["created_at"]),
+                moment(rule["expires_at"]),
+                rule["attempts"],
+                moment(rule["last_attempt_at"]),
+            )
+        )
+
+
+def seed_logs(store: LogRepository) -> None:
+    """The seed's 360 log entries, oldest first: their ids are 1 to 360."""
+    for entry in SEED["logs"]:
+        store.append(
+            LogEntry(
+                entry["ip"],
+                Action(entry["action"]),
+                None if entry["reason"] is None else Reason(entry["reason"]),
+                datetime.fromisoformat(entry["occurred_at"]),
+                entry["detail"],
+                entry["method"],
+                entry["path"],
+                entry["user_agent"],
+            )
+        )
+
+
+def seed_audit(log: AuditLog) -> None:
+    """The seed's 27 audit entries, in order: the next is 28."""
+    for entry in SEED["audit"]:
+        actor = entry["actor"]
+        log.record(
+            AuditRecord(
+                event=AuditEvent(entry["event"]),
+                actor=AuditActor(AuditActorType(actor["type"]), actor["id"], actor["name"]),
+                target=entry["target"],
+                ip=entry["ip"],
+                user_agent=entry["user_agent"],
+                at=timestamp(entry["created_at"]) or 0,
+                before=entry["before"],
+                after=entry["after"],
+            )
+        )
+
+
+def seed_settings(store: SettingsRepository, secret_key: str = SECRET_KEY) -> None:
+    """The seed's stored settings, as ``PUT /api/settings`` stores them, and the pipeline's."""
+    box = PanelSecretBox(secret_key)
+    schema = SettingsSchema.defaults()
+    values = {
+        key: box.seal(value) if schema.setting(key).type.value == "secret" else value
+        for key, value in SEED["settings"].items()
+    }
+    pipeline = SEED["pipeline"]
+    values |= {
+        "pipeline.order": pipeline["order"],
+        "pipeline.enabled": pipeline["enabled"],
+        "pipeline.disabled": pipeline["disabled"],
+    }
+    store.put(values)
+
+
+def seed_edge(state: EdgeStateRepository) -> None:
+    """The edge's last sync of each provider, with what it held after it."""
+    for sync in SEED["edge"]["syncs"]:
+        state.record(
+            EdgeSyncResult(
+                sync["name"],
+                sync["provider"],
+                False,
+                added=sync["added"],
+                removed=sync["removed"],
+                unchanged=sync["unchanged"],
+                excluded=sync["excluded"],
+                over_cap=sync["over_cap"],
+                duplicates=sync["duplicates"],
+                error=sync["error"],
+                held=sync["held"],
+            ),
+            datetime.fromisoformat(sync["synced_at"]),
+        )
+
+
+def fake_cloudflare() -> FakeCloudflare:
+    """The fake Cloudflare Lists API, holding the seed's ``edge.cloudflare.items``."""
+    cloudflare = FakeCloudflare()
+    cloudflare.seed(SEED["edge"]["cloudflare"]["items"])
+
+    return cloudflare
 
 
 def seed_accounts(
@@ -86,11 +216,33 @@ def make_panel(**options: Any) -> tuple[Panel, FrozenClock]:
     """A panel on the seed's accounts, at the seed's ``now``, over plain HTTP."""
     clock = FrozenClock(NOW)
     accounts = options.pop("accounts", None)
+    assets = options.pop("assets", None)
 
     if accounts is None:
         accounts = InMemoryAccountStore()
         seed_accounts(accounts)
 
+    if "rules" not in options:
+        options["rules"] = InMemoryRuleRepository(clock)
+        seed_rules(options["rules"])
+
+    if "logs" not in options:
+        options["logs"] = InMemoryLogRepository()
+        seed_logs(options["logs"])
+
+    if "audit" not in options:
+        options["audit"] = RecordingAudit()
+        seed_audit(options["audit"])
+
+    if "settings" not in options:
+        options["settings"] = InMemorySettingsRepository()
+        seed_settings(options["settings"])
+
+    if "edge_state" not in options:
+        options["edge_state"] = InMemoryEdgeStateRepository()
+        seed_edge(options["edge_state"])
+
+    options.setdefault("edge_http", fake_cloudflare())
     options.setdefault("secure_cookie", False)
     options.setdefault(
         "two_factor_policy",
@@ -99,7 +251,8 @@ def make_panel(**options: Any) -> tuple[Panel, FrozenClock]:
     panel = Panel(
         PanelOptions(
             secret_key=SECRET_KEY, accounts=accounts, clock=clock, hasher=FAST_HASHER, **options
-        )
+        ),
+        assets,
     )
 
     return panel, clock

@@ -79,6 +79,7 @@ TABLES = [
     "shieldon_panel_sessions",
     "shieldon_panel_limits",
     "shieldon_panel_files",
+    "shieldon_panel_audit",
 ]
 
 

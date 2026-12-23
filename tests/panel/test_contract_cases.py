@@ -1,4 +1,4 @@
-"""The contract's golden cases this stage serves: the pages, the logo, signing in, the account.
+"""The contract's golden cases served so far: the pages, signing in, the account, the reads.
 
 Every case whose steps all call an operation served so far
 (``panel_cases.SERVED``) is replayed whole. A case of a served operation
@@ -26,22 +26,13 @@ REPLAYED = [path for path in ALL if served(load(path))]
 LATER = {
     "confirmPassword": {"createUser"},
     "disableTwoFactor--required": {"updateTwoFactorPolicy"},
-    "getShellHome--screen-dashboard": {"getDashboard", "getEdge"},
     "getShellPage--screen-api-docs": {"getApiDocs", "getRestOpenApi"},
     "getShellPage--screen-api-keys": {"listApiKeys"},
     "getShellPage--screen-approvals": {"listApprovals"},
-    "getShellPage--screen-audit": {"listAudit"},
-    "getShellPage--screen-components": {"getPipeline", "getProbes", "getSettings"},
+    "getShellPage--screen-components": {"getPipeline", "getProbes"},
     "getShellPage--screen-edge-blocklist": {"getEdgeBlocklist"},
     "getShellPage--screen-edge-ranges": {"getEdgeRanges"},
-    "getShellPage--screen-edge": {"getEdge", "getSettings", "listEdgeRanges"},
-    "getShellPage--screen-logs": {"listLogs"},
-    "getShellPage--screen-rules": {"listRules"},
-    "getShellPage--screen-settings": {"getSettings"},
-    "getShellPage--screen-system": {"getSystem"},
-    "getShellPage--screen-users": {"listUsers"},
-    "logout": {"getDashboard"},
-    "verifyTwoFactor--recovery-code": {"listAudit"},
+    "getShellPage--screen-edge": {"listEdgeRanges"},
 }
 PARTIAL = [path for path in ALL if path.stem in LATER and served_steps(load(path)) > 0]
 
@@ -49,10 +40,19 @@ PARTIAL = [path for path in ALL if path.stem in LATER and served_steps(load(path
 def test_replays_every_case_of_the_operations_served() -> None:
     names = {path.stem for path in REPLAYED}
 
-    assert len(REPLAYED) == 76
+    assert len(REPLAYED) == 134
     assert {
         "getLoginPage--screen-login",
         "getShellPage--screen-account",
+        "getShellHome--screen-dashboard",
+        "getShellPage--screen-rules",
+        "getShellPage--screen-logs",
+        "getShellPage--screen-audit",
+        "getShellPage--screen-users",
+        "getShellPage--screen-settings",
+        "getShellPage--screen-system",
+        "logout",
+        "verifyTwoFactor--recovery-code",
         "login--throttled",
         "verifyTwoFactor",
         "changePassword--throttled",

@@ -92,9 +92,9 @@ describe('SystemPage', () => {
 
     const install = within(await table('Install'));
     expect(install.getByRole('row', { name: /Shieldon 3\.0\.0/ })).toBeInTheDocument();
-    expect(install.getByRole('row', { name: /Environment/ })).toHaveTextContent('production.env: APP_ENVConfig: app.env');
+    expect(install.getByRole('row', { name: /^Environment/ })).toHaveTextContent('productionEnvironment: APP_ENVConfig: app.env');
     expect(install.getByRole('row', { name: /Debug mode/ })).toHaveTextContent('No');
-    expect(install.getByRole('row', { name: /Application key/ })).toHaveTextContent('Set');
+    expect(install.getByRole('row', { name: /Panel secret key/ })).toHaveTextContent('Set');
     expect(install.getByRole('row', { name: /Sign-in/ })).toHaveTextContent("Shieldon's own accounts");
     expect(install.getByRole('row', { name: /Idle sign-out/ })).toHaveTextContent('30 minutes');
     expect(install.getByRole('row', { name: /Panel domain/ })).toHaveTextContent('——');
@@ -125,7 +125,7 @@ describe('SystemPage', () => {
     const token = variables.getByRole('row', { name: /SHIELDON_EDGE_CLOUDFLARE_API_TOKEN/ });
     expect(token).toHaveTextContent('Set');
     expect(token).toHaveTextContent('Config: shieldon.edge.providers.cloudflare.api_token');
-    expect(token).not.toHaveTextContent('.env:');
+    expect(token).not.toHaveTextContent('Environment:');
     expect(within(token).getByRole('link', { name: 'On the Edge firewalls page' })).toHaveAttribute('href', '/shieldon/edge');
 
     // Nothing is cached, so nothing to warn about.
@@ -137,7 +137,7 @@ describe('SystemPage', () => {
     await renderPanel('/system', fetcher);
 
     const storage = within(await table('Where data is kept'));
-    expect(screen.getByText(/only starts the counters over: no ban is lifted/)).toBeInTheDocument();
+    expect(screen.getByText(/Starting the counters over lifts no ban/)).toBeInTheDocument();
     expect(storage.getByRole('row', { name: /^Counters/ })).toHaveTextContent('Cache store redisDriver: redisConfig: shieldon.counters.cache_storeSharedEvery server and worker sees the same data.');
     expect(storage.getByRole('row', { name: /^Allows and bans/ })).toHaveTextContent('Database connection mysqlDriver: mysql · Table: shieldon_rules');
     expect(storage.getByRole('row', { name: /^Allows and bans/ })).toHaveTextContent('Kept until removed');
@@ -161,8 +161,8 @@ describe('SystemPage', () => {
     const { unmount } = await renderPanel('/system', fetcher);
 
     let storage = within(await table('Where data is kept'));
-    expect(storage.getByRole('row', { name: /^Counters/ })).toHaveTextContent('Counts nothing');
-    expect(storage.getByRole('row', { name: /^Counters/ })).toHaveTextContent('The array driver forgets everything after each request');
+    expect(storage.getByRole('row', { name: /^Counters/ })).toHaveTextContent('This process only');
+    expect(storage.getByRole('row', { name: /^Counters/ })).toHaveTextContent("Kept in this process's memory (array)");
     expect(storage.getByRole('row', { name: /^Allows and bans/ })).toHaveTextContent('The app\'s own class, bound in place of Shieldon\'s:App\\Firewall\\RedisRulesCustom');
     expect(storage.getByRole('row', { name: /^Firewall log/ })).toHaveTextContent('Driver: not defined');
     expect(storage.getByRole('row', { name: /^Firewall log/ })).toHaveTextContent('Not defined');

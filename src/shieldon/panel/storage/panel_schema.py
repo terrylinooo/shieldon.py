@@ -8,7 +8,13 @@ from shieldon.storage.sql.database import Database
 # The tables, without the Database's prefix. "panel_users", not "users":
 # the PHP package's Laravel migration makes "shieldon_users", and a Python
 # app and a PHP app may share one database.
-PANEL_TABLES: Final = ("panel_users", "panel_sessions", "panel_limits", "panel_files")
+PANEL_TABLES: Final = (
+    "panel_users",
+    "panel_sessions",
+    "panel_limits",
+    "panel_files",
+    "panel_audit",
+)
 
 # An index: its name's suffix, its columns, whether it is unique.
 type _Index = tuple[str, tuple[str, ...], bool]
@@ -20,9 +26,10 @@ class PanelSchema:
 
     ``panel_users`` holds the accounts (``SqlAccountStore``),
     ``panel_sessions`` the sessions (``SqlSessionStore``), ``panel_limits``
-    the rate limits' counters (``SqlLimitStore``) and ``panel_files`` the
+    the rate limits' counters (``SqlLimitStore``), ``panel_files`` the
     panel's own records by name, the two-factor policy
-    (``SqlTwoFactorPolicyStore``) for now, with the
+    (``SqlTwoFactorPolicyStore``) for now, and ``panel_audit`` the audit
+    log (``SqlAuditLog``), with the
     ``Database``'s prefix: ``shieldon_panel_users`` by default. They are
     this port's own, and named apart from the PHP package's
     ``shieldon_users`` (a Laravel migration's), so in a database the two
@@ -112,6 +119,32 @@ class PanelSchema:
                     f"updated_at {bigint} NOT NULL",
                 ],
                 [],
+            ),
+            *self._table(
+                "panel_audit",
+                # The columns of the TypeScript and Go ports' table of the
+                # same name, as panel_sessions: the details are JSON in
+                # before_json and after_json, the event and the resource
+                # compared byte for byte.
+                [
+                    identity,
+                    "actor_type VARCHAR(16) NOT NULL",
+                    "actor_id VARCHAR(64) NULL",
+                    "actor_name VARCHAR(191) NOT NULL",
+                    f"event VARCHAR(64){binary} NOT NULL",
+                    f"resource VARCHAR(32){binary} NOT NULL",
+                    "target VARCHAR(255) NULL",
+                    "before_json TEXT NULL",
+                    "after_json TEXT NULL",
+                    "ip VARCHAR(45) NULL",
+                    "user_agent VARCHAR(512) NULL",
+                    f"created_at {bigint} NOT NULL",
+                ],
+                [
+                    ("_created_at_index", ("created_at",), False),
+                    ("_resource_index", ("resource",), False),
+                    ("_event_index", ("event",), False),
+                ],
             ),
         ]
 

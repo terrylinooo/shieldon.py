@@ -135,7 +135,7 @@ describe('EdgePage', () => {
     expect(within(cloudflare).getByText('from config')).toBeInTheDocument();
     expect(within(cloudflare).getByRole('textbox', { name: 'Account ID' })).toHaveValue('0123456789abcdef0123456789abcdef');
     // The token comes from .env: the panel did not encrypt it, a new one it would.
-    expect(within(cloudflare).getByText(/Comes from \.env or config\/shieldon\.php, not stored here\./)).toBeInTheDocument();
+    expect(within(cloudflare).getByText(/Comes from the settings given in code \(static_settings\), not stored here\./)).toBeInTheDocument();
     expect(within(cloudflare).queryByText(/^Write-only/)).not.toBeInTheDocument();
   });
 

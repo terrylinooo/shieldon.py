@@ -51,9 +51,9 @@ def test_migrates_the_database_of_a_configuration_file(tmp_path: Path) -> None:
     assert streams.stdout.getvalue() == (
         "The tables are ready (sqlite): app_rules, app_logs, app_settings, app_counters, "
         "app_pool_members, app_edge_syncs, app_edge_entries, app_panel_users, "
-        "app_panel_sessions, app_panel_limits, app_panel_files.\n"
+        "app_panel_sessions, app_panel_limits, app_panel_files, app_panel_audit.\n"
     )
-    assert len(tables(database)) == 11
+    assert len(tables(database)) == 12
     assert all(name.startswith("app_") for name in tables(database))
     # Again, with nothing left to create.
     assert main(["migrate", "--config", str(config)], console=Streams().console, env={}) == 0

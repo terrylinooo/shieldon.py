@@ -27,7 +27,8 @@ from shieldon.panel.request import PanelRequest
 from shieldon.panel.response import PanelResponse
 
 OPENAPI: Final[dict[str, Any]] = json.loads((CONTRACT / "openapi.json").read_text(encoding="utf-8"))
-# The operations served so far: stage P1a's pages and logo, P1b's sign-in and account.
+# The operations served so far: stage P1a's pages and logo, P1b's sign-in and
+# account, P2a's read-only pages (and the edge's state the dashboard shows).
 SERVED: Final = frozenset(
     {
         "getLoginPage",
@@ -45,6 +46,16 @@ SERVED: Final = frozenset(
         "disableTwoFactor",
         "changePassword",
         "regenerateRecoveryCodes",
+        "getDashboard",
+        "getEdge",
+        "listRules",
+        "getRule",
+        "listLogs",
+        "listAudit",
+        "listUsers",
+        "getSettings",
+        "getSystem",
+        "runNetworkChecks",
     }
 )
 COMPARED: Final = (

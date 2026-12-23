@@ -1,7 +1,8 @@
 # The admin panel
 
 `shieldon.panel` serves the Shieldon admin panel: the PHP package's React
-frontend, unchanged, and the server side of the panel contract
+frontend (unchanged but for this port's words where it names PHP), and
+the server side of the panel contract
 (`contracts/panel`). The panel lives in the same package as the firewall;
 it shares no account, session or data with a PHP install.
 
@@ -11,7 +12,8 @@ This is a preview, built in stages:
 | --- | --- | --- |
 | P1a | The frontend copied, built and bundled; the HTML shell of every page (`getLoginPage`, `getShellHome`, `getShellPage`), the built files, the logo (`getLogo`); accounts, passwords, sessions; the `shieldon admin` command | done |
 | P1b | Signing in and out (`getSession`, `login`, `verifyTwoFactor`, `logout`), sudo mode (`confirmPassword`), the account (`getAccount`, `changePassword`, `beginTwoFactor`, `confirmTwoFactor`, `regenerateRecoveryCodes`, `disableTwoFactor`); the CSRF check, the sign-in throttle, the routes' rate limits; the Login and Account screenshots | done |
-| later | The other screens' API, logo upload, the REST API and the MCP server, the frontend's words about PHP | |
+| P2a | The read-only pages: the dashboard (`getDashboard`, with `getEdge`), the rules (`listRules`, `getRule`), the firewall log (`listLogs`), the audit log (`listAudit`, kept in `panel_audit`), the users (`listUsers`), the settings (`getSettings`), the system page (`getSystem`, `runNetworkChecks`); the frontend's words about PHP on these pages; the Dashboard, Rules, Logs, Audit, Users, Settings and System screenshots | done |
+| later | Changing rules, settings and users, the Edge firewalls and Rule components pages, logo upload, the REST API and the MCP server | |
 
 ## What is where
 
@@ -23,7 +25,7 @@ This is a preview, built in stages:
 | `scripts/panel-screenshots.mjs`, `scripts/panel-screenshots.test.mjs` | The contract's screenshot harness and its tests, copied verbatim. |
 | `resources/panel-fixtures/rest-openapi.json` | The PHP repository's `docs/3.x/openapi.json` at `UPSTREAM`, which one frontend test reads (see below). |
 | `src/shieldon/panel/static/` | The build (`npm run build`), committed and shipped in the wheel and the sdist: nobody installing the package needs Node. |
-| `src/shieldon/panel/` | The server: `Panel`, `AsgiPanel`, `WsgiPanel`, `PanelOptions`, the routes, the accounts, sessions, sign-in (`auth/`), rate limits (`limits/`), the audit hook (`audit/`), the API's handlers (`api/`) and the logo. |
+| `src/shieldon/panel/` | The server: `Panel`, `AsgiPanel`, `WsgiPanel`, `PanelOptions`, the routes, the accounts, sessions, sign-in (`auth/`), rate limits (`limits/`), the audit hook (`audit/`), the audit log (`audit/`), the firewall's stores and setup as the pages read them (`firewall/`), the System page and its health checks (`system/`), the API's handlers (`api/`) and the logo. |
 | `scripts/panel_dev_server.py`, `scripts/panel-screenshots.sh` | Development only: the panel on the contract's seed, and the harness run against it (see "Screenshots"). |
 | `src/shieldon/cli/` | The `shieldon` command, its `admin` and `migrate` tasks, and `run(argv, config)`. |
 | `src/shieldon/config/` | The configuration (`ShieldonConfig`, `build()`, `Setup`) that makes the panel's stores and options with the firewall's. |
@@ -59,7 +61,8 @@ served, by their exact names; `manifest.json` is not.
 ## What differs from PHP
 
 The frontend is the PHP repository's, byte for byte, but for these, each
-needed because the PHP repository holds files this one does not:
+needed because the PHP repository holds files this one does not, or names
+PHP, Laravel and their commands where this port has its own:
 
 - `resources/panel/vite.config.ts`:
   - `build.outDir` is `../../src/shieldon/panel/static` (PHP:
@@ -80,6 +83,33 @@ needed because the PHP repository holds files this one does not:
   their constants, and its honeypot Vite plugin), not the panel. The
   CAPTCHA scripts this port ships (`src/shieldon/captcha/scripts`) are
   byte for byte the PHP ones.
+- This port's words over the copied dictionaries, on the pages served:
+  `resources/panel/src/i18n/port/<locale>.ts` (one module per locale, all
+  15) holds the messages that name `php artisan`, `.env`,
+  `config/shieldon.php` or Laravel, reworded for this port (`shieldon
+  migrate`, `ShieldonConfig` and its `SHIELDON_*` variables, the
+  settings given in code (`static_settings`, where an edge credential
+  and the other settings' static layer come from), `panel.logo_url`, the Python runtime and the server interface, the
+  stores kept in the process); `src/i18n/index.tsx` merges each over its
+  locale (`{ ...en, ...enPort }`), so every other message stays
+  upstream's. The keys: `edge.unreadable`, `secret.hintConfig`,
+  `logo.configured`, `system.intro`, `system.healthIntro`,
+  `system.healthNetworkIntro`, `system.envVar`, `system.storageIntro`,
+  `system.storage.settings.what`, `system.storage.status.per_request`,
+  `system.storage.hint.per_request`, `system.row.php`,
+  `system.row.laravel` and `system.row.app_key`. The tests that assert
+  those texts say this port's (`test/edge.test.tsx`,
+  `test/edgepage.test.tsx`, `test/logo.test.tsx`, `test/system.test.tsx`).
+  **Pending upstream:** the intro of the Settings page (`settings.intro`,
+  "replaces the one in config/shieldon.php") is left as upstream's, so
+  this one served page still names a PHP file. The Settings screenshot is
+  compared pixel for pixel, the contract's allow-list (only the PHP
+  repository changes it) has no region for it, and the contract README's
+  "The frontend's own words" does not list the key. The PHP repository is
+  asked to add `settings.intro` to that list and a region for the intro
+  to `Settings.png` in `allowlist.json`; once it has, the 15
+  `port/<locale>.ts` modules get this port's wording of it. The messages of the pages not served yet (Edge firewalls, Rule
+  components, API keys, the MCP server) are a later stage's.
 
 - Kept as upstream wrote them, though they do not hold here:
   `resources/panel/package.json`'s `description` and
@@ -89,8 +119,12 @@ needed because the PHP repository holds files this one does not:
   `UPSTREAM`.
 
 `scripts/panel-diff.sh` lists exactly these as "differs on purpose" and
-fails on any other difference: a file of `UPSTREAM` that is edited or
-missing here, a file here that `UPSTREAM` does not have ("added:", say an
+fails on any other difference. The files edited in a few lines
+(`vite.config.ts`, `src/i18n/index.tsx` and the four tests above) are
+listed with the number of lines their edit changes: the script shows
+their diff against `UPSTREAM` and fails when the count is another, so an
+unintended edit in them is caught too. It also fails on a file of
+`UPSTREAM` that is edited or missing here, a file here that `UPSTREAM` does not have ("added:", say an
 extra case under `contracts/panel/cases`, which the case replay would take
 for the contract's; files the repository ignores, such as `node_modules`
 and `coverage`, do not count), or the two `UPSTREAM` files naming
@@ -109,8 +143,52 @@ The server's own choices, where the contract leaves them to a port:
   a wheel always holds the build, and there is no published copy to go
   stale.
 - The frontend's words that name PHP or Laravel (the contract README's
-  "The frontend's own words") are unchanged; none is on the login or
-  account pages. A later stage settles them.
+  "The frontend's own words") are this port's on the pages served (see
+  above).
+- The audit log is the panel's own table, `panel_audit`
+  (`SqlAuditLog`; `InMemoryAuditLog` on the `memory` database), made by
+  `migrate`, with the columns of shieldon.go's and shieldon.js's table of
+  the same name (the details as JSON in `before_json` and `after_json`),
+  so a database the ports share holds one table each writes. The Audit
+  page filters the actor by part of its recorded name, in any case, as
+  PHP; on SQLite through a function `SqlAuditLog` registers
+  (`shieldon_lower`, `str.lower()`), since SQLite's `LOWER()` folds ASCII
+  letters only.
+- A failure to write an audit record never fails the request, as PHP's
+  `AuditTrail::write` reports a `Throwable`: it goes to the
+  `shieldon.panel` logger at ERROR level, naming the event and the
+  error's class only (never the record, nor the error's message, which
+  a driver may fill with the values bound). A site that upgraded and has
+  not run `shieldon migrate` since still signs in, and the log says why
+  nothing is audited.
+- Nothing prunes the audit log yet: PHP's `shieldon:prune --audit-days`
+  (`audit.retention_days`) has no counterpart in `shieldon prune` or
+  `PruneExpired` until a later stage; `AuditLog.prune(before)` is there
+  for a scheduled job of your own. `InMemoryAuditLog` keeps the last
+  10,000 entries (`InMemoryAuditLog(limit=...)`) and forgets the oldest
+  past them, so failed sign-ins from many addresses cannot grow the
+  process's memory without end.
+- `getEdge`'s `trusted_proxy` is always null: this port has no trusted
+  proxy preset, the `VisitorFactory` the site gives decides the client's
+  address. The rules' `edge` status leaves the verified crawlers out of
+  the exclusions (the panel looks no crawler up), as the PHP panel does
+  when no lookup is cached.
+- The pipeline the dashboard and the System page show is
+  `PanelOptions.stages` (the firewall's stage classes, the PHP package's
+  default list by default) with every built-in stage offered; this port
+  builds no component in the panel yet, so a stored order naming one
+  (`component:1`) leaves it out, and the health checks say so.
+- The System page (`getSystem`) reports this port's runtime: Shieldon's
+  and Python's versions, the server interface (ASGI, WSGI), the panel's
+  path, secret key and idle sign-out; the features in force; the
+  `SHIELDON_*` variables `ShieldonConfig` reads, with their values (a
+  secret only as set or not); where the counters, the rules, the log and
+  the settings are kept; and the health checks of `Doctor` (each store
+  readable, else `shieldon migrate`; the settings; the pipeline; the
+  panel's files and sign-in, else `shieldon admin create`; each edge
+  firewall, asked for its list only by `runNetworkChecks`). It has no
+  rows for Laravel's debug mode, cached routes or configuration, the
+  queue, the REST API or the MCP server.
 - The CSRF token is read from the `X-CSRF-TOKEN` header only (Laravel
   also takes a form's `_token` field and the `X-XSRF-TOKEN` cookie, which
   the frontend never sends). A request that does not expect JSON gets an
@@ -128,11 +206,23 @@ The server's own choices, where the contract leaves them to a port:
 
 ## Mounting the panel
 
+The simplest way is `build(config)` from the configuration (README,
+"Choosing the storage") and its `asgi_panel()`, `wsgi_panel()` or
+`panel_options()`: the panel then gets the firewall's own rules,
+log, settings and edge state, and the audit log in the database. Put
+together by hand, give it the same stores the middleware writes:
+
 ```python
 import sqlite3
 
 from shieldon.panel import AsgiPanel, PanelOptions, WsgiPanel
-from shieldon.panel.stores import PanelSchema, SqlAccountStore, SqlLimitStore, SqlSessionStore
+from shieldon.panel.stores import (
+    PanelSchema,
+    SqlAccountStore,
+    SqlAuditLog,
+    SqlLimitStore,
+    SqlSessionStore,
+)
 from shieldon.storage.sql.database import Database
 
 db = Database(sqlite3.connect("/var/lib/myapp/panel.sqlite", check_same_thread=False))
@@ -143,6 +233,9 @@ options = PanelOptions(
     accounts=SqlAccountStore(db),
     sessions=SqlSessionStore(db),
     limits=SqlLimitStore(db),
+    audit=SqlAuditLog(db),  # without it, the audit log is in memory only
+    # The firewall's own stores, or the pages show an empty firewall:
+    # rules=SqlRuleRepository(firewall_db), logs=..., settings=..., edge_state=...
 )
 
 asgi = AsgiPanel(options)  # Starlette / FastAPI: app.mount("/shieldon", asgi)
@@ -167,7 +260,14 @@ shift the others:
 | `sessions` | `InMemorySessionStore()` | The `SessionStore`; `SqlSessionStore(db)` in production and whenever several processes serve the panel, or `CacheSessionStore(cache)` on a cache they share. The in-memory store keeps at most 10,000 sessions (`InMemorySessionStore(limit=...)`): past that it forgets the guest session written longest ago (a signed-in one only when no guest is left), and it drops expired sessions at most once a minute. Every page a guest opens starts a session, so put the firewall or a rate limit in front of a public panel. |
 | `limits` | `InMemoryLimitStore()` | The counters of the sign-in throttle and of the routes' rate limits; `SqlLimitStore(db)` whenever several processes serve the panel, or each counts only its own share. Each hit is one atomic upsert; ended windows are deleted at most once a minute (`prune(now)`, which a scheduled job may also call). |
 | `two_factor_policy` | `InMemoryTwoFactorPolicyStore()` | The roles that must use two-factor authentication (none by default); `SqlTwoFactorPolicyStore(db)` keeps them. An account of such a role without it signs in to the `two_factor_setup` state and may only set it up. Owners change it from the Users page, a later stage; until then `put()` on the store. |
-| `audit` | `NoAudit()` | Where the audit events go (`PanelAudit.record(AuditRecord)`): every sign-in, sudo confirmation, failed password or code, sign-out and change to an account's own password or second factor, never a secret. The audit log that keeps and shows them is stage P3; until then `PanelAudit` is a preview interface, which may gain a way to read the records back. |
+| `audit` | `InMemoryAuditLog()` | The audit log (`AuditLog`: `record(AuditRecord)`, `query(AuditQuery)`, `count()`, `prune(before)`): every sign-in, sudo confirmation, failed password or code, sign-out and change to an account's own password or second factor, never a secret; the Audit page reads it back. `SqlAuditLog(db)` keeps it in `panel_audit` (`PanelSchema`); `NoAudit()` keeps nothing. The in-memory log keeps the last 10,000 entries (`InMemoryAuditLog(limit=...)`). A store that fails to write is logged (`shieldon.panel`), never fails the request. |
+| `rules`, `logs`, `settings`, `edge_state` | in memory | The firewall's stores the pages read: the same `RuleRepository`, `LogRepository`, `SettingsRepository` and `EdgeStateRepository` the middleware writes (`SqlRuleRepository(db)` and the rest). A panel in memory shows nothing the firewall did. |
+| `static_settings` | `{}` | The firewall's configuration (the settings' static layer), over the panel's `DEFAULT_SETTINGS`; what is stored in `settings` goes over both. |
+| `schema` | `SettingsSchema.defaults()` | The settings' schema, with the panel's `approval_requested` alert event added. |
+| `stages` | the PHP package's default list | The firewall's stage classes, in order, for the dashboard and the System page. |
+| `edge_http` | `UrllibEdgeHttp()` | The HTTP client of the edge firewalls, called only by the System page's network checks. |
+| `secret_box` | `PanelSecretBox(secret_key)` | Opens the edge credentials stored sealed in `settings`. |
+| `system` | `SystemFacts()` | What the System page says of the configuration (its drivers and variables); `build()` fills it. |
 | `logo` | `NoLogoStore()` | The uploaded logo's `LogoStore`. |
 | `logo_url` | `None` | The logo to show when none was uploaded: an http(s) URL, or a path from the site's root. Anything else is ignored. |
 | `path` | `/shieldon` | The panel's path: `/` and segments of letters, digits, `.`, `_`, `~`, `-`; never empty. |
@@ -203,7 +303,8 @@ asgi = shieldon.asgi_panel()  # or shieldon.wsgi_panel(); shieldon.panel is the 
 
 | Store | Where, by the configuration |
 | --- | --- |
-| Accounts, two-factor policy, rate limits | `database`: `panel_users`, `panel_files` and `panel_limits` (`SqlAccountStore`, `SqlTwoFactorPolicyStore`, `SqlLimitStore`) on `sqlite`, `mysql` and `pgsql`; in the process on `memory`. |
+| Accounts, two-factor policy, rate limits, audit log | `database`: `panel_users`, `panel_files`, `panel_limits` and `panel_audit` (`SqlAccountStore`, `SqlTwoFactorPolicyStore`, `SqlLimitStore`, `SqlAuditLog`) on `sqlite`, `mysql` and `pgsql`; in the process on `memory`. |
+| The firewall's rules, log, settings and edge state | `database`, the same stores the firewall uses (the README's "Choosing the storage"). |
 | Sessions | `panel.sessions.driver`: `database` (`panel_sessions`, `SqlSessionStore`) by default, `cache` (`CacheSessionStore` on `panel.sessions.cache`, any `Cache` such as a Redis adapter: one entry per session, its TTL the session's end) or `memory` (`InMemorySessionStore`, the default on the `memory` database). `database` means wherever `database.driver` keeps things: in the process on `memory`. |
 
 Which one fits depends on what shares the panel:
@@ -228,7 +329,8 @@ in what the configuration leaves out. Without a secret key the panel is
 not served (`asgi_panel()` raises `ConfigError` naming
 `panel.secret_key`), and `shieldon admin` still works. `build()` takes
 the options a configuration cannot hold: `visitors` (the middleware's
-`VisitorFactory`), `audit`, `hasher`, `clock`. Making the stores yourself
+`VisitorFactory`), `audit`, `hasher`, `clock`, and `static_settings` (the
+firewall's configuration the pages show). Making the stores yourself
 and passing them to `PanelOptions` (above) stays the way for anything
 else.
 
@@ -243,7 +345,8 @@ no row has, 405 with `Allow` for a method none of its rows takes) and runs
 the row's guard before its handler. `tests/panel/test_routes.py` holds the
 table to `contracts/panel/openapi.json` both ways: every row is an
 operation with the same fields, and every operation outside `/api` has a
-row, and every operation of `/api/auth` and `/api/account` too. Every row
+row, and every operation of `/api/auth` and `/api/account` too, and the
+read-only pages' (stage P2a). Every row
 goes through the same guards, in this order (Laravel's middleware order
 in the PHP package): the CSRF token for every method but GET and HEAD
 (419), `auth` (a guest gets 401 or the redirect; on a `signed_in` route an
@@ -422,11 +525,15 @@ values:
 `tests/panel/` and `tests/cli/` cover the server at 100%, with every store
 contract run on the in-memory and SQL stores (and the cache store, for sessions). `tests/panel/test_contract_cases.py`
 replays, as the contract README's "Replaying the cases" says, every case
-whose steps all call an operation served so far: 76 of them, the Login
-and Account page cases (`getLoginPage--screen-login`,
-`getShellPage--screen-account`) included. Each runs on a fresh panel
-loaded from `seed.json` (the accounts, their hashed passwords, sealed
-secrets and hashed recovery codes, and `two_factor_policy`), the clock
+whose steps all call an operation served so far: 134 of them, the screen
+cases of the Login, Account, Dashboard, Rules, Logs, Audit, Users,
+Settings and System pages included. Each runs on a fresh panel loaded
+from `seed.json` (the accounts, their hashed passwords, sealed secrets and
+hashed recovery codes, and `two_factor_policy`; the rules; the 360 log
+entries, ids 1 to 360; the 27 audit entries, so the actor's sign-in is
+28; the stored settings with the Cloudflare token sealed and the
+pipeline's; the edge's last sync; a fake Cloudflare holding
+`edge.cloudflare.items`), the clock
 frozen at its `now` and moved only by `advance`; the actor signs in
 through the API (password, then the TOTP code at the clock's time; 20
 minutes earlier for `sudo` false); requests carry the latest CSRF token
@@ -436,31 +543,33 @@ every such header's policies) and placeholders, and checked against
 `openapi.json` (a documented status, a body that fits its schema, with
 the README's subset of JSON Schema: `tests/fakes/json_schema.py`).
 
-Eighteen cases of these operations also call a later stage's, and the
-test lists them with what they need (`LATER`); it fails when another case
-of a served operation is not replayed. They are replayed up to their
-first later step (`confirmPassword` needs `createUser`, `logout`
-`getDashboard`, `verifyTwoFactor--recovery-code` `listAudit`, the other
-pages' screen cases their pages' API; `disableTwoFactor--required` starts
-with `updateTwoFactorPolicy`).
+Nine cases of these operations also call a later stage's, and the test
+lists them with what they need (`LATER`); it fails when another case of a
+served operation is not replayed, so no case of this stage is ever
+skipped. They are replayed up to their first later step
+(`confirmPassword` needs `createUser`, the Edge firewalls, Rule
+components, API keys, API docs and approvals screen cases their pages'
+API; `disableTwoFactor--required` starts with `updateTwoFactorPolicy`).
 
 ## Screenshots
 
 ```bash
-scripts/panel-screenshots.sh     # Login, Login--mobile and Account, against contracts/panel/screenshots
+scripts/panel-screenshots.sh     # the pages served, against contracts/panel/screenshots
 ```
 
 starts `scripts/panel_dev_server.py` (the WSGI panel on `127.0.0.1`, the
 seed loaded as the case replay loads it, the clock frozen at its `now`,
 CSRF on), runs `scripts/panel-screenshots.mjs --base-url` against it and
-compares with the committed baselines: 0 differing pixels in the
-Chromium `browser.json` names (159.0.8154.112), no allow-list entry
-needed. In another Chromium build add `--fuzzy`, or compare with the
-harness's mock taken in the same browser (see the contract README). The
-harness checks the sign-in from the newest entry of `GET /api/audit`, a
-stage P3 operation: until then the development server answers that one
-request itself, from the panel's audit records (`PanelOptions.audit`).
-Each later stage adds its pages (`PAGES=Login,Account,...`).
+compares with the committed baselines: Login, Login--mobile, Account,
+Dashboard, Dashboard--mobile, Rules, Rules--mobile, Logs, Audit, Users,
+Settings and System, 0 differing pixels outside the contract's
+allow-list in the Chromium `browser.json` names (159.0.8154.112). System
+is allow-listed whole (each port's runtime) and shows this port's words.
+In another Chromium build add `--fuzzy`, or compare with the harness's
+mock taken in the same browser (see the contract README). The harness
+checks the sign-in from the newest entry of `GET /api/audit`, which the
+panel answers from its audit log. Each later stage adds its pages
+(`PAGES=Login,Account,...`).
 
 ## Updating from the PHP repository
 

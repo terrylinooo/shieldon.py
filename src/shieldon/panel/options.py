@@ -1,24 +1,35 @@
 """How the admin panel is set up."""
 
 import re
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import ClassVar, Final, final
 
 from shieldon.clock.system_clock import SystemClock
 from shieldon.contracts.clock import Clock
+from shieldon.contracts.edge_http import EdgeHttp
+from shieldon.contracts.edge_state_repository import EdgeStateRepository
+from shieldon.contracts.log_repository import LogRepository
+from shieldon.contracts.rule_repository import RuleRepository
+from shieldon.contracts.secret_box import SecretBox
+from shieldon.contracts.settings_repository import SettingsRepository
 from shieldon.enums.panel_locale import PanelLocale
 from shieldon.http.visitor_factory import VisitorFactory
 from shieldon.panel.accounts.account_store import AccountStore
-from shieldon.panel.audit.panel_audit import NoAudit, PanelAudit
+from shieldon.panel.audit.in_memory_audit_log import InMemoryAuditLog
+from shieldon.panel.audit.panel_audit import AuditLog
 from shieldon.panel.auth.in_memory_two_factor_policy_store import InMemoryTwoFactorPolicyStore
 from shieldon.panel.auth.password_hasher import PasswordHasher
 from shieldon.panel.auth.two_factor_policy_store import TwoFactorPolicyStore
+from shieldon.panel.firewall.pipeline_catalog import DEFAULT_STAGES
 from shieldon.panel.limits.in_memory_limit_store import InMemoryLimitStore
 from shieldon.panel.limits.limit_store import LimitStore
 from shieldon.panel.logo.logo_store import LogoStore
 from shieldon.panel.logo.no_logo_store import NoLogoStore
 from shieldon.panel.sessions.in_memory_session_store import InMemorySessionStore
 from shieldon.panel.sessions.session_store import SessionStore
+from shieldon.panel.system.system_facts import SystemFacts
+from shieldon.settings.settings_schema import SettingsSchema
 
 _PATH: Final = re.compile(r"(?:/[A-Za-z0-9._~-]+)+")
 _COOKIE_NAME: Final = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+")
@@ -40,8 +51,24 @@ class PanelOptions:
       in memory by default (``SqlLimitStore`` for several processes).
     - ``two_factor_policy``: the roles that must use two-factor
       authentication; none by default (``SqlTwoFactorPolicyStore``).
-    - ``audit``: where the audit events go; nowhere by default, until the
-      audit log arrives (stage P3).
+    - ``audit``: the audit log, which the panel writes and the Audit page
+      reads; in memory by default (``SqlAuditLog`` to keep it).
+    - ``rules``, ``logs``, ``settings``, ``edge_state``: the firewall's
+      stores (its rules, its log, its stored settings, its edge syncs),
+      which the panel reads; in memory when not given, which only suits
+      the tests: give the firewall's own.
+    - ``static_settings``: the firewall's configuration, layered over
+      ``DEFAULT_SETTINGS`` (the PHP package's config/shieldon.php); the
+      stored settings are layered over it. ``schema`` is the editable
+      settings' (``SettingsSchema.defaults()``).
+    - ``stages``: the stage classes the firewall runs, in order
+      (``DEFAULT_STAGES``, the PHP package's).
+    - ``edge_http``: how the edge firewalls are reached (``UrllibEdgeHttp``);
+      only the System page's network checks call them.
+    - ``secret_box``: opens the credentials stored as settings
+      (``PanelSecretBox`` on ``secret_key`` by default).
+    - ``system``: what the System page says of the install, which the
+      configuration fills in (``SystemFacts``).
     - ``logo``: the uploaded logo's store; ``logo_url`` the logo to show
       when none was uploaded (an http(s) URL or a path from the root).
     - ``path``: where the panel is, ``/shieldon`` by default: the ASGI and
@@ -64,7 +91,17 @@ class PanelOptions:
     sessions: SessionStore = field(default_factory=InMemorySessionStore)
     limits: LimitStore = field(default_factory=InMemoryLimitStore)
     two_factor_policy: TwoFactorPolicyStore = field(default_factory=InMemoryTwoFactorPolicyStore)
-    audit: PanelAudit = field(default_factory=NoAudit)
+    audit: AuditLog = field(default_factory=InMemoryAuditLog)
+    rules: RuleRepository | None = None
+    logs: LogRepository | None = None
+    settings: SettingsRepository | None = None
+    edge_state: EdgeStateRepository | None = None
+    static_settings: Mapping[str, object] = field(default_factory=dict)
+    schema: SettingsSchema | None = None
+    stages: Sequence[type] = DEFAULT_STAGES
+    edge_http: EdgeHttp | None = None
+    secret_box: SecretBox | None = field(default=None, repr=False)
+    system: SystemFacts = field(default_factory=SystemFacts)
     logo: LogoStore = field(default_factory=NoLogoStore)
     path: str = "/shieldon"
     session_minutes: int = 30

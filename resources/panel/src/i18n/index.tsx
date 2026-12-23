@@ -14,24 +14,42 @@ import tr from './tr';
 import vi from './vi';
 import zhCN from './zh_CN';
 import zhTW from './zh_TW';
+import arPort from './port/ar';
+import dePort from './port/de';
+import enPort from './port/en';
+import esPort from './port/es';
+import frPort from './port/fr';
+import idPort from './port/id';
+import itPort from './port/it';
+import jaPort from './port/ja';
+import koPort from './port/ko';
+import ptBRPort from './port/pt_BR';
+import ruPort from './port/ru';
+import trPort from './port/tr';
+import viPort from './port/vi';
+import zhCNPort from './port/zh_CN';
+import zhTWPort from './port/zh_TW';
 
-/** By Laravel locale: the names of resources/lang/{locale} on the server. */
+/**
+ * By Laravel locale: the names of resources/lang/{locale} on the server.
+ * shieldon.py: each with this port's words over it (./port, PANEL.md).
+ */
 export const DICTIONARIES = {
-  en,
-  zh_TW: zhTW,
-  zh_CN: zhCN,
-  ja,
-  ko,
-  fr,
-  de,
-  es,
-  pt_BR: ptBR,
-  it,
-  ru,
-  tr,
-  vi,
-  id,
-  ar,
+  en: { ...en, ...enPort },
+  zh_TW: { ...zhTW, ...zhTWPort },
+  zh_CN: { ...zhCN, ...zhCNPort },
+  ja: { ...ja, ...jaPort },
+  ko: { ...ko, ...koPort },
+  fr: { ...fr, ...frPort },
+  de: { ...de, ...dePort },
+  es: { ...es, ...esPort },
+  pt_BR: { ...ptBR, ...ptBRPort },
+  it: { ...it, ...itPort },
+  ru: { ...ru, ...ruPort },
+  tr: { ...tr, ...trPort },
+  vi: { ...vi, ...viPort },
+  id: { ...id, ...idPort },
+  ar: { ...ar, ...arPort },
 } satisfies Record<string, Messages>;
 
 export type Locale = keyof typeof DICTIONARIES;

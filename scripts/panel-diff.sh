@@ -38,12 +38,25 @@ OWN=(contracts/panel/UPSTREAM resources/panel/UPSTREAM)
 # The port's own changes to the copy (PANEL.md, "What differs from PHP");
 # an entry ending in "/" is a whole folder.
 DIFFERS_ON_PURPOSE=(
-    resources/panel/vite.config.ts
     resources/panel/test/challenge-form.test.ts
     resources/panel/test/proof-of-work.test.ts
     resources/panel/test/slider.test.ts
     resources/panel/test/honeypot-plugin.test.ts
     resources/panel/test/fixtures/
+    resources/panel/src/i18n/port/
+)
+
+# Files edited in a few lines only: how many lines the port's edit takes
+# out and puts in ("diff" lines starting "<" or ">"). Their diff is shown,
+# and any other edit in them fails, as for a file not listed. Change a
+# count only with the edit PANEL.md lists.
+declare -A EDITED_LINES=(
+    [resources/panel/vite.config.ts]=53
+    [resources/panel/src/i18n/index.tsx]=50
+    [resources/panel/test/edge.test.tsx]=2
+    [resources/panel/test/edgepage.test.tsx]=2
+    [resources/panel/test/logo.test.tsx]=2
+    [resources/panel/test/system.test.tsx]=12
 )
 
 if ! git -C "$PHP" rev-parse --verify --quiet "$UPSTREAM^{commit}" > /dev/null; then
@@ -90,7 +103,19 @@ while read -r file; do
         continue
     fi
 
-    if on_purpose "$file"; then
+    if [[ -n "${EDITED_LINES[$file]:-}" && -f "$file" ]]; then
+        changes="$(diff <(git -C "$PHP" show "$UPSTREAM:$file") "$file" || true)"
+        count="$(grep -c '^[<>]' <<< "$changes" || true)"
+
+        if [[ "$count" == "${EDITED_LINES[$file]}" ]]; then
+            echo "differs on purpose in $count lines (PANEL.md): $file"
+        else
+            echo "differs beyond PANEL.md's edit ($count lines, ${EDITED_LINES[$file]} expected): $file"
+            edited=1
+        fi
+
+        sed 's/^/    /' <<< "$changes"
+    elif on_purpose "$file"; then
         echo "differs on purpose (PANEL.md): $file"
     elif [[ ! -f "$file" ]]; then
         echo "missing: $file"

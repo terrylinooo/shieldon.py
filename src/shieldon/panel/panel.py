@@ -4,10 +4,13 @@ import hmac
 from collections.abc import Callable, Mapping
 from typing import Final, final
 
+from shieldon.edge.urllib_edge_http import UrllibEdgeHttp
 from shieldon.panel.accounts.accounts import Accounts
 from shieldon.panel.api import answers
 from shieldon.panel.api.account_api import AccountApi
 from shieldon.panel.api.auth_api import AuthApi
+from shieldon.panel.api.firewall_api import FirewallApi
+from shieldon.panel.api.panel_api import PanelApi
 from shieldon.panel.api.validation import Invalid
 from shieldon.panel.assets import PanelAssets
 from shieldon.panel.audit.auditor import Auditor
@@ -17,6 +20,12 @@ from shieldon.panel.auth.panel_secret_box import PanelSecretBox
 from shieldon.panel.auth.two_factor import TwoFactor
 from shieldon.panel.auth.two_factor_policy import TwoFactorPolicy
 from shieldon.panel.call import PanelCall
+from shieldon.panel.firewall.default_settings import DEFAULT_SETTINGS
+from shieldon.panel.firewall.edge_setup import EdgeSetup
+from shieldon.panel.firewall.edge_status import EdgeStatus
+from shieldon.panel.firewall.panel_firewall import PanelFirewall
+from shieldon.panel.firewall.panel_settings import PanelSettings, layered
+from shieldon.panel.firewall.pipeline_catalog import PipelineCatalog
 from shieldon.panel.limits.rate_limiter import RateLimiter
 from shieldon.panel.logo.panel_logo import PanelLogo
 from shieldon.panel.options import PanelOptions
@@ -25,6 +34,12 @@ from shieldon.panel.response import PanelResponse
 from shieldon.panel.routes import ROUTES, PanelRoute, Throttle
 from shieldon.panel.sessions.sessions import Sessions
 from shieldon.panel.shell import Shell, ShellBootstrap
+from shieldon.panel.system.doctor import Doctor
+from shieldon.panel.system.system_report import SystemReport
+from shieldon.storage.in_memory_edge_state_repository import InMemoryEdgeStateRepository
+from shieldon.storage.in_memory_log_repository import InMemoryLogRepository
+from shieldon.storage.in_memory_rule_repository import InMemoryRuleRepository
+from shieldon.storage.in_memory_settings_repository import InMemorySettingsRepository
 
 _READ: Final = frozenset({"GET", "HEAD"})
 # The methods that need no CSRF token (Laravel's VerifyCsrfToken).
@@ -82,6 +97,7 @@ class Panel:
         "_accounts",
         "_assets",
         "_auth",
+        "_firewall",
         "_handlers",
         "_limiter",
         "_logo",
@@ -113,6 +129,25 @@ class Panel:
         account = AccountApi(
             self._accounts, self._auth, self._two_factor, policy, throttle, auditor
         )
+        self._firewall = firewall = _firewall(options)
+        doctor = Doctor(
+            firewall,
+            self._accounts,
+            options.audit,
+            self._assets,
+            options.system,
+            options.session_minutes,
+        )
+        report = SystemReport(
+            firewall,
+            doctor,
+            options.system,
+            options.two_factor_policy,
+            options.path,
+            options.session_minutes,
+        )
+        pages = FirewallApi(firewall, clock)
+        panel = PanelApi(firewall, self._accounts, policy, options.audit, report)
         # The handlers the routes name.
         self._handlers: Mapping[str, _Handler] = {
             "shell": self._shell,
@@ -128,6 +163,16 @@ class Panel:
             "confirm_two_factor": account.confirm_two_factor,
             "regenerate_recovery_codes": account.regenerate_recovery_codes,
             "disable_two_factor": account.disable_two_factor,
+            "dashboard": pages.dashboard,
+            "edge": pages.edge,
+            "rules": pages.rules,
+            "rule": pages.rule,
+            "logs": pages.logs,
+            "audit": panel.audit,
+            "users": panel.users,
+            "settings": panel.settings,
+            "system": panel.system,
+            "network_checks": panel.network_checks,
         }
         unknown = sorted({route.handler for route in ROUTES} - self._handlers.keys())
 
@@ -154,6 +199,11 @@ class Panel:
     @property
     def two_factor(self) -> TwoFactor:
         return self._two_factor
+
+    @property
+    def firewall(self) -> PanelFirewall:
+        """The firewall's stores and setup the pages read: those given, or in memory."""
+        return self._firewall
 
     def handle(self, request: PanelRequest) -> PanelResponse:
         return self._route(request).with_headers(
@@ -406,6 +456,30 @@ class Panel:
             f"{options.cookie_name}={session_id}; Path={options.path}; "
             f"Max-Age={Sessions.LIFETIME}; HttpOnly; SameSite=Lax{secure}"
         )
+
+
+def _firewall(options: PanelOptions) -> PanelFirewall:
+    """The firewall's stores and setup from the options, each store in memory when not given."""
+    clock = options.clock
+    box = (
+        options.secret_box if options.secret_box is not None else PanelSecretBox(options.secret_key)
+    )
+    edge = EdgeSetup(options.edge_http if options.edge_http is not None else UrllibEdgeHttp(), box)
+    state = options.edge_state if options.edge_state is not None else InMemoryEdgeStateRepository()
+
+    return PanelFirewall(
+        rules=options.rules if options.rules is not None else InMemoryRuleRepository(clock),
+        logs=options.logs if options.logs is not None else InMemoryLogRepository(),
+        settings=PanelSettings(
+            layered(DEFAULT_SETTINGS, options.static_settings),
+            options.settings if options.settings is not None else InMemorySettingsRepository(),
+            options.schema,
+        ),
+        edge_state=state,
+        edge=edge,
+        edge_status=EdgeStatus(edge, state),
+        catalog=PipelineCatalog(options.stages),
+    )
 
 
 def _issuer(app_name: str) -> str:
