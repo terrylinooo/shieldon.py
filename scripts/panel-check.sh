@@ -32,7 +32,7 @@ cp -R "$BUILD/." "$COMMITTED"
 )
 
 # The screenshot harness's own tests (no Chromium needed).
-run node --test scripts/
+run node --test scripts/panel-screenshots.test.mjs
 
 printf '\n==> the bundled build is the source'"'"'s\n'
 if ! diff -r "$COMMITTED" "$BUILD"; then
