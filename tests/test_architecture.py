@@ -19,6 +19,9 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src" / "shieldon"
 PACKAGE = "shieldon"
 MIDDLEWARE = f"{PACKAGE}.middleware"
+PANEL = f"{PACKAGE}.panel"
+# The admin panel sits on the core; only the command line uses it.
+PANEL_USERS = ("panel", "cli")
 
 # Web frameworks and servers the core must never touch. All of them are
 # third-party, so the stdlib rule already rejects them; the list keeps the
@@ -168,6 +171,16 @@ def middleware_imports(tree: ast.Module) -> list[str]:
             module
             for module in imported_modules(tree)
             if module == MIDDLEWARE or module.startswith(f"{MIDDLEWARE}.")
+        }
+    )
+
+
+def panel_imports(tree: ast.Module) -> list[str]:
+    return sorted(
+        {
+            module
+            for module in imported_modules(tree)
+            if module == PANEL or module.startswith(f"{PANEL}.")
         }
     )
 
@@ -392,6 +405,12 @@ def test_only_the_middleware_uses_the_middleware(name: str, tree: ast.Module) ->
 
 
 @pytest.mark.parametrize(("name", "tree"), list(modules()))
+def test_only_the_panel_and_the_command_line_use_the_panel(name: str, tree: ast.Module) -> None:
+    if not in_package(name, *PANEL_USERS):
+        assert panel_imports(tree) == [], f"{name} imports {PANEL}: the core never needs it"
+
+
+@pytest.mark.parametrize(("name", "tree"), list(modules()))
 def test_no_dynamic_imports(name: str, tree: ast.Module) -> None:
     assert dynamic_imports(tree) == [], f"{name} imports dynamically, which the rules cannot see"
 
@@ -543,6 +562,15 @@ def test_middleware_imports_are_caught() -> None:
     )
 
     assert middleware_imports(tree) == ["shieldon.middleware", "shieldon.middleware.asgi"]
+
+
+def test_panel_imports_are_caught() -> None:
+    tree = parse(
+        "import shieldon.panel.asgi\nfrom shieldon import panel\n"
+        "from shieldon.panels import x\nfrom shieldon.net import ip_address\n"
+    )
+
+    assert panel_imports(tree) == ["shieldon.panel", "shieldon.panel.asgi"]
 
 
 def test_middleware_package_is_recognised() -> None:

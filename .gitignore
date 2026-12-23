@@ -18,3 +18,7 @@ htmlcov/
 docs/node_modules/
 docs/.vitepress/dist/
 docs/.vitepress/cache/
+
+# The admin panel frontend (resources/panel): Node is a dev-only tool.
+resources/panel/node_modules/
+resources/panel/coverage/

@@ -27,6 +27,7 @@ from shieldon.enums.ip_family import IpFamily
 from shieldon.enums.logo_format import LogoFormat
 from shieldon.enums.logo_problem import LogoProblem
 from shieldon.enums.order_problem import OrderProblem
+from shieldon.enums.panel_locale import PanelLocale
 from shieldon.enums.reason import Reason
 from shieldon.enums.role import Role
 from shieldon.enums.rule_type import RuleType
@@ -201,6 +202,11 @@ PHP_VALUES: dict[type[StrEnum], list[str]] = {
         "secondly_limit", "minutely_limit", "hourly_limit", "daily_limit", "missing_js_cookie",
         "missing_referer", "too_many_sessions", "online_limit_reached", "custom_rule",
     ],
+    # The panel's languages: Shieldon\Laravel\Enums\Locale.
+    PanelLocale: [
+        "en", "zh_TW", "zh_CN", "ja", "ko", "fr", "de", "es", "pt_BR", "it", "ru", "tr", "vi",
+        "id", "ar",
+    ],
     Role: ["owner", "admin", "operator", "viewer"],
     RuleType: ["allow", "deny", "temporary_deny"],
     SettingType: [
@@ -223,7 +229,7 @@ def test_keeps_the_php_values_in_the_php_order(enum: type[StrEnum]) -> None:
 def test_covers_every_enum_of_the_package() -> None:
     names = {path.stem for path in ENUMS.glob("*.py")} - {"__init__"}
 
-    assert len(PHP_VALUES) == len(names) == 28
+    assert len(PHP_VALUES) == len(names) == 29
 
 
 def test_keeps_the_php_values_so_stored_data_reads_back() -> None:

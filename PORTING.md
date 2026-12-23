@@ -99,10 +99,12 @@ with the whole public surface known: the module paths are the public API.
 Package-level re-exports would make importing any one class load its
 whole package (the SQL stores, the edge drivers, the PNG coder) and invite
 import cycles between packages that use each other's modules
-(`settings` and `actions`). The one exception is `shieldon.middleware`,
-the integration entry point, whose `__init__.py` re-exports `Guard`,
+(`settings` and `actions`). The exceptions are the two integration entry
+points: `shieldon.middleware`, whose `__init__.py` re-exports `Guard`,
 `GuardResponse`, `Pages`, `DefaultPages`, `WsgiMiddleware` and
-`AsgiMiddleware` with `__all__` (its modules stay importable too).
+`AsgiMiddleware` with `__all__`, and `shieldon.panel` (the admin panel),
+which re-exports `Panel`, `PanelOptions`, `PanelRequest`, `PanelResponse`,
+`AsgiPanel` and `WsgiPanel` (their modules stay importable too).
 
 ### Errors and exceptions
 
@@ -218,6 +220,7 @@ later stage, so the column cannot drift from the graph.
 | 6 | Alerts: composer, deferred alerts, Slack / Discord / Telegram senders, webhook poster (urllib) | `Alerts`, `Contracts/AlertSender.php`, `AlertWriter.php`, `WebhookPoster.php` | |
 | 7 | Edge sync: Cloudflare / AWS WAF (SigV4) / Azure / Google Cloud providers, edge HTTP (urllib), sync | `Edge`, `Contracts/EdgeHttp.php` | `Actions/SyncEdge`, `Actions/KeepOffEdge`, `Events/EdgeSynced` |
 | 8 | Remaining and integration: what stage 4 left `todo` (`Settings`, the `SecretBox` contract, the actions that need them: `UpdateSettings`, `ArrangePipeline`, `KeepOffEdge`, and `AllowIp`, `RevokeAllow`, `UnbanIp`, `ResetCounters`, `PruneExpired` with their tests), ASGI and WSGI middleware, release checks, coverage edge cases, README and docs | `src/shieldon/middleware` (new) | the stage 4 and 7 rows above, whose Stage column stays the one the dependency graph gives |
+| P1a | The admin panel, first stage (see [PANEL.md](PANEL.md)): the PHP frontend (`resources/panel`), the panel contract (`contracts/panel`) and the screenshot harness copied at `UPSTREAM`, the frontend's gates and its build bundled as package data; the HTML shell, the built files and the logo; accounts, passwords, sessions; the `shieldon admin` command | `src/Laravel/Http/Panel` (`ShellController`, `PanelAssets`, `PanelLogo`, `LogoController::show`), `src/Laravel/Auth` (`Account`, `Accounts`, `PanelAuth`), `src/Laravel/Storage/AccountStore`, `src/Laravel/Console/AdminCommand`, `src/Laravel/Http/Middleware` (`PanelHeaders`, `AuthorizePanel`), `resources/views/panel.blade.php`: outside the Core checklist, as `src/Laravel` is | |
 
 ### Contracts and events deferred from stage 1
 
@@ -293,6 +296,12 @@ file's stage.
 | `tests/middleware/`, `tests/fakes/protected_site.py` | 8 | the middleware end to end (allowed, banned, the CAPTCHA solved, queued, WebSockets, the worker thread) on a site wired as the README shows |
 | `tests/test_exceptions.py` | 8 | every exception with fields of its own survives pickling with them |
 | `tests/test_release.py` (its second case), `docs/guide/` | 8 | the documentation, and a check that every `shieldon` import and relative link in it resolves |
+| `src/shieldon/panel/` | P1a | the admin panel's server: `Panel` (the dispatcher, sessions and headers), `routes.py` (`ROUTES`, one `PanelRoute` per contract operation, `PAGES`), `AsgiPanel`, `WsgiPanel`, `PanelOptions`, `PanelRequest` / `PanelResponse`, `PanelAssets` (Vite's manifest), `Shell` (the Blade view); `accounts/` (`Account`, `Accounts`, the `AccountStore` Protocol, `InMemoryAccountStore`, `SqlAccountStore`), `auth/` (`PasswordHasher`, `PanelAuth`, `PanelActor`), `sessions/` (`PanelSession`, `SignIn`, `Sessions`, the `SessionStore` Protocol, `InMemorySessionStore`, `SqlSessionStore`), `logo/` (`PanelLogo`, the `LogoStore` Protocol, `NoLogoStore`), `storage/panel_schema.py` (the `panel_users` and `panel_sessions` tables, `PANEL_TABLES`); its Protocols live with it, not in `shieldon/contracts`, which holds Core's |
+| `src/shieldon/panel/static/` | P1a | the frontend's build, package data (`resources/panel`, `npm run build`) |
+| `src/shieldon/enums/panel_locale.py` | P1a | `PanelLocale`, `Shieldon\Laravel\Enums\Locale` (with `TextDirection::of()` for the panel's 15 locales) |
+| `src/shieldon/cli/`, `src/shieldon/__main__.py` | P1a | the `shieldon` command (console script and `python -m shieldon`), `artisan shieldon:admin`'s `create`, `password` and `list` |
+| `resources/panel/`, `resources/panel-fixtures/`, `contracts/panel/`, `scripts/panel-screenshots*.mjs`, `scripts/panel-check.sh`, `scripts/panel-diff.sh` | P1a | the copies from the PHP repository and their scripts (PANEL.md) |
+| `tests/panel/`, `tests/cli/`, `tests/fakes/panels.py`, `tests/fakes/panel_cases.py` | P1a | the panel and the command, and the replay of the contract's cases this stage serves |
 
 ## Deviations from PHP
 
@@ -307,6 +316,8 @@ Every intentional behavioural or structural difference is listed here.
 | Slider CAPTCHA backgrounds | any picture GD reads (PNG, JPEG, GIF, WebP); `getimagesize()` checks it | PNG only, checked from its header (signature and IHDR); "must be a readable PNG file" in place of "a readable PNG, JPEG, GIF or WebP file"; a background over 12 megapixels is refused from its header as in PHP | the standard library has no JPEG, GIF or WebP decoder |
 | Slider CAPTCHA picture format | a JPEG (quality 70) of a background photo when GD has JPEG, else a 256-colour PNG; a drawn picture always a PNG | always a 256-colour PNG (median cut, no dithering); the piece an RGBA PNG. `SliderCaptchaTest`'s JPEG / PNG pair is ported as `test_sends_a_photo_as_png_and_a_drawn_picture_always` | no JPEG encoder in the standard library; a 320x160 picture stays well under 20 KB |
 | Slider CAPTCHA drawing | GD (`imagefilledellipse()`, `imagefilledpolygon()`, `imagecopyresampled()`, alpha 0..127) | `shieldon.imaging`: the same shapes, bands, grain, shading and decoy, alpha 0..127 turned into 8 bits as GD writes PNG alpha; random numbers from `secrets` (`_php.random_int()`) | not pixel-identical; the fixture still decodes and verifies, and the markup around the images is compared with it |
+| Panel tables | `shieldon_users` is a Laravel migration's; sessions are Laravel's | `PANEL_TABLES` in `shieldon.panel.storage.panel_schema` (`panel_users`, `panel_sessions`, so `shieldon_panel_users` by default), created by `PanelSchema`, not `SqlSchema`, whose tables stay PHP's; `Database.table(name, among)` names them, so Core lists none of them; passwords are PBKDF2-HMAC-SHA256 PHC strings, not Laravel hashes | named apart from PHP's `shieldon_users`, so in a database a Python app and a PHP app share, neither reads or writes the other's accounts; the three ports share the hash format |
+| Panel assets | published to `public/vendor/shieldon` by `artisan shieldon:install`; the shell warns when the copy is missing or stale | served by the panel under `{panel path}/static/`, read with `importlib.resources`; the shell warns only when the build is missing | a wheel always holds its build; see PANEL.md for every difference of the frontend copy |
 | CAPTCHA scripts and stylesheet | read from `__DIR__ . '/scripts/...'` | `importlib.resources` (`Html.LIB` / `INLINE`, `SliderCaptcha.SCRIPT` / `STYLESHEET`, `ProofOfWorkCaptcha.SCRIPT` are `Traversable`s, plain `Path`s when installed as files); `Html.script()` takes a `str`, a `Path` or a `Traversable` | a package imported from a zip (zipimport, zipapp) has no files on disk |
 | Slider scaled-copy cache | `keep()` writes `imagepng()` to the copy's name plus a random suffix (`bin2hex(random_bytes(4))`), `chmod()`s it to 0600 and `rename()`s it into place, then lists the directory with `scandir()` and removes the family's other copies by string comparison (never `glob()`); `cached()` checks `fileowner()` against `posix_geteuid()`; the stamp uses `filemtime()` | the same steps (random-suffixed temporary name, string comparison of `os.listdir()` names), except that the temporary file is created with `os.open(O_CREAT \| O_EXCL, 0o600)`, so it is never readable by others even for a moment, and moved with `os.replace()`; the owner comes from `os.stat()` against `os.geteuid()` where the platform has it, and the test of another user's copy monkeypatches `os.geteuid()` instead of running as root; the stamp uses `int(st_mtime)`, the whole seconds `filemtime()` returns; "another process" tests run `sys.executable` | stdlib equivalents; `O_EXCL` with the mode closes the window between writing and `chmod()` |
 | Slider and script caches | static arrays per PHP request (the scaled backgrounds keyed by the whole stamp: path, mtime, size, width, height) | process-wide dicts guarded by a `threading.Lock` (`SliderCaptcha._shapes`, `_pictures`; `Html._scripts`). `_pictures` is keyed by (real path, width, height) and holds the stamp of the version it caches: a new version of a file replaces the old picture instead of adding one, so memory stays at one scaled picture per background and puzzle size for the life of the process | a Python process serves many requests from several threads and lives far longer than a PHP request |
@@ -479,7 +490,8 @@ stage that has code it applies to, and its status changes to `done` then.
 
 Python-only rules (stage 0, done): every package directory has an
 `__init__.py`; no `random` import (CSPRNG only, via `secrets`); no
-`# pragma: no cover` without `-- platform: <reason>`.
+`# pragma: no cover` without `-- platform: <reason>`. Stage P1a adds: nothing but `shieldon.panel` and `shieldon.cli`
+imports `shieldon.panel` (the core never needs the panel).
 
 ## Checklist
 

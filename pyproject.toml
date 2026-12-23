@@ -1,7 +1,7 @@
 [project]
 name = "shieldon"
 version = "1.0.0"
-description = "Web application firewall for Python: a port of Shieldon 3.x Core."
+description = "Web application firewall for Python: a port of Shieldon 3.x Core and its admin panel."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -33,6 +33,9 @@ classifiers = [
     "Typing :: Typed",
 ]
 
+[project.scripts]
+shieldon = "shieldon.cli.main:main"
+
 [project.urls]
 Homepage = "https://github.com/terrylinooo/shieldon.py"
 Documentation = "https://github.com/terrylinooo/shieldon.py/tree/main/docs"
@@ -54,17 +57,22 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/shieldon"]
+# The admin panel's built frontend (src/shieldon/panel/static) is package
+# data: the wheel ships it, so no one installing needs Node.
 
 [tool.hatch.build.targets.sdist]
 include = [
     "src/shieldon",
     "tests",
     "scripts",
+    "contracts",
+    "resources",
     "docs",
     "LICENSE",
     "README.md",
     "CHANGELOG.md",
     "PORTING.md",
+    "PANEL.md",
     "uv.lock",
 ]
 
@@ -93,6 +101,11 @@ ignore = [
 # a bound parameter.
 "src/shieldon/storage/sql/**" = ["S608"]
 "tests/storage/**" = ["S608"]
+# The admin panel's SQL stores, as above.
+"src/shieldon/panel/**/sql_*.py" = ["S608"]
+"tests/panel/**" = ["S608"]
+# The shell's words in the panel's 15 languages, Cyrillic and Turkish included.
+"src/shieldon/panel/shell.py" = ["RUF001"]
 
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "all"

@@ -198,6 +198,56 @@ counters.prune()
 [Middleware and frameworks](https://terrylinooo.github.io/shieldon.py/guide/middleware.html) has a recipe for each
 framework.
 
+## Admin panel (preview)
+
+The Shieldon admin panel (the PHP package's React frontend, built and
+bundled in the wheel, so no Node is needed) runs as an ASGI or WSGI app of
+its own under `/shieldon`. This preview serves only the panel's HTML shell,
+its built files and the account store: signing in and the panel's API
+(`/api/...`) arrive in the next stage (P1b), so the login page cannot sign
+anyone in yet. See
+[PANEL.md](https://github.com/terrylinooo/shieldon.py/blob/main/PANEL.md) for
+the stages.
+
+Create the first Owner from the command line (the panel has no sign-up
+page), in the SQLite file that keeps the accounts:
+
+```bash
+shieldon admin create ada --database /var/lib/myapp/panel.sqlite   # asks for the password twice
+shieldon admin password ada --database /var/lib/myapp/panel.sqlite # a new password; its sessions end
+shieldon admin list --database /var/lib/myapp/panel.sqlite         # or set SHIELDON_DATABASE
+```
+
+Then mount the panel beside your app:
+
+```python
+import sqlite3
+
+from shieldon.panel import AsgiPanel, PanelOptions
+from shieldon.panel.accounts.sql_account_store import SqlAccountStore
+from shieldon.panel.sessions.sql_session_store import SqlSessionStore
+from shieldon.panel.storage.panel_schema import PanelSchema
+from shieldon.storage.sql.database import Database
+
+from myapp import settings  # your settings
+
+panel_db = Database(sqlite3.connect("/var/lib/myapp/panel.sqlite", check_same_thread=False))
+PanelSchema(panel_db).create()
+
+panel = AsgiPanel(
+    PanelOptions(
+        secret_key=settings.SHIELDON_PANEL_KEY,  # 32 characters or more, kept secret
+        accounts=SqlAccountStore(panel_db),
+        sessions=SqlSessionStore(panel_db),
+    )
+)
+# Starlette / FastAPI: app.mount("/shieldon", panel)
+```
+
+`WsgiPanel` is the same for WSGI. [PANEL.md](https://github.com/terrylinooo/shieldon.py/blob/main/PANEL.md)
+lists every option, how the frontend is copied from the PHP repository
+and built, and what differs.
+
 ## Documentation
 
 The full documentation is at
@@ -231,6 +281,7 @@ The full documentation is at
 uv sync
 scripts/check.sh                  # every gate: format, lint, types, architecture, tests at 100% coverage
 UV_PYTHON=3.12 scripts/check.sh   # one entry of the CI matrix
+scripts/panel-check.sh            # the admin panel frontend's gates (Node 22), and its bundled build
 ```
 
 ## Also available for

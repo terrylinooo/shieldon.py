@@ -34,3 +34,29 @@ jobs:
       # suite with the 100% line coverage gate.
       - name: Gates
         run: scripts/check.sh
+
+      # The wheel and the sdist must ship the committed frontend build,
+      # so nobody installing the package needs Node.
+      - name: Distributions ship the panel
+        run: |
+          uv build --out-dir dist
+          uv run --locked python scripts/check_dist.py dist
+
+  panel:
+    runs-on: ubuntu-latest
+    name: Admin panel
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: resources/panel/package-lock.json
+
+      # The frontend's lint, typecheck and tests at 100% coverage, as the
+      # PHP repository runs them, then a fresh build compared with the one
+      # the package ships (src/shieldon/panel/static).
+      - name: Panel gates
+        run: scripts/panel-check.sh

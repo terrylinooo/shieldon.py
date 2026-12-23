@@ -5,7 +5,7 @@ import re
 import sqlite3
 import sys
 import threading
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from decimal import Decimal
 from typing import Final, final
 
@@ -106,16 +106,20 @@ class Database:
     def dialect(self) -> Dialect:
         return self._dialect
 
-    def table(self, name: str) -> str:
-        """The quoted, prefixed name of one of TABLES; ValueError for any other name."""
-        return self._dialect.quote(self.name(name))
+    def table(self, name: str, among: Collection[str] = TABLES) -> str:
+        """The quoted, prefixed name of one of ``among``; ValueError for another.
 
-    def name(self, table: str, suffix: str = "") -> str:
-        """The prefixed name of one of TABLES, or of an index on one, unquoted.
-
-        Raises ValueError when ``table`` is not one of TABLES.
+        ``among`` is TABLES unless a caller keeps tables of its own; it is
+        a fixed set too, never a name from a request.
         """
-        if table not in self.TABLES:
+        return self._dialect.quote(self.name(name, among=among))
+
+    def name(self, table: str, suffix: str = "", among: Collection[str] = TABLES) -> str:
+        """The prefixed name of one of ``among`` (TABLES), or of an index on one, unquoted.
+
+        Raises ValueError when ``table`` is not one of them.
+        """
+        if table not in among:
             msg = f'"{table}" is not a Shieldon table.'
             raise ValueError(msg)
 

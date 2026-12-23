@@ -1,0 +1,93 @@
+"""How the admin panel is set up."""
+
+import re
+from dataclasses import dataclass, field
+from typing import ClassVar, Final, final
+
+from shieldon.clock.system_clock import SystemClock
+from shieldon.contracts.clock import Clock
+from shieldon.enums.panel_locale import PanelLocale
+from shieldon.http.visitor_factory import VisitorFactory
+from shieldon.panel.accounts.account_store import AccountStore
+from shieldon.panel.auth.password_hasher import PasswordHasher
+from shieldon.panel.logo.logo_store import LogoStore
+from shieldon.panel.logo.no_logo_store import NoLogoStore
+from shieldon.panel.sessions.in_memory_session_store import InMemorySessionStore
+from shieldon.panel.sessions.session_store import SessionStore
+
+_PATH: Final = re.compile(r"(?:/[A-Za-z0-9._~-]+)+")
+_COOKIE_NAME: Final = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+")
+
+
+@final
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PanelOptions:
+    """How the admin panel is set up (PHP: the ``shieldon.panel`` config).
+
+    - ``secret_key``: at least 32 characters, kept secret; the sessions'
+      keys in their store are signed with it. Changing it ends every
+      session.
+    - ``accounts``: where the accounts are (``SqlAccountStore`` to keep
+      them; ``InMemoryAccountStore`` for tests).
+    - ``sessions``: where the sessions are; in memory by default, which a
+      server with several processes cannot share (``SqlSessionStore``).
+    - ``logo``: the uploaded logo's store; ``logo_url`` the logo to show
+      when none was uploaded (an http(s) URL or a path from the root).
+    - ``path``: where the panel is, ``/shieldon`` by default: the ASGI and
+      WSGI apps answer under it, wherever they are mounted.
+    - ``session_minutes``: minutes without a request after which a
+      sign-in ends (30).
+    - ``secure_cookie``: send the session cookie over HTTPS only (True;
+      False only for plain-HTTP development).
+    - ``cookie_name``: the session cookie's name.
+    - ``visitors``: reads the client's address, trusted proxies included,
+      as the firewall does (give the middleware's ``VisitorFactory``).
+    - ``app_name``: the site's name, the alt text of a custom logo.
+    - ``locale``: the language the shell starts in, until the frontend
+      takes the one picked.
+    - ``hasher``: how new passwords are hashed (600,000 PBKDF2 rounds).
+    """
+
+    secret_key: str = field(repr=False)
+    accounts: AccountStore
+    sessions: SessionStore = field(default_factory=InMemorySessionStore)
+    logo: LogoStore = field(default_factory=NoLogoStore)
+    path: str = "/shieldon"
+    session_minutes: int = 30
+    secure_cookie: bool = True
+    cookie_name: str = "shieldon_session"
+    visitors: VisitorFactory = field(default_factory=VisitorFactory)
+    app_name: str = "Shieldon"
+    locale: PanelLocale = PanelLocale.ENGLISH
+    logo_url: str | None = None
+    clock: Clock = field(default_factory=SystemClock)
+    hasher: PasswordHasher = field(default_factory=PasswordHasher)
+
+    MIN_SECRET_KEY: ClassVar[int] = 32
+
+    def __post_init__(self) -> None:
+        """Raise ValueError for a short secret key, a bad path, cookie name or minutes."""
+        if len(self.secret_key) < self.MIN_SECRET_KEY:
+            msg = (
+                f"The panel's secret_key must have at least {self.MIN_SECRET_KEY} characters; "
+                'make one with: python -c "import secrets; print(secrets.token_urlsafe(48))"'
+            )
+            raise ValueError(msg)
+
+        if _PATH.fullmatch(self.path) is None:
+            msg = (
+                'The panel\'s path is "/" and one or more segments of letters, digits, '
+                f'".", "_", "~" or "-", with no "/" at the end, "{self.path}" given.'
+            )
+            raise ValueError(msg)
+
+        if _COOKIE_NAME.fullmatch(self.cookie_name) is None:
+            msg = f'"{self.cookie_name}" is not a cookie name.'
+            raise ValueError(msg)
+
+        if isinstance(self.session_minutes, bool) or self.session_minutes < 1:
+            msg = f"session_minutes must be 1 or more, {self.session_minutes} given."
+            raise ValueError(msg)
+
+        # A plain string ("zh_TW") is taken too, and checked.
+        object.__setattr__(self, "locale", PanelLocale(self.locale))

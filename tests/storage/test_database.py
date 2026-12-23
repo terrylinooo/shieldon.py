@@ -46,8 +46,20 @@ def test_rejects_an_unsupported_driver() -> None:
 
 
 def test_rejects_a_table_that_is_not_one_of_its_own(connection: sqlite3.Connection) -> None:
-    with pytest.raises(ValueError, match=r'^"users" is not a Shieldon table\.$'):
-        Database(connection).table("users")
+    with pytest.raises(ValueError, match=r'^"accounts" is not a Shieldon table\.$'):
+        Database(connection).table("accounts")
+
+
+def test_names_the_tables_a_caller_keeps_too(connection: sqlite3.Connection) -> None:
+    own = ("panel_users",)
+
+    assert Database(connection).table("panel_users", among=own) == '"shieldon_panel_users"'
+    assert (
+        Database(connection, "app_").name("panel_users", "_index", own) == "app_panel_users_index"
+    )
+
+    with pytest.raises(ValueError, match=r'^"rules" is not a Shieldon table\.$'):
+        Database(connection).table("rules", among=own)
 
 
 # PHP: "requires a connection that throws on errors" (PDO::ERRMODE_EXCEPTION).

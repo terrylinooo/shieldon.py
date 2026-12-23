@@ -6,6 +6,33 @@ uses [Semantic Versioning](https://semver.org/). The version is this
 package's own and does not follow the PHP Shieldon release; 1.0.0 matches
 the behaviour of Shieldon 3.x Core.
 
+## [Unreleased]
+
+### Added
+
+- The admin panel, a preview (`shieldon.panel`): the PHP package's React
+  frontend copied into `resources/panel` (with the panel contract in
+  `contracts/panel` and the screenshot harness), built and bundled in the
+  wheel; `AsgiPanel` and `WsgiPanel` serving the login page, the pages of
+  the panel (the HTML shell and its bootstrap), the built files under
+  `/static/` and the logo, under `/shieldon` by default (`PanelOptions`).
+  Accounts (`InMemoryAccountStore`, `SqlAccountStore`), passwords hashed
+  with PBKDF2-HMAC-SHA256 in a PHC string the three ports share
+  (`PasswordHasher`), server-side sessions behind an opaque cookie
+  (`InMemorySessionStore`, `SqlSessionStore`, `PanelSchema`, whose
+  `shieldon_panel_users` table is apart from the PHP package's
+  `shieldon_users`), a route table held to the contract's operations
+  (`shieldon.panel.routes`), and the
+  `shieldon admin` command (`python -m shieldon admin`): create an account,
+  the first Owner included, set a password, list the accounts. The
+  panel's API comes in the next stages. `scripts/panel-check.sh` runs the
+  frontend's gates and checks the bundled build; `scripts/check_dist.py`
+  checks that the wheel and the sdist ship it; `scripts/panel-diff.sh`
+  shows what changed upstream. See `PANEL.md`.
+- `Database.table()` and `Database.name()` take the set of tables to
+  name (`among`, `Database.TABLES` by default), so a caller with tables
+  of its own (the panel) names them without Core listing them.
+
 ## [1.0.0] - Unreleased
 
 The first release: Shieldon 3.x Core in Python, with ASGI and WSGI
