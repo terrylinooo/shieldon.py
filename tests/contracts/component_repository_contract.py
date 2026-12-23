@@ -46,6 +46,8 @@ class ComponentRepositoryContract:
         assert components.all() == [first, second]
         assert components.find(2) == second
         assert components.only([2, 9, 1, 2]) == [first, second]
+        assert components.only([2]) == [second]
+        assert components.only([]) == []
         assert components.count() == 2
         assert components.all()[0].to_dict() == sample().to_dict()
 

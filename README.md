@@ -162,6 +162,10 @@ guard = Guard(
 app = AsgiMiddleware(app, guard)
 ```
 
+This pipeline is fixed in code. To let the admin panel reorder the
+stages, switch them and add components at run time, build the firewall
+from a configuration instead ("Choosing the storage" below).
+
 For a WSGI app (Flask, Django's WSGI handler, Pyramid, Bottle, Falcon,
 ...), wrap it in `WsgiMiddleware` instead of the last line above:
 
@@ -258,8 +262,6 @@ A SQLite file:
 
 ```python
 from shieldon.config import ShieldonConfig, build
-from shieldon.inspection.filters.frequency_filter import FrequencyFilter
-from shieldon.inspection.inspection_pipeline import InspectionPipeline
 from shieldon.middleware import AsgiMiddleware, Guard
 
 from myapp import app, settings  # your ASGI application and its settings
@@ -274,15 +276,65 @@ shieldon = build(
 )
 shieldon.migrate()  # creates the tables that are missing; safe on every start
 
-pipeline = InspectionPipeline(
-    [
-        shieldon.rule_list_rule(),
-        FrequencyFilter(shieldon.counters, shieldon.clock, per_second=5, per_minute=60),
-    ]
-)
-app = AsgiMiddleware(app, Guard(shieldon.firewall(pipeline)))
+app = AsgiMiddleware(app, Guard(shieldon.firewall()))
 panel = shieldon.asgi_panel()  # Starlette / FastAPI: app.mount("/shieldon", panel)
 ```
+
+`shieldon.firewall()` runs the PHP package's default stages (the IP rule,
+the stored rules, the trusted crawlers, the honeypot, the scanner probes,
+the user agent and header rules, the frequency filter), each built from
+the settings in force, in the order and with the switches the panel's
+Rule components page stores, the components built there included. A
+change saved in the panel is in force on the next request, in every
+process and server that shares the database, with no restart: the
+firewall reads the stored settings on each request (one query, no
+cache; one more, for those rows alone, while any component is switched
+on) and rebuilds its stages only when they changed.
+
+Choose the stages, in their default order, with `stages`: the id of one
+of Shieldon's own stages, which Shieldon builds from the settings
+(`"ip"`, `"rule_list"`, `"trusted_bots"`, `"honeypot"`, `"probes"`,
+`"user_agent"`, `"header"`, `"rdns"`, `"frequency"`, `"cookie"`,
+`"referer"`, `"multi_session"`, `"session_limit"`), a stage class of your
+own, or a stage built already. Shieldon's stages you leave out are still
+listed in the panel, switched off. `factories` builds a stage by its id,
+only when it is switched on, from a `StageContext` (the settings in force,
+the layout, the stores), and can replace how one of Shieldon's own is
+built:
+
+```python
+from shieldon.config import build
+from shieldon.middleware import AsgiMiddleware, Guard
+from shieldon.pipeline.stage_context import StageContext
+
+from myapp.firewall import CountryRule  # a stage of your own (describe() gives "country")
+
+
+def country(context: StageContext) -> CountryRule:
+    return CountryRule(context.settings.strings("rules.ip.deny"))
+
+
+shieldon = build(
+    config,
+    stages=["ip", "rule_list", "trusted_bots", "user_agent", CountryRule, "frequency"],
+    factories={"country": country},
+)
+app = AsgiMiddleware(app, Guard(shieldon.firewall()))
+```
+
+An `InspectionPipeline` you build by hand still works
+(`shieldon.firewall(pipeline)`, or `Firewall(pipeline)` as in the quick
+start), for advanced use: it runs its stages as given, so the order and
+the switches stored in the panel do not apply to it. The panel can tell
+only in one case: when the last `shieldon.firewall(pipeline)` call was
+made in the process that serves the panel, its System page warns (a
+later `shieldon.firewall()` clears it). A `Firewall(...)` you build
+yourself, or a `shieldon.firewall(pipeline)` call in another process or
+worker, cannot be seen: the System page then says only that the stored
+stages build and that `shieldon.firewall()` runs them, and shows no
+warning. `shieldon.resolve_challenge()` resets the counts of the pipeline
+the last `shieldon.firewall()` call runs; give it yours
+(`resolve_challenge(pipeline)`) when you build the `Firewall` yourself.
 
 The same from a JSON file, or from the environment alone:
 
@@ -398,8 +450,14 @@ dashboard, the rules, the firewall log, the audit log (kept in its own
 health checks, and, read only, the Edge firewalls pages (each provider's
 test and blocklist, the edge networks' ranges) and the Rule components
 page (the pipeline, its order's findings, a request tester and the probes
-tester). Changing rules, settings, users, edge ranges and components
-arrives in later stages. See
+tester). The firewall `shieldon.firewall()` builds runs the stages as
+the Rule components page stores them, so what the dashboard and that page
+show is what the firewall runs; a panel given no pipeline
+(`PanelOptions(pipeline=...)`, which `build()` sets) cannot tell, and its
+System page says so. Changing rules, settings, users, edge ranges and
+components from the panel arrives in later stages; until then a change
+stored through the stores (`ArrangePipeline`, `UpdateSettings`) is in
+force on the next request. See
 [PANEL.md](https://github.com/terrylinooo/shieldon.py/blob/main/PANEL.md) for
 the stages.
 
@@ -443,7 +501,8 @@ panel = AsgiPanel(
         limits=SqlLimitStore(panel_db),
         two_factor_policy=SqlTwoFactorPolicyStore(panel_db),
         audit=SqlAuditLog(panel_db),
-        # The firewall's stores, the pages show: rules=, logs=, settings=, edge_state=
+        # The firewall's stores, the pages show: rules=, logs=, settings=, edge_state=,
+        # and its pipeline (pipeline=setup.pipeline) so they show the stages it runs
     )
 )
 # Starlette / FastAPI: app.mount("/shieldon", panel)

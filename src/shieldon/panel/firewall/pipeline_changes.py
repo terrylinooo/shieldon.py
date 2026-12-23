@@ -4,10 +4,10 @@ import hashlib
 import json
 from typing import Final, final
 
-from shieldon.panel.firewall.panel_settings import PanelSettings
-from shieldon.panel.firewall.pipeline_catalog import PipelineCatalog
+from shieldon.pipeline.pipeline_catalog import PipelineCatalog
 from shieldon.pipeline.pipeline_layout import PipelineLayout
 from shieldon.settings.settings import Settings
+from shieldon.settings.settings_loader import SettingsLoader
 
 # The settings the Rule components page stores over the configuration.
 KEYS: Final = ("pipeline.order", "pipeline.enabled", "pipeline.disabled")
@@ -25,7 +25,7 @@ class PipelineChanges:
 
     __slots__ = ("_catalog", "_settings")
 
-    def __init__(self, catalog: PipelineCatalog, settings: PanelSettings) -> None:
+    def __init__(self, catalog: PipelineCatalog, settings: SettingsLoader) -> None:
         self._catalog = catalog
         self._settings = settings
 

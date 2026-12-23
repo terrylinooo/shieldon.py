@@ -478,3 +478,25 @@ def test_keeps_everything_on_the_applications_connection(server: tuple[str, SqlC
     finally:
         PanelSchema(db).drop()
         SqlSchema(db).drop()
+
+
+def test_runs_the_stages_it_is_given_as_the_panel_arranges_them(clock: FrozenClock) -> None:
+    setup = build(ShieldonConfig(), clock=clock, stages=["rule_list"])
+    firewall = setup.firewall()
+
+    setup.rules.save(Rule.deny("192.0.2.1", Reason.MANUAL_BAN, clock.now()))
+
+    assert firewall.inspect(Visitor("192.0.2.1")).action is Action.DENY
+    assert setup.pipeline.current().stages() == ["rule_list"]
+    assert setup.resolve_challenge() is not None
+    # The setup's own pipeline given back is no pipeline built in code.
+    setup.firewall(setup.pipeline)
+    assert not setup.pipeline.bypassed
+
+
+def test_says_which_stage_does_not_fit() -> None:
+    with pytest.raises(ConfigError) as raised:
+        build(ShieldonConfig(), stages=["geo"])
+
+    assert raised.value.key == "stages"
+    assert str(raised.value).startswith('stages: "geo" is not one of Shieldon\'s own stages')

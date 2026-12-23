@@ -1,22 +1,18 @@
 """The panel's read-only pages of the pipeline: its stages, the findings, the tester, the probes."""
 
 import re
-from collections.abc import Callable
 from typing import Final, final
 
 from shieldon.components.component import Component
 from shieldon.components.condition import Condition
-from shieldon.contracts.app_routes import AppRoutes
 from shieldon.contracts.clock import Clock
 from shieldon.enums.condition_field import ConditionField
-from shieldon.inspection.stage import Stage
 from shieldon.inspection.visitor import Visitor
 from shieldon.net.ip_address import IpAddress
 from shieldon.panel.api.validation import Invalid, body, validate
 from shieldon.panel.call import PanelCall
 from shieldon.panel.firewall.panel_firewall import PanelFirewall
 from shieldon.panel.firewall.pipeline_changes import PipelineChanges
-from shieldon.panel.firewall.stage_factory import StageFactory
 from shieldon.panel.response import PanelResponse
 from shieldon.pipeline.builtin_stages import BuiltinStages
 from shieldon.pipeline.order_finding import OrderFinding
@@ -24,6 +20,7 @@ from shieldon.pipeline.order_judge import OrderJudge
 from shieldon.pipeline.pipeline_entry import PipelineEntry
 from shieldon.pipeline.pipeline_layout import PipelineLayout
 from shieldon.pipeline.pipeline_trial import PipelineTrial
+from shieldon.pipeline.stage_factory import StageFactory
 from shieldon.probes.probe_catalogue import ProbeCatalogue
 from shieldon.rules.requested_bans import RequestedBans
 from shieldon.storage.in_memory_rule_repository import InMemoryRuleRepository
@@ -45,23 +42,15 @@ class ComponentsApi:
     a path.
     """
 
-    __slots__ = ("_bans", "_build_app_stage", "_changes", "_firewall", "_judge", "_routes")
+    __slots__ = ("_bans", "_changes", "_firewall", "_judge")
 
-    def __init__(
-        self,
-        firewall: PanelFirewall,
-        clock: Clock,
-        routes: AppRoutes | None = None,
-        build_app_stage: Callable[[type], Stage] | None = None,
-    ) -> None:
+    def __init__(self, firewall: PanelFirewall, clock: Clock) -> None:
         self._firewall = firewall
         # Asked only whether a verdict asks for a ban it would store: it
         # stores nothing here.
         self._bans = RequestedBans(InMemoryRuleRepository(clock), clock)
         self._changes = PipelineChanges(firewall.catalog, firewall.settings)
         self._judge = OrderJudge()
-        self._routes = routes
-        self._build_app_stage = build_app_stage
 
     def pipeline(self, call: PanelCall) -> PanelResponse:
         """Every stage in order, the components, what the judge finds, and the version."""
@@ -182,8 +171,10 @@ class ComponentsApi:
             str(values.get("method", "GET")),
             str(values.get("path", "/")),
         )
-        stages = StageFactory(settings, self._routes, self._build_app_stage)
-        result = PipelineTrial(lambda entry: stages.build(entry, layout)).run(layout, visitor)
+        # The stages built as the firewall builds them, in the layout tried.
+        pipeline = self._firewall.pipeline
+        trial = PipelineTrial(lambda entry: pipeline.build(entry, settings, layout))
+        result = trial.run(layout, visitor)
         verdict = result["verdict"]
         ban = verdict.ban
         asks = ban is not None and self._bans.asks(visitor, verdict)
@@ -225,7 +216,7 @@ class ComponentsApi:
     def probes(self, call: PanelCall) -> PanelResponse:
         """Whether the probes stage is on, every group with its patterns, and the site's own."""
         settings, layout, _ = self._changes.current()
-        stages = StageFactory(settings, self._routes)
+        stages = StageFactory(self._firewall.pipeline.context(settings, layout))
         off = stages.off_probe_groups()
 
         return PanelResponse.json(
@@ -274,8 +265,10 @@ class ComponentsApi:
             host=host,
         )
         settings, layout, _ = self._changes.current()
-        match = StageFactory(settings, self._routes).probe_catalogue().find(visitor.normalized_path)
-        route = None if match is None or self._routes is None else self._routes.answering(visitor)
+        context = self._firewall.pipeline.context(settings, layout)
+        match = StageFactory(context).probe_catalogue().find(visitor.normalized_path)
+        routes = context.routes
+        route = None if match is None or routes is None else routes.answering(visitor)
         segments = ProbeCatalogue.segments(visitor.normalized_path) or []
 
         return PanelResponse.json(

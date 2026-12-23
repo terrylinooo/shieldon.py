@@ -2,7 +2,7 @@
 
 import os
 import sqlite3
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Self, cast, final
 
@@ -18,18 +18,21 @@ from shieldon.contracts.component_repository import ComponentRepository
 from shieldon.contracts.counter_store import CounterStore
 from shieldon.contracts.edge_state_repository import EdgeStateRepository
 from shieldon.contracts.event_dispatcher import EventDispatcherInterface
+from shieldon.contracts.hostname_resolver import HostnameResolver
 from shieldon.contracts.log_repository import LogRepository
+from shieldon.contracts.pipeline import Pipeline
 from shieldon.contracts.rule_repository import RuleRepository
 from shieldon.contracts.settings_repository import SettingsRepository
 from shieldon.contracts.sql_connection import SqlConnection
+from shieldon.dns.system_resolver import SystemResolver
 from shieldon.enums.database_driver import DatabaseDriver
 from shieldon.enums.dialect import Dialect
 from shieldon.enums.panel_locale import PanelLocale
 from shieldon.enums.store_driver import StoreDriver
 from shieldon.firewall import Firewall
 from shieldon.http.visitor_factory import VisitorFactory
-from shieldon.inspection.inspection_pipeline import InspectionPipeline
 from shieldon.inspection.rules.rule_list_rule import RuleListRule
+from shieldon.inspection.stage import Stage
 from shieldon.panel.accounts.account_store import AccountStore
 from shieldon.panel.accounts.in_memory_account_store import InMemoryAccountStore
 from shieldon.panel.accounts.sql_account_store import SqlAccountStore
@@ -52,9 +55,15 @@ from shieldon.panel.sessions.sql_session_store import SqlSessionStore
 from shieldon.panel.storage.panel_schema import PANEL_TABLES, PanelSchema
 from shieldon.panel.system.system_facts import SystemFacts
 from shieldon.panel.wsgi import WsgiPanel
+from shieldon.pipeline.pipeline_catalog import DEFAULT_STAGES, PipelineCatalog, StageMaker
+from shieldon.pipeline.running_pipeline import RunningPipeline
+from shieldon.pipeline.stage_context import StageServices
 from shieldon.rules.escalation import Escalation
 from shieldon.rules.requested_bans import RequestedBans
 from shieldon.rules.temporary_bans import TemporaryBans
+from shieldon.settings.default_settings import DEFAULT_SETTINGS
+from shieldon.settings.settings_loader import SettingsLoader, layered
+from shieldon.settings.settings_schema import SettingsSchema
 from shieldon.storage.cache.cache_counter_store import CacheCounterStore
 from shieldon.storage.in_memory_component_repository import InMemoryComponentRepository
 from shieldon.storage.in_memory_counter_store import InMemoryCounterStore
@@ -101,6 +110,7 @@ class Setup:
     limits: LimitStore
     two_factor_policy: TwoFactorPolicyStore
     audit: AuditLog
+    pipeline: RunningPipeline
     panel: PanelOptions | None
     # The SQLite file build() opened, which close() closes: not part of the API.
     _opened: sqlite3.Connection | None = field(default=None, repr=False)
@@ -136,12 +146,28 @@ class Setup:
 
     def firewall(
         self,
-        pipeline: InspectionPipeline,
+        pipeline: Pipeline | None = None,
         *,
         ban_seconds: int = 3600,
         events: EventDispatcherInterface | None = None,
     ) -> Firewall:
-        """A ``Firewall`` on ``pipeline`` with temporary and requested bans in these stores."""
+        """A ``Firewall`` with temporary and requested bans in these stores.
+
+        It runs ``self.pipeline``: the stages ``build()`` was given, in the
+        order and with the switches the panel stored. ``pipeline`` (an
+        ``InspectionPipeline`` built in code) runs instead, for advanced
+        use: the panel's order and switches then do not apply to it. The
+        last call made in this process counts: after one with
+        ``pipeline``, the System page this process serves warns, and
+        ``resolve_challenge()`` resets that pipeline's counts; a later call
+        without it clears both. A panel served by another process cannot
+        see it.
+        """
+        if pipeline is None:
+            pipeline = self.pipeline
+
+        self.pipeline.bypass(pipeline)
+
         return Firewall(
             pipeline,
             events,
@@ -161,9 +187,19 @@ class Setup:
         return RuleListRule(self.rules, self.clock, escalation)
 
     def resolve_challenge(
-        self, pipeline: InspectionPipeline, events: EventDispatcherInterface | None = None
+        self, pipeline: Pipeline | None = None, events: EventDispatcherInterface | None = None
     ) -> ResolveChallenge:
-        """What ``Guard`` checks a CAPTCHA's answer with (``Guard(resolve=...)``)."""
+        """What ``Guard`` checks a CAPTCHA's answer with (``Guard(resolve=...)``).
+
+        A visitor who passes has the counts of ``pipeline`` reset: by
+        default those of the pipeline the last ``firewall()`` call runs
+        (``self.pipeline``, or the one built in code it was given). Give a
+        ``Firewall`` built by hand's pipeline here yourself.
+        """
+        if pipeline is None:
+            instead = self.pipeline.instead
+            pipeline = self.pipeline if instead is None else instead
+
         return ResolveChallenge(self.rules, pipeline, events)
 
     def prune_expired(self, events: EventDispatcherInterface | None = None) -> PruneExpired:
@@ -199,6 +235,10 @@ def build(
     hasher: PasswordHasher | None = None,
     static_settings: Mapping[str, object] | None = None,
     routes: AppRoutes | None = None,
+    stages: Sequence[str | type | Stage] = DEFAULT_STAGES,
+    factories: Mapping[str, StageMaker | Stage] | None = None,
+    resolver: HostnameResolver | None = None,
+    schema: SettingsSchema | None = None,
 ) -> Setup:
     """Every store ``config`` chooses, the firewall's pieces and the panel's options.
 
@@ -208,6 +248,20 @@ def build(
     panel's ``DEFAULT_SETTINGS``) and ``routes`` (the app's own routes,
     which the probes stage lets through) go to the panel's options, with
     the firewall's stores; ``clock`` to every store.
+
+    ``stages`` are the stages the firewall runs, in their default order
+    (``DEFAULT_STAGES``, the PHP package's): the id of one of Shieldon's
+    own (``"frequency"``), which Shieldon builds from the settings, an
+    app's stage class, or a stage built already. ``factories`` build a
+    stage by its id from the ``StageContext`` (the settings in force, the
+    layout, the stores), only when it is switched on, and may replace how
+    one of Shieldon's own is built. ``resolver`` makes the DNS lookups of
+    the trusted crawlers and the reverse DNS rule (``SystemResolver()``).
+    ``schema`` is the editable settings' (``SettingsSchema.defaults()``).
+    The panel's Rule components page reorders and switches them, and
+    turns on the components built there; ``Setup.firewall()`` runs them
+    so (``Setup.pipeline``). Raises ConfigError (key ``stages``) when a
+    stage or a factory does not fit.
     Opens the SQLite file (made, readable by its owner only, when
     missing), or calls ``database.connection`` once when it is a
     function: the setup keeps that one connection, never reconnects and
@@ -245,6 +299,28 @@ def build(
         edge_state = SqlEdgeStateRepository(db)
         components = SqlComponentRepository(db, clock)
 
+    loader = SettingsLoader(
+        layered(DEFAULT_SETTINGS, static_settings if static_settings is not None else {}),
+        settings,
+        schema,
+    )
+
+    try:
+        catalog = PipelineCatalog(stages, components, factories)
+    except (TypeError, ValueError) as error:
+        raise ConfigError(f"stages: {error}", "stages") from error
+
+    pipeline = RunningPipeline(
+        catalog,
+        loader,
+        StageServices(
+            rules=rules,
+            counters=counters,
+            clock=clock,
+            resolver=resolver if resolver is not None else SystemResolver(),
+            routes=routes,
+        ),
+    )
     panel = config.panel
     options = (
         None
@@ -263,6 +339,8 @@ def build(
             components=components,
             routes=routes,
             static_settings=static_settings if static_settings is not None else {},
+            schema=schema,
+            pipeline=pipeline,
             path=panel.path,
             session_minutes=panel.session_minutes,
             secure_cookie=panel.secure_cookie,
@@ -292,6 +370,7 @@ def build(
         limits=limits,
         two_factor_policy=policy,
         audit=audit,
+        pipeline=pipeline,
         panel=options,
         _opened=opened,
     )

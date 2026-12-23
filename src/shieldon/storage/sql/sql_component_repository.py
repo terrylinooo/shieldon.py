@@ -24,8 +24,9 @@ class SqlComponentRepository:
     as Unix seconds). Where each runs in the pipeline, and whether it is
     on, are the settings ``pipeline.order`` and ``pipeline.disabled``.
 
-    Every read reads the table: this port's firewall runs no stored
-    component yet, so only the panel reads them, a page at a time. A row
+    Every read reads the table, with no cache: the firewall reads the
+    components switched on (``only()``, those rows alone) on each request
+    while any is, so a change is in force on the next one. A row
     edited by hand that does not fit is refused, naming it, when it is
     asked for; ``survey()`` lists it instead, so the panel can delete it.
     """
@@ -45,9 +46,15 @@ class SqlComponentRepository:
         for id in ids:
             reject_bool(id)
 
-        rows = self._read()
+        wanted = sorted(set(ids))
 
-        return [_built(id, rows[id]) for id in sorted(set(ids)) if id in rows]
+        if not wanted:
+            return []
+
+        # Only the rows asked for: the firewall reads them on every request.
+        rows = self._read(wanted if all(type(id) is int for id in wanted) else None)
+
+        return [_built(id, rows[id]) for id in wanted if id in rows]
 
     def survey(self) -> tuple[list[Component], dict[int, str]]:
         components: list[Component] = []
@@ -116,15 +123,16 @@ class SqlComponentRepository:
 
         return hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()[:32]
 
-    def _read(self) -> dict[int, dict[str, object]]:
-        """The rows by id, in the order of their ids, the conditions decoded."""
+    def _read(self, ids: Sequence[int] | None = None) -> dict[int, dict[str, object]]:
+        """The rows by id (those of ``ids``, or all), in the order of their ids, decoded."""
         rows: dict[int, dict[str, object]] = {}
+        where = "" if ids is None else f" WHERE id IN ({', '.join('?' * len(ids))})"
         sql = (
             f"SELECT id, name, description, {self._match()} AS match_all, action, conditions "
-            f"FROM {self._table()} ORDER BY id"
+            f"FROM {self._table()}{where} ORDER BY id"
         )
 
-        for row in self._db.rows(sql):
+        for row in self._db.rows(sql, () if ids is None else ids):
             conditions = row["conditions"]
 
             try:

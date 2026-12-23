@@ -14,11 +14,11 @@ from shieldon.inspection.rules.ip_rule import IpRule
 from shieldon.panel.auth.panel_secret_box import PanelSecretBox
 from shieldon.panel.firewall.edge_setup import EdgeSetup, describe
 from shieldon.panel.firewall.edge_status import EdgeStatus
-from shieldon.panel.firewall.panel_settings import APPROVAL_REQUESTED, layered, with_approvals
-from shieldon.panel.firewall.pipeline_catalog import PipelineCatalog
-from shieldon.panel.firewall.pipeline_catalog import describe as describe_stage
+from shieldon.pipeline.pipeline_catalog import PipelineCatalog
+from shieldon.pipeline.pipeline_catalog import describe as describe_stage
 from shieldon.rules.rule import Rule
 from shieldon.settings.settings import Settings
+from shieldon.settings.settings_loader import APPROVAL_REQUESTED, layered, with_approvals
 from shieldon.settings.settings_schema import SettingsSchema
 from shieldon.storage.in_memory_component_repository import InMemoryComponentRepository
 from shieldon.storage.in_memory_edge_state_repository import InMemoryEdgeStateRepository

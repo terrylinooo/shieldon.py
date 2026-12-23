@@ -12,11 +12,12 @@ from tests.panel.test_auth_api import client, get, post
 from tests.panel.test_system_report import checks
 
 from shieldon.edge.invalid_edge_setting import InvalidEdgeSetting
+from shieldon.enums.action import Action
 from shieldon.enums.reason import Reason
 from shieldon.enums.rule_type import RuleType
+from shieldon.enums.stage_cost import StageCost
+from shieldon.enums.stage_kind import StageKind
 from shieldon.enums.trusted_edge import TrustedEdge
-from shieldon.inspection.rules.honeypot_rule import HoneypotRule
-from shieldon.inspection.rules.rule_list_rule import RuleListRule
 from shieldon.inspection.stage_description import StageDescription
 from shieldon.inspection.verdict import Verdict
 from shieldon.inspection.visitor import Visitor
@@ -24,14 +25,10 @@ from shieldon.panel.firewall.edge_blocklist_view import EdgeBlocklistView
 from shieldon.panel.firewall.edge_ranges_source import ShippedEdgeRanges
 from shieldon.panel.firewall.edge_setup import EdgeSetup
 from shieldon.panel.firewall.edge_status import EdgeStatus, ProviderPlace
-from shieldon.panel.firewall.pipeline_catalog import PipelineCatalog
-from shieldon.panel.firewall.stage_factory import StageFactory
-from shieldon.pipeline.builtin_stages import BuiltinStages
-from shieldon.pipeline.pipeline_entry import PipelineEntry
+from shieldon.pipeline.stage_context import StageContext
 from shieldon.rules.rule import Rule
 from shieldon.settings.settings import Settings
 from shieldon.settings.settings_schema import SettingsSchema
-from shieldon.storage.in_memory_component_repository import InMemoryComponentRepository
 from shieldon.storage.in_memory_edge_state_repository import InMemoryEdgeStateRepository
 from shieldon.storage.in_memory_rule_repository import InMemoryRuleRepository
 from shieldon.storage.in_memory_settings_repository import InMemorySettingsRepository
@@ -64,16 +61,6 @@ def errors(answer: tuple[int, Any]) -> dict[str, list[str]]:
     assert status == 422, data
 
     return dict(data["errors"])
-
-
-class AppStage:
-    """An app's stage, as the tester builds it: it denies every request."""
-
-    def __init__(self, reason: Reason = Reason.MANUAL_BAN) -> None:
-        self.reason = reason
-
-    def inspect(self, visitor: Visitor) -> Verdict | None:
-        return Verdict.deny(self.reason, "app")
 
 
 def test_tries_a_user_agent_given_as_a_header_and_an_order_being_edited() -> None:
@@ -193,75 +180,76 @@ def test_warns_of_a_stored_order_naming_a_stage_the_port_does_not_have() -> None
     assert any("does not have, left out: Nothing" in check[2] for check in checks(panel))
 
 
-def entry_of(stage: type) -> PipelineEntry:
-    layout = PipelineCatalog([stage], InMemoryComponentRepository()).layout(settings())
-
-    return next(entry for entry in layout.entries if entry.stage_class is stage)
-
-
-def test_builds_an_app_s_stage_with_its_builder_or_its_class() -> None:
-    entry = entry_of(AppStage)
-    layout = PipelineCatalog([AppStage], InMemoryComponentRepository()).layout(settings())
-
-    built = StageFactory(settings()).build(entry, layout)
-    assert isinstance(built, AppStage)
-    assert built.reason is Reason.MANUAL_BAN
-
-    made = StageFactory(settings(), build_app_stage=lambda cls: AppStage(Reason.HONEYPOT))
-    built = made.build(entry, layout)
-    assert isinstance(built, AppStage)
-    assert built.reason is Reason.HONEYPOT
-
-
-def test_refuses_a_built_in_stage_not_checked_in_memory_and_an_entry_of_nothing() -> None:
-    layout = PipelineCatalog([RuleListRule], InMemoryComponentRepository()).layout(settings())
-    entry = entry_of(RuleListRule)
-
-    assert BuiltinStages.is_builtin(RuleListRule)
-    with pytest.raises(ValueError, match="is not checked in memory"):
-        StageFactory(settings()).build(entry, layout)
-
-    nothing = PipelineEntry(StageDescription.for_class("nothing"), entry.source, True)
-    with pytest.raises(ValueError, match="neither a component nor a stage class"):
-        StageFactory(settings()).build(nothing, layout)
-
-
-def test_builds_the_honeypot_on_its_trap_file(tmp_path: Any) -> None:
-    file = tmp_path / "traps.json"
-    made = StageFactory(settings(honeypot={"file": str(file)}))
-
-    assert isinstance(made.honeypot_rule(True), HoneypotRule)
-    assert made.honeypot_rule(False) is not None
-    assert StageFactory(settings()).honeypot_rule(False).inspect(Visitor("192.0.2.1")) is None
-
-
-def test_builds_the_user_agent_and_header_rules() -> None:
-    made = StageFactory(
-        settings(
-            rules={
-                "user_agent": {"deny": ["curl"]},
-                "header": {"deny": {"X-A": "bad", "X-B": ["worse"]}, "require": ["Accept"]},
-            }
-        )
-    )
-
-    assert made.user_agent_rule().inspect(Visitor("192.0.2.1", "curl/8")) is not None
-    assert made.header_rule().inspect(Visitor("192.0.2.1", headers={"x-b": "worse"})) is not None
-
-    with pytest.raises(ValueError, match=r"rules.header.deny.X-A must be a string or a list"):
-        StageFactory(settings(rules={"header": {"deny": {"X-A": 5}}})).header_rule()
-
-
-def test_refuses_probe_groups_that_do_not_fit() -> None:
-    with pytest.raises(ValueError, match=r'must map group names .* "Bad" given'):
-        StageFactory(settings(probes={"extra": {"Bad": ["/x"]}})).probe_groups()
-
-    with pytest.raises(ValueError, match=r"probes.extra.mine must be a list of strings"):
-        StageFactory(settings(probes={"extra": {"mine": [1]}})).probe_groups()
-
-    groups = StageFactory(settings(probes={"catalogue": {"mine": ["/x"]}})).probe_groups()
-    assert groups == {"mine": ["/x"]}
-
-
 def test_reads_the_ranges_shieldon_ships() -> None:
     assert ShippedEdgeRanges().ranges(TrustedEdge.CLOUDFLARE).ranges
+
+
+class Geo:
+    """An app's stage: denies every request from 203.0.113.0/24."""
+
+    def __init__(self, reason: Reason = Reason.CUSTOM_RULE) -> None:
+        self.reason = reason
+
+    @classmethod
+    def describe(cls) -> StageDescription:
+        return StageDescription(
+            id="geo",
+            name="Geo",
+            description="Denies one block.",
+            kind=StageKind.RULE,
+            verdicts=[Action.DENY],
+            cost=StageCost.MEMORY,
+        )
+
+    def inspect(self, visitor: Visitor) -> Verdict | None:
+        return Verdict.deny(self.reason, "geo") if visitor.ip.startswith("203.0.113.") else None
+
+
+def test_tries_an_app_s_stage_built_by_its_factory_as_the_firewall_builds_it() -> None:
+    made: list[StageContext] = []
+
+    def geo(context: StageContext) -> Geo:
+        made.append(context)
+        return Geo(Reason.MANUAL_BAN)
+
+    signed = client("ada", stages=["ip", Geo, "user_agent"], factories={"geo": geo})
+    status, data = post(signed, TRIAL, {"ip": "203.0.113.7"})
+
+    assert status == 200, data
+    assert data["stage"] == "geo"
+    assert data["verdict"]["reason"] == Reason.MANUAL_BAN.value
+    assert made[-1].layout.is_enabled("geo")
+
+
+def test_tries_an_app_s_stage_with_no_factory_built_with_no_argument() -> None:
+    signed = client("ada", stages=["ip", Geo])
+    status, data = post(signed, TRIAL, {"ip": "203.0.113.7"})
+
+    assert status == 200, data
+    assert data["verdict"]["reason"] == Reason.CUSTOM_RULE.value
+
+
+def test_a_panel_given_no_pipeline_arranges_the_stages_itself_and_says_it_cannot_tell() -> None:
+    panel, _ = make_panel(pipeline=None, stages=["ip", Geo])
+    signed = Client(panel, make_panel()[1])
+    signed.sign_in("ada")
+    _, layout = get(signed, "/api/components")
+
+    assert [stage["id"] for stage in layout["stages"]][:2] == ["component:1", "ip"]
+    assert "geo" in [stage["id"] for stage in layout["stages"]]
+    assert any(
+        status == "warn" and "not given the firewall's pipeline" in detail
+        for _, status, detail in checks(panel)
+    )
+
+
+def test_says_when_the_stages_in_force_cannot_be_built() -> None:
+    def broken(context: StageContext) -> Geo:
+        raise ValueError("geo.blocks must be a list of CIDR ranges.")
+
+    panel, _ = make_panel(stages=["ip", Geo], factories={"geo": broken})
+
+    assert any(
+        status == "fail" and "cannot be built" in detail and "geo.blocks" in detail
+        for _, status, detail in checks(panel)
+    )

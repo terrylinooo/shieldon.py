@@ -199,12 +199,39 @@ The server's own choices, where the contract leaves them to a port:
   the exclusions (the panel looks no crawler up), as the PHP panel does
   when no lookup is cached.
 - The pipeline the dashboard, the System page and the Rule components
-  page show is `PanelOptions.stages` (the firewall's stage classes, the
-  PHP package's default list by default) with every built-in stage
-  offered, and the components built in the panel (`PanelOptions.components`,
-  a `ComponentRepository`: Core's `components` table, PHP's
-  `shieldon_components`). A stored order naming a stage this port does
-  not have leaves it out, and the health checks say so.
+  page show is the firewall's (`PanelOptions.pipeline`, the
+  `RunningPipeline` that `build()` makes and `Setup.firewall()` runs):
+  one `PipelineCatalog` (`shieldon.pipeline`, PHP's
+  `Inspection\PipelineCatalog` with `PipelineLayout`'s rules) of the
+  stages given to `build(stages=...)` in their default order (the PHP
+  package's list by default), every built-in stage offered, and the
+  components built in the panel (`ComponentRepository`: Core's
+  `components` table, PHP's `shieldon_components`). The pages and the
+  firewall read the same catalogue and the same settings
+  (`SettingsLoader`), so the stages the dashboard lists are the stages
+  the firewall runs. A stored order naming a stage this port does not
+  have leaves it out, and the health checks say so. A panel given no
+  pipeline arranges `PanelOptions.stages` on its own stores the same
+  way, and its System page warns that it cannot tell whether the
+  firewall runs them. When the last `Setup.firewall(pipeline)` call of
+  the process that serves the panel gave an `InspectionPipeline` built
+  in code, the System page warns that the stored order and switches do
+  not apply to it (`RunningPipeline.bypass()`; a later
+  `Setup.firewall()` clears it). Nothing of that is stored, so the panel
+  cannot see a `Firewall(...)` built by hand, nor a
+  `Setup.firewall(pipeline)` call made in another process or worker: its
+  OK row says only what it knows ("the stored layout builds N stages,
+  which Setup.firewall() runs"), and names those two cases as unseen.
+- The firewall runs what the panel stores, as PHP's container does on
+  each request: `RunningPipeline` reads the stored settings on every
+  request (and, when any component is switched on, those rows alone:
+  `ComponentRepository.only()`, `WHERE id IN (...)` in SQL), and
+  rebuilds its stages only when they changed (a version over every
+  stored setting and those components); a stage switched off is never
+  built. There is no settings cache, so a change made through one
+  process is in force in every other on its next request (PHP keeps the
+  stored settings in its cache for `settings.cache_ttl`, refreshed on
+  every change).
 - `getPipeline` answers each built-in stage's description as Core words
   it (`StageDescription`), which differs from PHP's in three, where PHP
   names its commands and Blade component (PORTING.md): `rule_list` ("the
@@ -216,12 +243,14 @@ The server's own choices, where the contract leaves them to a port:
   **Pending upstream:** the contract is asked to mark the stages'
   descriptions `x-shieldon-ecosystem`. The page itself shows the
   frontend's own descriptions, so the screenshot is not affected.
-- `trialPipeline` builds the stages checked in memory from the settings
-  in force (`StageFactory`); the honeypot without a trap file
-  (`honeypot.file`) lets every request pass, as the stage does until the
-  file exists. An app's own stage class is built by
-  `PanelOptions.build_app_stage`, or called with no argument. A ban the
-  deciding stage asks for is reported, never stored.
+- `trialPipeline` builds the stages checked in memory as the firewall
+  builds them (`RunningPipeline.build()`: Shieldon's own from the
+  settings in force, an app's stage by its factory, `build(factories=...)`,
+  or its class called with no argument); the honeypot without a trap
+  file (`honeypot.file`) lets every request pass, as the stage does until
+  the file exists. A ban the deciding stage asks for is reported, never
+  stored. `getProbes` and `testProbe` read the probe catalogue the same
+  builder makes.
 - `testProbe`'s `route` comes from `PanelOptions.routes` (an
   `AppRoutes`, None when not given); `lookup` is always false, since this
   port's `AppRoutes` does not say whether a route looks a path up.
@@ -268,8 +297,10 @@ The server's own choices, where the contract leaves them to a port:
 The simplest way is `build(config)` from the configuration (README,
 "Choosing the storage") and its `asgi_panel()`, `wsgi_panel()` or
 `panel_options()`: the panel then gets the firewall's own rules,
-log, settings and edge state, and the audit log in the database. Put
-together by hand, give it the same stores the middleware writes:
+log, settings, edge state and pipeline (`Setup.pipeline`, which
+`Setup.firewall()` runs), and the audit log in the database. Put
+together by hand, give it the same stores the middleware writes, and
+the firewall's `RunningPipeline` as `pipeline`:
 
 ```python
 import sqlite3
@@ -294,7 +325,8 @@ options = PanelOptions(
     limits=SqlLimitStore(db),
     audit=SqlAuditLog(db),  # without it, the audit log is in memory only
     # The firewall's own stores, or the pages show an empty firewall:
-    # rules=SqlRuleRepository(firewall_db), logs=..., settings=..., edge_state=...
+    # rules=SqlRuleRepository(firewall_db), logs=..., settings=..., edge_state=...,
+    # and the firewall's pipeline, so the pages show what it runs: pipeline=setup.pipeline
 )
 
 asgi = AsgiPanel(options)  # Starlette / FastAPI: app.mount("/shieldon", asgi)
@@ -323,10 +355,10 @@ shift the others:
 | `rules`, `logs`, `settings`, `edge_state`, `components` | in memory | The firewall's stores the pages read: the same `RuleRepository`, `LogRepository`, `SettingsRepository`, `EdgeStateRepository` and `ComponentRepository` the middleware writes (`SqlRuleRepository(db)` and the rest). A panel in memory shows nothing the firewall did. |
 | `edge_ranges` | `ShippedEdgeRanges()` | Where the edge networks' published ranges are read (`EdgeRangesSource`): `ShippedEdgeRanges(directory)` prefers the files refreshed there. |
 | `routes` | `None` | The app's own routes (`AppRoutes`), which the probes stage lets through; the probe tester says which one answers a path. |
-| `build_app_stage` | `None` | Builds an app's own stage class for the Rule components page's tester; the class is called with no argument when not given. |
 | `static_settings` | `{}` | The firewall's configuration (the settings' static layer), over the panel's `DEFAULT_SETTINGS`; what is stored in `settings` goes over both. |
 | `schema` | `SettingsSchema.defaults()` | The settings' schema, with the panel's `approval_requested` alert event added. |
-| `stages` | the PHP package's default list | The firewall's stage classes, in order, for the dashboard, the System page and the Rule components page. |
+| `pipeline` | `None` | The firewall's `RunningPipeline` (`Setup.pipeline`; `build()` sets it). The pages then show the stages the firewall runs, read the settings and the components through it, and the tester builds stages as it does; `settings`, `static_settings`, `schema`, `components`, `stages` and `factories` are not read. Without it the panel arranges `stages` on its own, and the System page warns that it cannot tell whether the firewall runs them. |
+| `stages`, `factories` | the PHP package's default list, none | For a panel given no `pipeline`: the stages in their default order and their factories, as `PipelineCatalog` (and `build()`) takes them. |
 | `edge_http` | `UrllibEdgeHttp()` | The HTTP client of the edge firewalls, called only by the System page's network checks and the Edge firewalls page's provider test. |
 | `secret_box` | `PanelSecretBox(secret_key)` | Opens the edge credentials stored sealed in `settings`. |
 | `system` | `SystemFacts()` | What the System page says of the configuration (its drivers and variables); `build()` fills it. |
@@ -606,6 +638,22 @@ README's header rules (`content-security-policy` as the sorted set of
 every such header's policies) and placeholders, and checked against
 `openapi.json` (a documented status, a body that fits its schema, with
 the README's subset of JSON Schema: `tests/fakes/json_schema.py`).
+
+Each panel of the replay (and of the screenshots' server) is given the
+firewall's pipeline on the same stores (`tests/fakes/panels.py`,
+`running_pipeline()`), as `build()` gives it. `tests/middleware/test_pipeline_in_force.py`
+sends real requests through the WSGI and ASGI middleware of a
+`build()` setup and changes what is stored through `ArrangePipeline`
+and `UpdateSettings`, with the same firewall object: a stage switched
+off lets the next request through and switched on blocks it again; two
+deciding stages reordered change the decision; a component switched on
+decides and switched off does not; two setups ("processes") on one SQL
+database (a SQLite file, and MySQL and PostgreSQL when
+`tests/fakes/databases.py` has them) see each other's changes on the next
+request; a stage switched off never has its factory called and an
+unchanged state builds nothing; `getPipeline` and the dashboard list the
+stages the firewall ran; and a pipeline built in code runs as given
+while the System page warns.
 
 Five cases of these operations also call a later stage's, and the test
 lists them with what they need (`LATER`); it fails when another case of a

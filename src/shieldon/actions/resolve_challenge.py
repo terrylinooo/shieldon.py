@@ -5,11 +5,11 @@ from typing import final
 
 from shieldon.captcha.captcha_interface import CaptchaInterface
 from shieldon.contracts.event_dispatcher import EventDispatcherInterface
+from shieldon.contracts.pipeline import Pipeline
 from shieldon.contracts.rule_repository import RuleRepository
 from shieldon.enums.challenge_outcome import ChallengeOutcome
 from shieldon.enums.rule_type import RuleType
 from shieldon.events.captcha_passed import CaptchaPassed
-from shieldon.inspection.inspection_pipeline import InspectionPipeline
 from shieldon.inspection.visitor import Visitor
 
 
@@ -32,7 +32,7 @@ class ResolveChallenge:
     def __init__(
         self,
         rules: RuleRepository,
-        pipeline: InspectionPipeline,
+        pipeline: Pipeline,
         events: EventDispatcherInterface | None = None,
     ) -> None:
         self._rules = rules

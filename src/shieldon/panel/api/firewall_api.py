@@ -15,8 +15,8 @@ from shieldon.panel.api.validation import Invalid
 from shieldon.panel.call import PanelCall
 from shieldon.panel.firewall.edge_setup import describe
 from shieldon.panel.firewall.panel_firewall import PanelFirewall
-from shieldon.panel.firewall.pipeline_catalog import stage_name
 from shieldon.panel.response import PanelResponse
+from shieldon.pipeline.pipeline_catalog import stage_name
 from shieldon.queries.dashboard import Dashboard
 from shieldon.rules.rule import Rule
 
@@ -53,8 +53,9 @@ class FirewallApi:
                 "stats": answers.dashboard(stats),
                 "status": {
                     "enabled": static.get("enabled", True) is not False,
+                    # The stages the firewall runs under these settings.
                     "stages": [
-                        stage_name(entry) for entry in firewall.catalog.layout(settings).enabled()
+                        stage_name(entry) for entry in firewall.pipeline.layout(settings).enabled()
                     ],
                     "captcha_driver": settings.get("captcha.driver"),
                     "temporary_ban_seconds": settings.get("bans.temporary_seconds"),

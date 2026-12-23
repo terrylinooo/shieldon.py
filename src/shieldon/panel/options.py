@@ -1,7 +1,7 @@
 """How the admin panel is set up."""
 
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import ClassVar, Final, final
 
@@ -25,7 +25,6 @@ from shieldon.panel.auth.in_memory_two_factor_policy_store import InMemoryTwoFac
 from shieldon.panel.auth.password_hasher import PasswordHasher
 from shieldon.panel.auth.two_factor_policy_store import TwoFactorPolicyStore
 from shieldon.panel.firewall.edge_ranges_source import EdgeRangesSource, ShippedEdgeRanges
-from shieldon.panel.firewall.pipeline_catalog import DEFAULT_STAGES
 from shieldon.panel.limits.in_memory_limit_store import InMemoryLimitStore
 from shieldon.panel.limits.limit_store import LimitStore
 from shieldon.panel.logo.logo_store import LogoStore
@@ -33,6 +32,8 @@ from shieldon.panel.logo.no_logo_store import NoLogoStore
 from shieldon.panel.sessions.in_memory_session_store import InMemorySessionStore
 from shieldon.panel.sessions.session_store import SessionStore
 from shieldon.panel.system.system_facts import SystemFacts
+from shieldon.pipeline.pipeline_catalog import DEFAULT_STAGES, StageMaker
+from shieldon.pipeline.running_pipeline import RunningPipeline
 from shieldon.settings.settings_schema import SettingsSchema
 
 _PATH: Final = re.compile(r"(?:/[A-Za-z0-9._~-]+)+")
@@ -66,15 +67,21 @@ class PanelOptions:
       (``ShippedEdgeRanges``: a refreshed file, or those Shieldon ships).
     - ``routes``: the app's own routes (``AppRoutes``), which the probes
       stage lets through; the probe tester says which one answers a path.
-    - ``build_app_stage``: builds an app's stage class that is checked in
-      memory, for the Rule components page's tester (the class called
-      with no argument by default).
     - ``static_settings``: the firewall's configuration, layered over
       ``DEFAULT_SETTINGS`` (the PHP package's config/shieldon.php); the
       stored settings are layered over it. ``schema`` is the editable
       settings' (``SettingsSchema.defaults()``).
-    - ``stages``: the stage classes the firewall runs, in order
-      (``DEFAULT_STAGES``, the PHP package's).
+    - ``pipeline``: the firewall's ``RunningPipeline`` (``build()`` gives
+      ``Setup.pipeline``). The pages then show the stages the firewall
+      runs, read the settings and the components through it, and the
+      tester builds stages as the firewall does; ``settings``,
+      ``static_settings``, ``schema``, ``components``, ``stages`` and
+      ``factories`` are not read. Without it the panel arranges ``stages``
+      on its own, and the System page warns that it cannot tell whether
+      the firewall runs them.
+    - ``stages``, ``factories``: the stages and their factories, as
+      ``PipelineCatalog`` takes them (``DEFAULT_STAGES``, the PHP
+      package's), for a panel given no ``pipeline``.
     - ``edge_http``: how the edge firewalls are reached (``UrllibEdgeHttp``);
       only the System page's network checks call them.
     - ``secret_box``: opens the credentials stored as settings
@@ -111,10 +118,11 @@ class PanelOptions:
     components: ComponentRepository | None = None
     edge_ranges: EdgeRangesSource = field(default_factory=ShippedEdgeRanges)
     routes: AppRoutes | None = None
-    build_app_stage: Callable[[type], Stage] | None = None
     static_settings: Mapping[str, object] = field(default_factory=dict)
     schema: SettingsSchema | None = None
-    stages: Sequence[type] = DEFAULT_STAGES
+    pipeline: RunningPipeline | None = None
+    stages: Sequence[str | type | Stage] = DEFAULT_STAGES
+    factories: Mapping[str, StageMaker | Stage] | None = None
     edge_http: EdgeHttp | None = None
     secret_box: SecretBox | None = field(default=None, repr=False)
     system: SystemFacts = field(default_factory=SystemFacts)

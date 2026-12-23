@@ -87,12 +87,51 @@ the behaviour of Shieldon 3.x Core.
   `SqlComponentRepository` in the new `components` table, made by
   `migrate`; `Setup.components`), and the dashboard, the System page and
   the Rule components page show them in the pipeline. `PanelOptions`
-  takes `components`, `edge_ranges` (`ShippedEdgeRanges`), `routes` and
-  `build_app_stage`; `build()` takes `routes`. The frontend's words about
+  takes `components`, `edge_ranges` (`ShippedEdgeRanges`) and `routes`;
+  `build()` takes `routes`. The frontend's words about
   PHP on these pages are this port's where no screenshot shows them, in
   all 15 languages (PANEL.md lists those still pending upstream). 193 of
   the contract's cases are replayed, and the Edge, EdgeBlocklist,
   EdgeRanges and Components screenshots match the baselines.
+- The pipeline the panel stores is the one the firewall runs, as in the
+  PHP package. `Setup.firewall()` (with no pipeline) runs
+  `Setup.pipeline`, a `RunningPipeline`: the stages given to
+  `build(stages=...)` in their default order (Shieldon's own by id, such
+  as `"frequency"`, built from the settings in force; an app's stage
+  class or a stage built already; the PHP package's list by default),
+  Shieldon's own stages left out offered switched off, and the components
+  built in the panel, arranged by `pipeline.order`, `pipeline.enabled` and
+  `pipeline.disabled` (`PipelineLayout`'s rules). `build(factories=...)`
+  builds a stage by its id from a `StageContext` (the settings in force,
+  the layout, the stores) only when it is switched on, and may replace how
+  one of Shieldon's own is built; `build(resolver=...)` gives the DNS
+  lookups (`SystemResolver()`). The stored settings are read on every
+  request, with no cache, and the stages rebuilt only when they or the
+  components switched on change, so a change is in force on the next
+  request in every process sharing the store, without a restart; thread
+  safe, and a stage switched off is never built. One catalogue
+  (`shieldon.pipeline.pipeline_catalog.PipelineCatalog`, with
+  `running()` as PHP's) and one builder (`shieldon.pipeline.stage_factory.StageFactory`,
+  now for every built-in stage) serve the firewall, the dashboard, the
+  System page, `getPipeline`, `checkPipeline`, `trialPipeline` and the
+  probe pages, so the tester runs the stages as the firewall builds them
+  (an app's stage by its factory, no more a bare 500). `PanelOptions.pipeline`
+  (set by `build()`) gives the panel the firewall's pipeline;
+  `PanelOptions.factories` replaces `build_app_stage`. The settings'
+  loader (`shieldon.settings.settings_loader.SettingsLoader`, PHP's
+  `SettingsLoader`, with `DEFAULT_SETTINGS`) moved into the core.
+  `Firewall`, `ResolveChallenge` and `ResetCounters` take any `Pipeline`
+  (`shieldon.contracts.pipeline`). An `InspectionPipeline` built by hand
+  still runs (`Setup.firewall(pipeline)`, or `Firewall(...)`), and the
+  panel's order and switches do not apply to it. The System page warns
+  only when the last `Setup.firewall(pipeline)` call was made in the
+  process that serves it (a later `Setup.firewall()` clears it); a
+  `Firewall(...)` built by hand, or a call made in another process,
+  cannot be seen, and the page's OK row says only that the stored stages
+  build and that `Setup.firewall()` runs them. It also says whether the
+  stages in force can be built. `Setup.resolve_challenge()` resets the
+  counts of the pipeline the last `Setup.firewall()` call runs.
+  `SqlComponentRepository.only()` reads the rows asked for alone.
 - Choosing the storage by configuration (`shieldon.config`), as the PHP
   package's `config/shieldon.php` does: `ShieldonConfig` (from a mapping,
   JSON, a file or the environment: `SHIELDON_DB_DRIVER`, `SHIELDON_DB_PATH`,

@@ -4,6 +4,7 @@ import hmac
 from collections.abc import Callable, Mapping
 from typing import Final, final
 
+from shieldon.dns.system_resolver import SystemResolver
 from shieldon.edge.urllib_edge_http import UrllibEdgeHttp
 from shieldon.panel.accounts.accounts import Accounts
 from shieldon.panel.api import answers
@@ -22,13 +23,10 @@ from shieldon.panel.auth.panel_secret_box import PanelSecretBox
 from shieldon.panel.auth.two_factor import TwoFactor
 from shieldon.panel.auth.two_factor_policy import TwoFactorPolicy
 from shieldon.panel.call import PanelCall
-from shieldon.panel.firewall.default_settings import DEFAULT_SETTINGS
 from shieldon.panel.firewall.edge_blocklist_view import EdgeBlocklistView
 from shieldon.panel.firewall.edge_setup import EdgeSetup
 from shieldon.panel.firewall.edge_status import EdgeStatus
 from shieldon.panel.firewall.panel_firewall import PanelFirewall
-from shieldon.panel.firewall.panel_settings import PanelSettings, layered
-from shieldon.panel.firewall.pipeline_catalog import PipelineCatalog
 from shieldon.panel.limits.rate_limiter import RateLimiter
 from shieldon.panel.logo.panel_logo import PanelLogo
 from shieldon.panel.options import PanelOptions
@@ -39,7 +37,13 @@ from shieldon.panel.sessions.sessions import Sessions
 from shieldon.panel.shell import Shell, ShellBootstrap
 from shieldon.panel.system.doctor import Doctor
 from shieldon.panel.system.system_report import SystemReport
+from shieldon.pipeline.pipeline_catalog import PipelineCatalog
+from shieldon.pipeline.running_pipeline import RunningPipeline
+from shieldon.pipeline.stage_context import StageServices
+from shieldon.settings.default_settings import DEFAULT_SETTINGS
+from shieldon.settings.settings_loader import SettingsLoader, layered
 from shieldon.storage.in_memory_component_repository import InMemoryComponentRepository
+from shieldon.storage.in_memory_counter_store import InMemoryCounterStore
 from shieldon.storage.in_memory_edge_state_repository import InMemoryEdgeStateRepository
 from shieldon.storage.in_memory_log_repository import InMemoryLogRepository
 from shieldon.storage.in_memory_rule_repository import InMemoryRuleRepository
@@ -156,7 +160,7 @@ class Panel:
             firewall,
             EdgeBlocklistView(firewall.edge_status, firewall.edge_state, firewall.rules, clock),
         )
-        pipeline = ComponentsApi(firewall, clock, options.routes, options.build_app_stage)
+        pipeline = ComponentsApi(firewall, clock)
         # The handlers the routes name.
         self._handlers: Mapping[str, _Handler] = {
             "shell": self._shell,
@@ -478,31 +482,53 @@ class Panel:
 
 
 def _firewall(options: PanelOptions) -> PanelFirewall:
-    """The firewall's stores and setup from the options, each store in memory when not given."""
+    """The firewall's stores and setup from the options, each store in memory when not given.
+
+    The pipeline is the firewall's (``PanelOptions.pipeline``), whose
+    settings and components the pages then read; without one, the panel
+    arranges ``PanelOptions.stages`` on its own stores the same way.
+    """
     clock = options.clock
     box = (
         options.secret_box if options.secret_box is not None else PanelSecretBox(options.secret_key)
     )
     edge = EdgeSetup(options.edge_http if options.edge_http is not None else UrllibEdgeHttp(), box)
     state = options.edge_state if options.edge_state is not None else InMemoryEdgeStateRepository()
-    components = (
-        options.components if options.components is not None else InMemoryComponentRepository()
-    )
+    rules = options.rules if options.rules is not None else InMemoryRuleRepository(clock)
+    pipeline = options.pipeline
+
+    if pipeline is None:
+        components = (
+            options.components if options.components is not None else InMemoryComponentRepository()
+        )
+        pipeline = RunningPipeline(
+            PipelineCatalog(options.stages, components, options.factories),
+            SettingsLoader(
+                layered(DEFAULT_SETTINGS, options.static_settings),
+                options.settings if options.settings is not None else InMemorySettingsRepository(),
+                options.schema,
+            ),
+            StageServices(
+                rules=rules,
+                counters=InMemoryCounterStore(clock),
+                clock=clock,
+                resolver=SystemResolver(),
+                routes=options.routes,
+            ),
+        )
 
     return PanelFirewall(
-        rules=options.rules if options.rules is not None else InMemoryRuleRepository(clock),
+        rules=rules,
         logs=options.logs if options.logs is not None else InMemoryLogRepository(),
-        settings=PanelSettings(
-            layered(DEFAULT_SETTINGS, options.static_settings),
-            options.settings if options.settings is not None else InMemorySettingsRepository(),
-            options.schema,
-        ),
+        settings=pipeline.settings,
         edge_state=state,
         edge=edge,
         edge_status=EdgeStatus(edge, state),
         edge_ranges=options.edge_ranges,
-        components=components,
-        catalog=PipelineCatalog(options.stages, components),
+        components=pipeline.catalog.components,
+        catalog=pipeline.catalog,
+        pipeline=pipeline,
+        runs_firewall=options.pipeline is not None,
     )
 
 

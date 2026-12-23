@@ -137,6 +137,49 @@ class Doctor:
                 + ", ".join(layout.unknown),
             )
 
+        self._check_in_force(out)
+
+    def _check_in_force(self, out: HealthReport) -> None:
+        """Whether the firewall runs the stages as stored here, and whether they can be built."""
+        firewall = self._firewall
+        pipeline = firewall.pipeline
+
+        if not firewall.runs_firewall:
+            out.add(
+                "",
+                HealthStatus.WARN,
+                "the panel was not given the firewall's pipeline (PanelOptions.pipeline, which "
+                "build() sets), so it cannot tell whether the firewall runs this order and "
+                "these switches",
+            )
+        elif pipeline.bypassed:
+            out.add(
+                "",
+                HealthStatus.WARN,
+                "the firewall this process made runs a pipeline built in code "
+                "(Setup.firewall(pipeline)): the order and the switches stored here do not "
+                "apply to it",
+            )
+        else:
+            try:
+                state = pipeline.current()
+            except Exception as error:
+                out.add(
+                    "",
+                    HealthStatus.FAIL,
+                    "the stages in force cannot be built, so every request through the "
+                    f"firewall fails: {self._says(error)}",
+                )
+            else:
+                out.add(
+                    "",
+                    HealthStatus.OK,
+                    f"the stored layout builds {len(state.stages())} stages, which "
+                    "Setup.firewall() runs, rebuilt on the next request after a change "
+                    "(a Firewall built by hand, or a pipeline given in another process, "
+                    "cannot be seen from here)",
+                )
+
     def _check_panel(self, out: HealthReport) -> None:
         if self._assets.script() is None:
             out.add(

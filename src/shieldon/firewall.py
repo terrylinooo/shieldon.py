@@ -7,10 +7,10 @@ from shieldon._version import version
 from shieldon.clock.system_clock import SystemClock
 from shieldon.contracts.clock import Clock
 from shieldon.contracts.event_dispatcher import EventDispatcherInterface
+from shieldon.contracts.pipeline import Pipeline
 from shieldon.events.ban_escalated import BanEscalated
 from shieldon.events.ip_banned import IpBanned
 from shieldon.events.visitor_blocked import VisitorBlocked
-from shieldon.inspection.inspection_pipeline import InspectionPipeline
 from shieldon.inspection.rules.rule_list_rule import RuleListRule
 from shieldon.inspection.stage import Stage
 from shieldon.inspection.verdict import Verdict
@@ -44,7 +44,7 @@ class Firewall:
 
     def __init__(
         self,
-        pipeline: InspectionPipeline,
+        pipeline: Pipeline,
         events: EventDispatcherInterface | None = None,
         temporary_bans: TemporaryBans | None = None,
         clock: Clock | None = None,

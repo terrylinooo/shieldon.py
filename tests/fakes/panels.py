@@ -9,11 +9,13 @@ checks and the provider test read.
 """
 
 import json
+from collections.abc import Mapping, Sequence
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Final
 
 from tests.fakes.fake_cloudflare import FakeCloudflare
+from tests.fakes.fake_resolver import FakeResolver
 from tests.fakes.recording_audit import RecordingAudit
 
 from shieldon.access.permissions import Permissions
@@ -21,6 +23,7 @@ from shieldon.auth.recovery_codes import RecoveryCodes
 from shieldon.clock.frozen_clock import FrozenClock
 from shieldon.clock.timestamp import Timestamp
 from shieldon.components.component import Component
+from shieldon.contracts.app_routes import AppRoutes
 from shieldon.contracts.component_repository import ComponentRepository
 from shieldon.contracts.edge_state_repository import EdgeStateRepository
 from shieldon.contracts.log_repository import LogRepository
@@ -33,6 +36,7 @@ from shieldon.enums.audit_event import AuditEvent
 from shieldon.enums.reason import Reason
 from shieldon.enums.role import Role
 from shieldon.enums.rule_type import RuleType
+from shieldon.inspection.stage import Stage
 from shieldon.logs.log_entry import LogEntry
 from shieldon.panel.accounts.account import Account
 from shieldon.panel.accounts.account_store import AccountStore
@@ -46,9 +50,15 @@ from shieldon.panel.auth.panel_secret_box import PanelSecretBox
 from shieldon.panel.auth.password_hasher import PasswordHasher
 from shieldon.panel.options import PanelOptions
 from shieldon.panel.panel import Panel
+from shieldon.pipeline.pipeline_catalog import DEFAULT_STAGES, PipelineCatalog, StageMaker
+from shieldon.pipeline.running_pipeline import RunningPipeline
+from shieldon.pipeline.stage_context import StageServices
 from shieldon.rules.rule import Rule
+from shieldon.settings.default_settings import DEFAULT_SETTINGS
+from shieldon.settings.settings_loader import SettingsLoader, layered
 from shieldon.settings.settings_schema import SettingsSchema
 from shieldon.storage.in_memory_component_repository import InMemoryComponentRepository
+from shieldon.storage.in_memory_counter_store import InMemoryCounterStore
 from shieldon.storage.in_memory_edge_state_repository import InMemoryEdgeStateRepository
 from shieldon.storage.in_memory_log_repository import InMemoryLogRepository
 from shieldon.storage.in_memory_rule_repository import InMemoryRuleRepository
@@ -223,8 +233,39 @@ def password_of(username: str) -> str:
     return str(next(user["password"] for user in SEED["users"] if user["username"] == username))
 
 
+def running_pipeline(
+    settings: SettingsRepository,
+    components: ComponentRepository,
+    rules: RuleRepository,
+    clock: FrozenClock,
+    *,
+    static: Mapping[str, object] | None = None,
+    schema: SettingsSchema | None = None,
+    stages: Sequence[str | type | Stage] = DEFAULT_STAGES,
+    factories: Mapping[str, StageMaker | Stage] | None = None,
+    routes: AppRoutes | None = None,
+) -> RunningPipeline:
+    """The firewall's pipeline on these stores, as ``build()`` makes it: what the panel is given."""
+    return RunningPipeline(
+        PipelineCatalog(stages, components, factories),
+        SettingsLoader(layered(DEFAULT_SETTINGS, static or {}), settings, schema),
+        StageServices(
+            rules=rules,
+            counters=InMemoryCounterStore(clock),
+            clock=clock,
+            resolver=FakeResolver(),
+            routes=routes,
+        ),
+    )
+
+
 def make_panel(**options: Any) -> tuple[Panel, FrozenClock]:
-    """A panel on the seed's accounts, at the seed's ``now``, over plain HTTP."""
+    """A panel on the seed's accounts, at the seed's ``now``, over plain HTTP.
+
+    It is given the firewall's pipeline on the same stores (``running_pipeline()``),
+    as ``build()`` gives it; ``pipeline=None`` leaves the panel to arrange
+    the stages on its own.
+    """
     clock = FrozenClock(NOW)
     accounts = options.pop("accounts", None)
     assets = options.pop("assets", None)
@@ -256,6 +297,19 @@ def make_panel(**options: Any) -> tuple[Panel, FrozenClock]:
     if "components" not in options:
         options["components"] = InMemoryComponentRepository()
         seed_components(options["components"])
+
+    if "pipeline" not in options:
+        options["pipeline"] = running_pipeline(
+            options["settings"],
+            options["components"],
+            options["rules"],
+            clock,
+            static=options.get("static_settings", {}),
+            schema=options.get("schema"),
+            stages=options.pop("stages", DEFAULT_STAGES),
+            factories=options.pop("factories", None),
+            routes=options.get("routes"),
+        )
 
     options.setdefault("edge_http", fake_cloudflare())
     options.setdefault("secure_cookie", False)

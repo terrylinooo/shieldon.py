@@ -158,7 +158,7 @@ class SystemReport:
             row(
                 "pipeline",
                 None if layout is None else f"{len(layout.enabled())} of {len(layout.entries)}",
-                config="PanelOptions.stages",
+                config="build(stages=...)",
                 page=PAGE_COMPONENTS,
                 stored=layout is not None and layout.stored,
             ),

@@ -3,8 +3,8 @@
 from typing import final
 
 from shieldon.contracts.event_dispatcher import EventDispatcherInterface
+from shieldon.contracts.pipeline import Pipeline
 from shieldon.events.counters_reset import CountersReset
-from shieldon.inspection.inspection_pipeline import InspectionPipeline
 from shieldon.inspection.visitor import Visitor
 
 
@@ -19,9 +19,7 @@ class ResetCounters:
 
     __slots__ = ("_events", "_pipeline")
 
-    def __init__(
-        self, pipeline: InspectionPipeline, events: EventDispatcherInterface | None = None
-    ) -> None:
+    def __init__(self, pipeline: Pipeline, events: EventDispatcherInterface | None = None) -> None:
         self._pipeline = pipeline
         self._events = events
 
