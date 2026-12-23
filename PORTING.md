@@ -102,9 +102,12 @@ import cycles between packages that use each other's modules
 (`settings` and `actions`). The exceptions are the two integration entry
 points: `shieldon.middleware`, whose `__init__.py` re-exports `Guard`,
 `GuardResponse`, `Pages`, `DefaultPages`, `WsgiMiddleware` and
-`AsgiMiddleware` with `__all__`, and `shieldon.panel` (the admin panel),
+`AsgiMiddleware` with `__all__`, `shieldon.panel` (the admin panel),
 which re-exports `Panel`, `PanelOptions`, `PanelRequest`, `PanelResponse`,
-`AsgiPanel` and `WsgiPanel` (their modules stay importable too).
+`AsgiPanel` and `WsgiPanel`, and `shieldon.config` (the configuration),
+which re-exports `ShieldonConfig`, its sections (`DatabaseConfig`,
+`CountersConfig`, `PanelConfig`, `SessionsConfig`), `build`, `Setup` and
+`ConfigError` (their modules stay importable too).
 
 ### Errors and exceptions
 
@@ -222,6 +225,7 @@ later stage, so the column cannot drift from the graph.
 | 8 | Remaining and integration: what stage 4 left `todo` (`Settings`, the `SecretBox` contract, the actions that need them: `UpdateSettings`, `ArrangePipeline`, `KeepOffEdge`, and `AllowIp`, `RevokeAllow`, `UnbanIp`, `ResetCounters`, `PruneExpired` with their tests), ASGI and WSGI middleware, release checks, coverage edge cases, README and docs | `src/shieldon/middleware` (new) | the stage 4 and 7 rows above, whose Stage column stays the one the dependency graph gives |
 | P1a | The admin panel, first stage (see [PANEL.md](PANEL.md)): the PHP frontend (`resources/panel`), the panel contract (`contracts/panel`) and the screenshot harness copied at `UPSTREAM`, the frontend's gates and its build bundled as package data; the HTML shell, the built files and the logo; accounts, passwords, sessions; the `shieldon admin` command | `src/Laravel/Http/Panel` (`ShellController`, `PanelAssets`, `PanelLogo`, `LogoController::show`), `src/Laravel/Auth` (`Account`, `Accounts`, `PanelAuth`), `src/Laravel/Storage/AccountStore`, `src/Laravel/Console/AdminCommand`, `src/Laravel/Http/Middleware` (`PanelHeaders`, `AuthorizePanel`), `resources/views/panel.blade.php`: outside the Core checklist, as `src/Laravel` is | |
 | P1b | The admin panel's sign-in and account (see [PANEL.md](PANEL.md)): the session, signing in and out with two-factor authentication and recovery codes, sudo mode, the account's password and second factor; the CSRF check, the sign-in throttle, the routes' rate limits and the guards of the route table; the replay of the contract's cases and the Login and Account screenshots | `src/Laravel/Http/Panel` (`AuthController`, `AccountController`, `Json`), `src/Laravel/Auth` (`PanelAuth`, `PanelActor`, `TwoFactor`, `TwoFactorPolicy`, `LoginThrottle`), `src/Laravel/Http/Middleware` (`AuthorizePanel`, `RequirePermission`, `RequireConfirmation`), `src/Laravel/Enums` (`AuditEvent`, `AuditActorType`, `TwoFactorMethod`): outside the Core checklist | |
+| P1c | Choosing the storage by configuration: `ShieldonConfig` (mapping, JSON, file, environment), `build()` and `Setup` (every store, the firewall's pieces, the panel's options and apps, `migrate()`), `CacheSessionStore`, `shieldon migrate`, the command on the same configuration and `run(argv, config)` | `config/shieldon.php` (`database.connection`, `counters.cache_store`, the panel's options): outside the Core checklist, as `config` is | |
 
 ### Contracts and events deferred from stage 1
 
@@ -306,6 +310,10 @@ file's stage.
 | `src/shieldon/panel/api/`, `call.py`, `audit/`, `limits/`, `auth/` (`TwoFactor`, `TwoFactorPolicy` and its stores, `LoginThrottle`, `PanelSecretBox`), `sessions/challenge.py` | P1b | the API's handlers (`AuthApi`, `AccountApi`, Laravel-style validation and answers), the call a handler sees, the audit hook (`PanelAudit`, `AuditRecord`, `Auditor`), the rate limits (`RateLimiter`, the `LimitStore` Protocol, `InMemoryLimitStore`, `SqlLimitStore`; the `panel_limits` and `panel_files` tables) |
 | `src/shieldon/enums/audit_event.py`, `audit_actor_type.py`, `two_factor_method.py` | P1b | `Shieldon\Laravel\Enums\AuditEvent`, `AuditActorType`, `TwoFactorMethod` |
 | `scripts/panel_dev_server.py`, `scripts/panel-screenshots.sh`, `tests/fakes/json_schema.py`, `tests/fakes/recording_audit.py` | P1b | the seeded development server and the screenshot run, the contract's JSON Schema subset, an audit that keeps its records |
+| `src/shieldon/config/` | P1c | the configuration: `ShieldonConfig` and its sections, `ConfigError`, `build()` and `Setup`; it imports the panel to build it, as only `panel` and `cli` otherwise may |
+| `src/shieldon/enums/database_driver.py`, `store_driver.py` | P1c | `DatabaseDriver` (`database.driver`) and `StoreDriver` (`counters.driver`, `panel.sessions.driver`): strings in `config/shieldon.php`, the same values in the three ports |
+| `src/shieldon/panel/sessions/cache_session_store.py` | P1c | `CacheSessionStore`, the panel's sessions in any `Cache` (PHP: Laravel's cache session driver) |
+| `tests/config/`, `tests/cli/test_main.py` | P1c | every driver the configuration builds without a server (memory, SQLite, the scripted MySQL and PostgreSQL connections), the servers when tests/fakes/databases.py has them, and the command on the configuration |
 
 ## Deviations from PHP
 
@@ -322,6 +330,7 @@ Every intentional behavioural or structural difference is listed here.
 | Slider CAPTCHA drawing | GD (`imagefilledellipse()`, `imagefilledpolygon()`, `imagecopyresampled()`, alpha 0..127) | `shieldon.imaging`: the same shapes, bands, grain, shading and decoy, alpha 0..127 turned into 8 bits as GD writes PNG alpha; random numbers from `secrets` (`_php.random_int()`) | not pixel-identical; the fixture still decodes and verifies, and the markup around the images is compared with it |
 | Panel tables | `shieldon_users` is a Laravel migration's; sessions are Laravel's | `PANEL_TABLES` in `shieldon.panel.storage.panel_schema` (`panel_users`, `panel_sessions`, `panel_limits`, `panel_files`, so `shieldon_panel_users` by default), created by `PanelSchema`, not `SqlSchema`, whose tables stay PHP's; `Database.table(name, among)` names them, so Core lists none of them; passwords are PBKDF2-HMAC-SHA256 PHC strings, not Laravel hashes | named apart from PHP's `shieldon_users`, so in a database a Python app and a PHP app share, neither reads or writes the other's accounts; the three ports share the hash format |
 | Panel secrets and counters | TOTP secrets sealed by Laravel's encrypter (`APP_KEY`, AES); the sign-in throttle and route limits on Laravel's cache (`RateLimiter`, `ThrottleRequests`) | `PanelSecretBox` keyed by `PanelOptions.secret_key`: encrypt-then-MAC built on HMAC-SHA256 (counter-mode key stream, tag checked first); `RateLimiter` over a `LimitStore` (in memory or `panel_limits`), keys kept as SHA-256 | the standard library has no cipher and the port has no runtime dependency; the limits count as Laravel's do (a window from the first hit), so the contract's `Retry-After` and `X-RateLimit-*` come out the same |
+| Configuration | `config/shieldon.php`: `database.connection` names a Laravel connection (`config/database.php`), `counters.cache_store` and the panel's a Laravel cache store, the sessions Laravel's; `SHIELDON_DB_CONNECTION` and the like | `ShieldonConfig`: `database.driver` (`memory`, `sqlite`, `mysql`, `pgsql`) with a SQLite `path` or the app's DB-API `connection` object (or a function opening one), `counters.driver` / `panel.sessions.driver` (`database`, `cache`, `memory`) with the app's `Cache` object; loaded from a mapping, JSON, a file or `SHIELDON_DB_*`, `SHIELDON_COUNTERS_DRIVER`, `SHIELDON_PANEL_*`, the configuration winning over the environment; `build()` returns the stores instead of binding them in a container | Python has no framework whose connections and caches a key could name; the keys and their meaning are the same in the three ports |
 | Panel assets | published to `public/vendor/shieldon` by `artisan shieldon:install`; the shell warns when the copy is missing or stale | served by the panel under `{panel path}/static/`, read with `importlib.resources`; the shell warns only when the build is missing | a wheel always holds its build; see PANEL.md for every difference of the frontend copy |
 | CAPTCHA scripts and stylesheet | read from `__DIR__ . '/scripts/...'` | `importlib.resources` (`Html.LIB` / `INLINE`, `SliderCaptcha.SCRIPT` / `STYLESHEET`, `ProofOfWorkCaptcha.SCRIPT` are `Traversable`s, plain `Path`s when installed as files); `Html.script()` takes a `str`, a `Path` or a `Traversable` | a package imported from a zip (zipimport, zipapp) has no files on disk |
 | Slider scaled-copy cache | `keep()` writes `imagepng()` to the copy's name plus a random suffix (`bin2hex(random_bytes(4))`), `chmod()`s it to 0600 and `rename()`s it into place, then lists the directory with `scandir()` and removes the family's other copies by string comparison (never `glob()`); `cached()` checks `fileowner()` against `posix_geteuid()`; the stamp uses `filemtime()` | the same steps (random-suffixed temporary name, string comparison of `os.listdir()` names), except that the temporary file is created with `os.open(O_CREAT \| O_EXCL, 0o600)`, so it is never readable by others even for a moment, and moved with `os.replace()`; the owner comes from `os.stat()` against `os.geteuid()` where the platform has it, and the test of another user's copy monkeypatches `os.geteuid()` instead of running as root; the stamp uses `int(st_mtime)`, the whole seconds `filemtime()` returns; "another process" tests run `sys.executable` | stdlib equivalents; `O_EXCL` with the mode closes the window between writing and `chmod()` |
@@ -496,7 +505,8 @@ stage that has code it applies to, and its status changes to `done` then.
 Python-only rules (stage 0, done): every package directory has an
 `__init__.py`; no `random` import (CSPRNG only, via `secrets`); no
 `# pragma: no cover` without `-- platform: <reason>`. Stage P1a adds: nothing but `shieldon.panel` and `shieldon.cli`
-imports `shieldon.panel` (the core never needs the panel).
+imports `shieldon.panel` (the core never needs the panel); stage P1c adds
+`shieldon.config`, which builds the panel from the configuration.
 
 ## Checklist
 

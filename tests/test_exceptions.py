@@ -13,6 +13,7 @@ from shieldon.alerts.alert_failed import AlertFailed
 from shieldon.alerts.invalid_alert_setting import InvalidAlertSetting
 from shieldon.branding.invalid_logo import InvalidLogo
 from shieldon.components.invalid_component import InvalidComponent
+from shieldon.config.config_error import ConfigError
 from shieldon.edge.edge_sync_failed import EdgeSyncFailed
 from shieldon.edge.invalid_edge_setting import InvalidEdgeSetting
 from shieldon.enums.logo_problem import LogoProblem
@@ -58,6 +59,7 @@ FINDINGS = (
         pytest.param(InvalidEdgeSetting("No.", "max_entries"), {"key": "max_entries"}, id="edge"),
         pytest.param(InvalidAlertSetting("No.", "window"), {"key": "window"}, id="alert"),
         pytest.param(InvalidSetting("No.", "a.b"), {"key": "a.b"}, id="InvalidSetting"),
+        pytest.param(ConfigError("No.", "database.path"), {"key": "database.path"}, id="config"),
         pytest.param(UnreadableSecret.no_box("a.b"), {"key": "a.b"}, id="UnreadableSecret"),
         pytest.param(
             InvalidProbePattern("No.", in_exceptions=True),

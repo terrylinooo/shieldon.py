@@ -20,8 +20,13 @@ SRC = ROOT / "src" / "shieldon"
 PACKAGE = "shieldon"
 MIDDLEWARE = f"{PACKAGE}.middleware"
 PANEL = f"{PACKAGE}.panel"
-# The admin panel sits on the core; only the command line uses it.
-PANEL_USERS = ("panel", "cli")
+# The admin panel sits on the core; only the command line and the configuration
+# (shieldon.config, which builds it) use it.
+PANEL_USERS = ("panel", "cli", "config")
+CONFIG = f"{PACKAGE}.config"
+# The configuration imports the panel, so whatever imports it imports the
+# panel too: only the command line (and the configuration itself) may.
+CONFIG_USERS = ("config", "cli")
 
 # Web frameworks and servers the core must never touch. All of them are
 # third-party, so the stdlib rule already rejects them; the list keeps the
@@ -181,6 +186,16 @@ def panel_imports(tree: ast.Module) -> list[str]:
             module
             for module in imported_modules(tree)
             if module == PANEL or module.startswith(f"{PANEL}.")
+        }
+    )
+
+
+def config_imports(tree: ast.Module) -> list[str]:
+    return sorted(
+        {
+            module
+            for module in imported_modules(tree)
+            if module == CONFIG or module.startswith(f"{CONFIG}.")
         }
     )
 
@@ -411,6 +426,14 @@ def test_only_the_panel_and_the_command_line_use_the_panel(name: str, tree: ast.
 
 
 @pytest.mark.parametrize(("name", "tree"), list(modules()))
+def test_only_the_command_line_uses_the_configuration(name: str, tree: ast.Module) -> None:
+    if not in_package(name, *CONFIG_USERS):
+        assert config_imports(tree) == [], (
+            f"{name} imports {CONFIG}, and with it the panel: the core never needs it"
+        )
+
+
+@pytest.mark.parametrize(("name", "tree"), list(modules()))
 def test_no_dynamic_imports(name: str, tree: ast.Module) -> None:
     assert dynamic_imports(tree) == [], f"{name} imports dynamically, which the rules cannot see"
 
@@ -571,6 +594,15 @@ def test_panel_imports_are_caught() -> None:
     )
 
     assert panel_imports(tree) == ["shieldon.panel", "shieldon.panel.asgi"]
+
+
+def test_configuration_imports_are_caught() -> None:
+    tree = parse(
+        "import shieldon.config.setup\nfrom shieldon import config\n"
+        "from shieldon.configs import x\nfrom shieldon.net import ip_address\n"
+    )
+
+    assert config_imports(tree) == ["shieldon.config", "shieldon.config.setup"]
 
 
 def test_middleware_package_is_recognised() -> None:

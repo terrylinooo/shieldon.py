@@ -71,12 +71,7 @@ class Database:
         ``dialect`` defaults to the one of the connection's driver
         (``Dialect.of()``), ``paramstyle`` to the driver module's.
         """
-        if _PREFIX.fullmatch(prefix) is None:
-            msg = (
-                "The table prefix must be empty or up to 32 letters, digits and underscores "
-                f'not starting with a digit, "{prefix}" given.'
-            )
-            raise ValueError(msg)
+        self.check_prefix(prefix)
 
         if _autocommits(connection):
             msg = "The connection must not be in autocommit mode; Database commits itself."
@@ -93,6 +88,16 @@ class Database:
         self._paramstyle = style
         self._depth = 0
         self._lock = threading.RLock()
+
+    @staticmethod
+    def check_prefix(prefix: str) -> None:
+        """Raise ValueError unless ``prefix`` is empty or an identifier of up to 32 characters."""
+        if _PREFIX.fullmatch(prefix) is None:
+            msg = (
+                "The table prefix must be empty or up to 32 letters, digits and underscores "
+                f'not starting with a digit, "{prefix}" given.'
+            )
+            raise ValueError(msg)
 
     @property
     def connection(self) -> SqlConnection:

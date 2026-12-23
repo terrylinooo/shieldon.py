@@ -81,27 +81,45 @@ class PanelOptions:
 
     def __post_init__(self) -> None:
         """Raise ValueError for a short secret key, a bad path, cookie name or minutes."""
-        if len(self.secret_key) < self.MIN_SECRET_KEY:
-            msg = (
-                f"The panel's secret_key must have at least {self.MIN_SECRET_KEY} characters; "
-                'make one with: python -c "import secrets; print(secrets.token_urlsafe(48))"'
-            )
-            raise ValueError(msg)
-
-        if _PATH.fullmatch(self.path) is None:
-            msg = (
-                'The panel\'s path is "/" and one or more segments of letters, digits, '
-                f'".", "_", "~" or "-", with no "/" at the end, "{self.path}" given.'
-            )
-            raise ValueError(msg)
-
-        if _COOKIE_NAME.fullmatch(self.cookie_name) is None:
-            msg = f'"{self.cookie_name}" is not a cookie name.'
-            raise ValueError(msg)
-
-        if isinstance(self.session_minutes, bool) or self.session_minutes < 1:
-            msg = f"session_minutes must be 1 or more, {self.session_minutes} given."
-            raise ValueError(msg)
+        check_secret_key(self.secret_key)
+        check_path(self.path)
+        check_cookie_name(self.cookie_name)
+        check_session_minutes(self.session_minutes)
 
         # A plain string ("zh_TW") is taken too, and checked.
         object.__setattr__(self, "locale", PanelLocale(self.locale))
+
+
+# The checks of PanelOptions, each raising ValueError, which the
+# configuration (shieldon.config) also runs to name the key at fault.
+
+
+def check_secret_key(secret_key: str) -> None:
+    if len(secret_key) < PanelOptions.MIN_SECRET_KEY:
+        msg = (
+            f"The panel's secret_key must have at least {PanelOptions.MIN_SECRET_KEY} "
+            'characters; make one with: python -c "import secrets; '
+            'print(secrets.token_urlsafe(48))"'
+        )
+        raise ValueError(msg)
+
+
+def check_path(path: str) -> None:
+    if _PATH.fullmatch(path) is None:
+        msg = (
+            'The panel\'s path is "/" and one or more segments of letters, digits, '
+            f'".", "_", "~" or "-", with no "/" at the end, "{path}" given.'
+        )
+        raise ValueError(msg)
+
+
+def check_cookie_name(cookie_name: str) -> None:
+    if _COOKIE_NAME.fullmatch(cookie_name) is None:
+        msg = f'"{cookie_name}" is not a cookie name.'
+        raise ValueError(msg)
+
+
+def check_session_minutes(session_minutes: int) -> None:
+    if isinstance(session_minutes, bool) or session_minutes < 1:
+        msg = f"session_minutes must be 1 or more, {session_minutes} given."
+        raise ValueError(msg)

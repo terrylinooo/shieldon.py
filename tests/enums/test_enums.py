@@ -22,6 +22,7 @@ from shieldon.enums.component_action import ComponentAction
 from shieldon.enums.component_match import ComponentMatch
 from shieldon.enums.condition_field import ConditionField
 from shieldon.enums.condition_operator import ConditionOperator
+from shieldon.enums.database_driver import DatabaseDriver
 from shieldon.enums.dialect import Dialect
 from shieldon.enums.edge_exclusion import EdgeExclusion
 from shieldon.enums.finding_severity import FindingSeverity
@@ -37,6 +38,7 @@ from shieldon.enums.setting_type import SettingType
 from shieldon.enums.stage_cost import StageCost
 from shieldon.enums.stage_kind import StageKind
 from shieldon.enums.stage_source import StageSource
+from shieldon.enums.store_driver import StoreDriver
 from shieldon.enums.trial_outcome import TrialOutcome
 from shieldon.enums.trusted_edge import TrustedEdge
 from shieldon.enums.two_factor_method import TwoFactorMethod
@@ -238,6 +240,10 @@ PHP_VALUES: dict[type[StrEnum], list[str]] = {
     ],
     AuditActorType: ["account", "app_user", "api_key", "console", "guest"],
     TwoFactorMethod: ["totp", "recovery_code"],
+    # The configuration's drivers: strings in PHP's config/shieldon.php, the
+    # same values in the three ports.
+    DatabaseDriver: ["memory", "sqlite", "mysql", "pgsql"],
+    StoreDriver: ["database", "cache", "memory"],
 }  # fmt: skip
 
 
@@ -249,7 +255,7 @@ def test_keeps_the_php_values_in_the_php_order(enum: type[StrEnum]) -> None:
 def test_covers_every_enum_of_the_package() -> None:
     names = {path.stem for path in ENUMS.glob("*.py")} - {"__init__"}
 
-    assert len(PHP_VALUES) == len(names) == 32
+    assert len(PHP_VALUES) == len(names) == 34
 
 
 def test_keeps_the_php_values_so_stored_data_reads_back() -> None:

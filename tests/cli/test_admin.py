@@ -14,7 +14,7 @@ from tests.fakes.panels import FAST_HASHER
 from shieldon import __version__
 from shieldon.access.permissions import Permissions
 from shieldon.cli.admin import Console, run_admin
-from shieldon.cli.main import DATABASE_VARIABLE, main
+from shieldon.cli.main import main
 from shieldon.clock.frozen_clock import FrozenClock
 from shieldon.enums.role import Role
 from shieldon.panel.accounts.accounts import Accounts
@@ -82,10 +82,7 @@ def test_creates_the_first_owner_in_a_sqlite_file(database: str) -> None:
     assert PASSWORD not in terminal.stdout.getvalue() + terminal.stderr.getvalue()
 
 
-def test_reads_the_database_from_the_environment(
-    database: str, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv(DATABASE_VARIABLE, database)
+def test_reads_the_database_from_the_environment(database: str) -> None:
     terminal = Terminal(stdin=PASSWORD + "\n")
 
     assert (
@@ -93,6 +90,7 @@ def test_reads_the_database_from_the_environment(
             ["admin", "create", "vera", "--role", "viewer", "--password-stdin"],
             console=terminal.console,
             hasher=FAST_HASHER,
+            env={"SHIELDON_DB_PATH": database},
         )
         == 0
     )
@@ -124,12 +122,14 @@ def test_resets_a_password(database: str) -> None:
     assert FAST_HASHER.verify("a brand new password", hashed)
 
 
-def test_needs_a_database(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv(DATABASE_VARIABLE, raising=False)
+def test_needs_a_database() -> None:
     terminal = Terminal()
 
-    assert main(["admin", "list"], console=terminal.console) == 2
-    assert "--database PATH, or set SHIELDON_DATABASE" in terminal.stderr.getvalue()
+    assert main(["admin", "list"], console=terminal.console, env={}) == 2
+    assert terminal.stderr.getvalue() == (
+        "error: Give the database: --config FILE, --database PATH (a SQLite file), or set "
+        "SHIELDON_DB_DRIVER and SHIELDON_DB_PATH; the memory driver keeps nothing.\n"
+    )
 
 
 def test_creates_a_new_database_readable_by_its_owner_only(database: str) -> None:
@@ -163,7 +163,9 @@ def test_says_when_the_database_cannot_be_created(tmp_path: Path) -> None:
     path = str(tmp_path / "missing" / "x.db")
 
     assert main(["admin", "create", "ada", "--database", path], console=terminal.console) == 1
-    assert terminal.stderr.getvalue() == f"error: Cannot create {path}: No such file or directory\n"
+    assert terminal.stderr.getvalue() == (
+        f"error: database.path: Cannot create {path}: No such file or directory\n"
+    )
 
 
 def test_says_when_the_prefix_is_not_one(database: str) -> None:
@@ -191,7 +193,7 @@ def test_says_when_the_file_is_not_a_database(tmp_path: Path) -> None:
 def test_cannot_open_a_directory_as_a_database(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    def refuse(path: str) -> sqlite3.Connection:
+    def refuse(path: str, **options: object) -> sqlite3.Connection:
         raise sqlite3.OperationalError("unable to open database file")
 
     monkeypatch.setattr(sqlite3, "connect", refuse)
@@ -199,7 +201,7 @@ def test_cannot_open_a_directory_as_a_database(
 
     assert main(["admin", "list", "--database", str(tmp_path)], console=terminal.console) == 1
     assert terminal.stderr.getvalue() == (
-        f"error: Cannot open {tmp_path}: unable to open database file\n"
+        f"error: database.path: Cannot open {tmp_path}: unable to open database file\n"
     )
 
 

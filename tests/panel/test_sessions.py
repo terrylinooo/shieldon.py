@@ -5,9 +5,11 @@ import sqlite3
 from collections.abc import Iterator
 
 import pytest
+from tests.fakes.array_cache import ArrayCache
 from tests.fakes.databases import connect, random_prefix
 
 from shieldon.clock.frozen_clock import FrozenClock
+from shieldon.panel.sessions.cache_session_store import CacheSessionStore
 from shieldon.panel.sessions.challenge import Challenge
 from shieldon.panel.sessions.in_memory_session_store import InMemorySessionStore
 from shieldon.panel.sessions.panel_session import PanelSession
@@ -21,10 +23,24 @@ from shieldon.storage.sql.database import Database
 SECRET = "x" * 40
 
 
-@pytest.fixture(params=["memory", "sqlite"])
+@pytest.fixture(params=["memory", "sqlite", "cache"])
 def store(request: pytest.FixtureRequest) -> Iterator[SessionStore]:
-    if request.param == "memory":
+    yield from _stores(request.param)
+
+
+# A cache drops the ended sessions itself (their TTL), so only these do it as they write.
+@pytest.fixture(params=["memory", "sqlite"])
+def sweeping_store(request: pytest.FixtureRequest) -> Iterator[SessionStore]:
+    yield from _stores(request.param)
+
+
+def _stores(kind: str) -> Iterator[SessionStore]:
+    if kind == "memory":
         yield InMemorySessionStore()
+        return
+
+    if kind == "cache":
+        yield CacheSessionStore(ArrayCache())
         return
 
     connection: sqlite3.Connection = connect()
@@ -58,13 +74,44 @@ def test_replaces_a_session_and_forgets_it(store: SessionStore) -> None:
     assert store.read("key", 100) is None
 
 
-def test_drops_the_sessions_that_expired_as_it_writes(store: SessionStore) -> None:
-    store.write("old", PanelSession("a", 150), 100)
-    store.write("new", PanelSession("b", 400), 200)
+def test_drops_the_sessions_that_expired_as_it_writes(sweeping_store: SessionStore) -> None:
+    sweeping_store.write("old", PanelSession("a", 150), 100)
+    sweeping_store.write("new", PanelSession("b", 400), 200)
 
     # Read before its own expiry, the old one is gone all the same.
-    assert store.read("old", 120) is None
-    assert store.read("new", 200) is not None
+    assert sweeping_store.read("old", 120) is None
+    assert sweeping_store.read("new", 200) is not None
+
+
+def test_keeps_a_session_in_a_cache_until_it_ends() -> None:
+    cache = ArrayCache()
+    store = CacheSessionStore(cache, prefix="app.")
+    store.write("key", SIGNED, 100)
+    store.write("ended", PanelSession("b", 100), 100)
+
+    (key, ended) = cache.values
+    assert re.fullmatch(r"app\.s\.[0-9a-f]{40}", key)
+    # The TTL is the session's own; a session already ended is kept a second.
+    assert cache.ttls == {key: 100, ended: 1}
+    assert "key" not in key
+    assert store.read("ended", 100) is None
+
+
+@pytest.mark.parametrize("stored", [None, 7, "not json", '{"csrf_token": 1}'])
+def test_reads_no_session_from_a_cache_entry_it_did_not_write(stored: object) -> None:
+    cache = ArrayCache()
+    store = CacheSessionStore(cache)
+    store.write("key", SIGNED, 100)
+    (key,) = cache.values
+    cache.values[key] = stored
+
+    assert store.read("key", 100) is None
+
+
+@pytest.mark.parametrize("prefix", ["a" * 17, "no-dash"])
+def test_refuses_a_cache_key_prefix_of_another_form(prefix: str) -> None:
+    with pytest.raises(ValueError, match="The cache key prefix must be up to 16"):
+        CacheSessionStore(ArrayCache(), prefix)
 
 
 def test_drops_the_expired_sessions_in_memory_at_most_once_a_minute() -> None:

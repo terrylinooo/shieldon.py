@@ -198,6 +198,191 @@ counters.prune()
 [Middleware and frameworks](https://terrylinooo.github.io/shieldon.py/guide/middleware.html) has a recipe for each
 framework.
 
+## Choosing the storage
+
+Instead of making each store in code, you can pick where everything is
+kept in a configuration, as the PHP package's `config/shieldon.php` does,
+and let `shieldon.config.build()` make the stores, the firewall's pieces
+and the admin panel's options from it. Making each store yourself (as in
+the quick start) still works, for anything the configuration does not
+cover.
+
+| Key | Values | What it is |
+| --- | --- | --- |
+| `database.driver` | `memory`, `sqlite`, `mysql`, `pgsql` | Where the rules, logs, settings, edge state and the panel's accounts, two-factor policy, rate limits and (by default) sessions are. `memory` keeps everything in the process: for tests and demos only, nothing survives a restart. Without a driver: `sqlite` when `path` is set, `memory` otherwise. |
+| `database.path` | a file | The SQLite file, opened with the standard library's `sqlite3`; made, readable by its owner only, when missing. |
+| `database.connection` | your connection | A DB-API 2.0 connection, or a function of no argument that opens one; required for `mysql` and `pgsql`. `build()` calls the function once and keeps that one connection for the life of the `Setup`: it never reconnects (after a MySQL `wait_timeout`, say), so reconnecting and pooling are your app's. It stays yours: Shieldon never closes it, and the one a function opened is `setup.database.connection`. |
+| `database.prefix` | `shieldon_` | The tables' prefix. |
+| `counters.driver` | `database`, `cache`, `memory` | Where the filters' and the CAPTCHAs' counters are; `database` by default (`memory` with the `memory` database). `database` means wherever `database.driver` keeps things, so in the process with `memory`. |
+| `counters.cache` | your cache | A `Cache` (`shieldon.contracts.cache`) for the `cache` driver, such as a Redis adapter. |
+| `panel.sessions.driver`, `panel.sessions.cache` | as `counters` | Where the admin panel's sessions are. |
+| `panel.secret_key`, `panel.path`, `panel.session_minutes`, `panel.secure_cookie`, `panel.cookie_name`, `panel.app_name`, `panel.locale`, `panel.logo_url` | | The panel's options (`PanelOptions`, see [PANEL.md](https://github.com/terrylinooo/shieldon.py/blob/main/PANEL.md)). Without a secret key the panel is not served, and the `shieldon` command still works. |
+
+`ShieldonConfig.from_mapping()`, `from_json()`, `from_file()` and
+`from_env()` read it, and the environment variables `SHIELDON_DB_DRIVER`,
+`SHIELDON_DB_PATH`, `SHIELDON_DB_PREFIX`, `SHIELDON_COUNTERS_DRIVER`,
+`SHIELDON_PANEL_SESSIONS_DRIVER`, `SHIELDON_PANEL_PATH`,
+`SHIELDON_PANEL_SECRET_KEY` and `SHIELDON_PANEL_SESSION_MINUTES` fill in
+what it leaves out: a key the configuration sets wins over the
+environment, and the environment over the defaults. The environment
+never describes half of another database, though: when the configuration
+gives `database.path`, `SHIELDON_DB_DRIVER` is not used, and when it gives
+`database.connection` or a driver other than `sqlite`, `SHIELDON_DB_PATH`
+is not. `from_mapping()` and `from_file()` read the process's environment
+by default; code that builds its whole configuration (tests among them)
+passes `env={}` so no stray `SHIELDON_*` variable creeps in. A mistake is
+a `ConfigError` naming the key, and the variable a value came from, such
+as `database.connection is required for driver mysql ... (database.driver
+from SHIELDON_DB_DRIVER)`. Nothing is global: `build()` returns a `Setup`
+holding everything, for your app to mount.
+
+Which driver fits depends on how many processes and servers share the
+firewall:
+
+| Where | Database | Counters | Panel sessions |
+| --- | --- | --- | --- |
+| One process (tests, demos) | `memory` | `memory` | `memory` |
+| Several processes on one server (`gunicorn -w 4`) | `sqlite`, `mysql`, `pgsql` | `database` | `database` |
+| Several servers | `mysql`, `pgsql` | `database`, or `cache` on a shared Redis | `database`, or `cache` on a shared Redis |
+
+`memory` is per process: under `gunicorn -w 4` each worker has its own
+bans, counters and panel sessions, and a visitor banned by one is let in
+by the next. `sqlite` is a file on one host: its processes share it, other
+servers cannot. The `database` counters are atomic (one SQL statement per
+count). The `cache` counters read and write in two steps, as the PHP
+package's do, so two requests at the same moment can lose a count: a
+filter then trips a little later. Choose them for the load they take off
+the database, not for exactness.
+
+A SQLite file:
+
+```python
+from shieldon.config import ShieldonConfig, build
+from shieldon.inspection.filters.frequency_filter import FrequencyFilter
+from shieldon.inspection.inspection_pipeline import InspectionPipeline
+from shieldon.middleware import AsgiMiddleware, Guard
+
+from myapp import app, settings  # your ASGI application and its settings
+
+shieldon = build(
+    ShieldonConfig.from_mapping(
+        {
+            "database": {"driver": "sqlite", "path": "/var/lib/myapp/shieldon.sqlite"},
+            "panel": {"secret_key": settings.SHIELDON_PANEL_KEY},
+        }
+    )
+)
+shieldon.migrate()  # creates the tables that are missing; safe on every start
+
+pipeline = InspectionPipeline(
+    [
+        shieldon.rule_list_rule(),
+        FrequencyFilter(shieldon.counters, shieldon.clock, per_second=5, per_minute=60),
+    ]
+)
+app = AsgiMiddleware(app, Guard(shieldon.firewall(pipeline)))
+panel = shieldon.asgi_panel()  # Starlette / FastAPI: app.mount("/shieldon", panel)
+```
+
+The same from a JSON file, or from the environment alone:
+
+```python
+config = ShieldonConfig.from_file("/etc/myapp/shieldon.json")
+config = ShieldonConfig.from_env()  # SHIELDON_DB_PATH=/var/lib/myapp/shieldon.sqlite ...
+```
+
+MySQL (or PostgreSQL with `"pgsql"`) on your app's connection; the driver
+is yours (PyMySQL, mysqlclient, MySQL Connector, psycopg, psycopg2...),
+since Shieldon has no dependency. JSON cannot hold a connection, so give it
+as an object:
+
+```python
+import pymysql
+
+from shieldon.config import ShieldonConfig, build
+
+
+def connect() -> pymysql.Connection:
+    return pymysql.connect(
+        host="db.internal",
+        user="myapp",
+        password=settings.DB_PASSWORD,
+        database="myapp",
+        charset="utf8mb4",
+    )
+
+
+config = ShieldonConfig.from_file(
+    "/etc/myapp/shieldon.json",  # {"database": {"driver": "mysql"}, "panel": {...}}
+    objects={"database.connection": connect},
+)
+shieldon = build(config)
+```
+
+The counters and the panel's sessions in Redis, the rest in the
+database: a `Cache` is four methods, so an adapter over redis-py is a few
+lines:
+
+```python
+import json
+
+import redis
+
+from shieldon.config import ShieldonConfig, build
+
+
+class RedisCache:
+    def __init__(self, client: redis.Redis) -> None:
+        self._client = client
+
+    def get(self, key: str, default: object = None) -> object:
+        value = self._client.get(key)
+        return default if value is None else json.loads(value)
+
+    def set(self, key: str, value: object, ttl: int | None = None) -> bool:
+        return bool(self._client.set(key, json.dumps(value), ex=ttl))
+
+    def delete(self, key: str) -> bool:
+        self._client.delete(key)
+        return True
+
+    def has(self, key: str) -> bool:
+        return bool(self._client.exists(key))
+
+
+cache = RedisCache(redis.Redis(host="cache.internal"))
+shieldon = build(
+    ShieldonConfig.from_mapping(
+        {
+            "database": {"driver": "mysql", "connection": connect},
+            "counters": {"driver": "cache", "cache": cache},
+            "panel": {
+                "secret_key": settings.SHIELDON_PANEL_KEY,
+                "sessions": {"driver": "cache", "cache": cache},
+            },
+        }
+    )
+)
+```
+
+The `shieldon` command reads the same configuration (`--config FILE`, or
+the environment variables): `shieldon migrate --config
+/etc/myapp/shieldon.json` creates the tables, `shieldon admin create ada
+--config /etc/myapp/shieldon.json` the first Owner. It cannot open your
+MySQL or PostgreSQL connection, so on those run it from a script of your
+own, with the configuration your app builds:
+
+```python
+# shieldon_admin.py: python shieldon_admin.py migrate, python shieldon_admin.py admin create ada
+import sys
+
+from shieldon.cli.main import run
+
+from myapp.shieldon import config  # the ShieldonConfig above, with its connection
+
+raise SystemExit(run(sys.argv[1:], config))
+```
+
 ## Admin panel (preview)
 
 The Shieldon admin panel (the PHP package's React frontend, built and
@@ -218,10 +403,11 @@ page), in the SQLite file that keeps the accounts:
 ```bash
 shieldon admin create ada --database /var/lib/myapp/panel.sqlite   # asks for the password twice
 shieldon admin password ada --database /var/lib/myapp/panel.sqlite # a new password; its sessions end
-shieldon admin list --database /var/lib/myapp/panel.sqlite         # or set SHIELDON_DATABASE
+shieldon admin list --database /var/lib/myapp/panel.sqlite         # or set SHIELDON_DB_PATH
 ```
 
-Then mount the panel beside your app:
+Then mount the panel beside your app (or take `shieldon.asgi_panel()` from the
+configuration, as "Choosing the storage" above shows):
 
 ```python
 import sqlite3

@@ -49,6 +49,39 @@ the behaviour of Shieldon 3.x Core.
   these operations are replayed and checked against `openapi.json`, and
   the Login and Account screenshots match the baselines
   (`scripts/panel-screenshots.sh`).
+- Choosing the storage by configuration (`shieldon.config`), as the PHP
+  package's `config/shieldon.php` does: `ShieldonConfig` (from a mapping,
+  JSON, a file or the environment: `SHIELDON_DB_DRIVER`, `SHIELDON_DB_PATH`,
+  `SHIELDON_DB_PREFIX`, `SHIELDON_COUNTERS_DRIVER`,
+  `SHIELDON_PANEL_SESSIONS_DRIVER`, `SHIELDON_PANEL_PATH`,
+  `SHIELDON_PANEL_SECRET_KEY`, `SHIELDON_PANEL_SESSION_MINUTES`; the
+  configuration wins over the environment) picks the database (`memory`,
+  `sqlite` from a path, `mysql` or `pgsql` on the app's DB-API connection
+  or a function opening one, the table prefix), the counters (`database`,
+  `cache`, `memory`) and the panel's sessions and options; `build()` makes
+  every store, the firewall's pieces (`firewall()`, `rule_list_rule()`,
+  `temporary_bans()`, `requested_bans()`, `resolve_challenge()`,
+  `prune_expired()`) and the panel's options and apps, in a `Setup` with
+  `migrate()` for every table. A wrong key is a `ConfigError` naming it,
+  and the variable a value (or the driver an error is about) came from;
+  a connection string given as a driver is never echoed. Every
+  section's resolved driver reads as `kind` (`database.kind`,
+  `counters.kind`, `panel.sessions.kind`). The environment never gives
+  half of another database: a configured `database.path` drops
+  `SHIELDON_DB_DRIVER`, a configured connection or non-SQLite driver drops
+  `SHIELDON_DB_PATH`. A `database.connection` function is called once
+  and what it returns is checked at `build()`. `CacheSessionStore` keeps the panel's sessions in any `Cache`. The
+  `shieldon` command reads the same configuration (`--config FILE`, the
+  environment variables, `--database PATH`), gains `shieldon migrate`, and
+  runs from an app's own script on its connection
+  (`shieldon.cli.main.run(argv, config)`, which refuses `admin` on the
+  `memory` driver); its `--database` and `--prefix` are laid over the
+  file and the environment before anything is checked, and it ignores the
+  counters and sessions drivers it never uses. `SHIELDON_DB_PATH`
+  replaces `SHIELDON_DATABASE`, which the command names when it is still
+  set. Only `shieldon.cli` may import `shieldon.config` (an architecture
+  rule), so the core never pulls in the panel through it. Constructing each store stays the other way.
+  `Database.check_prefix()` checks a table prefix.
 - `Database.table()` and `Database.name()` take the set of tables to
   name (`among`, `Database.TABLES` by default), so a caller with tables
   of its own (the panel) names them without Core listing them.

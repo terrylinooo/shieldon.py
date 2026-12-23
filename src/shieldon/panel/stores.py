@@ -19,6 +19,7 @@ from shieldon.panel.limits.limit_store import LimitStore
 from shieldon.panel.limits.sql_limit_store import SqlLimitStore
 from shieldon.panel.logo.logo_store import LogoStore
 from shieldon.panel.logo.no_logo_store import NoLogoStore
+from shieldon.panel.sessions.cache_session_store import CacheSessionStore
 from shieldon.panel.sessions.in_memory_session_store import InMemorySessionStore
 from shieldon.panel.sessions.session_store import SessionStore
 from shieldon.panel.sessions.sql_session_store import SqlSessionStore
@@ -28,6 +29,7 @@ __all__ = [
     "AccountStore",
     "AuditActor",
     "AuditRecord",
+    "CacheSessionStore",
     "InMemoryAccountStore",
     "InMemoryLimitStore",
     "InMemorySessionStore",

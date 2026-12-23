@@ -25,7 +25,8 @@ This is a preview, built in stages:
 | `src/shieldon/panel/static/` | The build (`npm run build`), committed and shipped in the wheel and the sdist: nobody installing the package needs Node. |
 | `src/shieldon/panel/` | The server: `Panel`, `AsgiPanel`, `WsgiPanel`, `PanelOptions`, the routes, the accounts, sessions, sign-in (`auth/`), rate limits (`limits/`), the audit hook (`audit/`), the API's handlers (`api/`) and the logo. |
 | `scripts/panel_dev_server.py`, `scripts/panel-screenshots.sh` | Development only: the panel on the contract's seed, and the harness run against it (see "Screenshots"). |
-| `src/shieldon/cli/` | The `shieldon` command and its `admin` task. |
+| `src/shieldon/cli/` | The `shieldon` command, its `admin` and `migrate` tasks, and `run(argv, config)`. |
+| `src/shieldon/config/` | The configuration (`ShieldonConfig`, `build()`, `Setup`) that makes the panel's stores and options with the firewall's. |
 
 ## Building and the gates
 
@@ -163,7 +164,7 @@ shift the others:
 | --- | --- | --- |
 | `secret_key` | (required) | At least 32 characters. The sessions are kept under the HMAC-SHA256 of their ids with it, so the session store's contents let no one in, and the TOTP secrets are sealed with it (`PanelSecretBox`). Changing it ends every session, and every account's second factor must then be set up again. |
 | `accounts` | (required) | The `AccountStore`: `SqlAccountStore(db)` (on `sqlite3.connect(path)`, the file store), `InMemoryAccountStore()` for tests. |
-| `sessions` | `InMemorySessionStore()` | The `SessionStore`; `SqlSessionStore(db)` in production and whenever several processes serve the panel. The in-memory store keeps at most 10,000 sessions (`InMemorySessionStore(limit=...)`): past that it forgets the guest session written longest ago (a signed-in one only when no guest is left), and it drops expired sessions at most once a minute. Every page a guest opens starts a session, so put the firewall or a rate limit in front of a public panel. |
+| `sessions` | `InMemorySessionStore()` | The `SessionStore`; `SqlSessionStore(db)` in production and whenever several processes serve the panel, or `CacheSessionStore(cache)` on a cache they share. The in-memory store keeps at most 10,000 sessions (`InMemorySessionStore(limit=...)`): past that it forgets the guest session written longest ago (a signed-in one only when no guest is left), and it drops expired sessions at most once a minute. Every page a guest opens starts a session, so put the firewall or a rate limit in front of a public panel. |
 | `limits` | `InMemoryLimitStore()` | The counters of the sign-in throttle and of the routes' rate limits; `SqlLimitStore(db)` whenever several processes serve the panel, or each counts only its own share. Each hit is one atomic upsert; ended windows are deleted at most once a minute (`prune(now)`, which a scheduled job may also call). |
 | `two_factor_policy` | `InMemoryTwoFactorPolicyStore()` | The roles that must use two-factor authentication (none by default); `SqlTwoFactorPolicyStore(db)` keeps them. An account of such a role without it signs in to the `two_factor_setup` state and may only set it up. Owners change it from the Users page, a later stage; until then `put()` on the store. |
 | `audit` | `NoAudit()` | Where the audit events go (`PanelAudit.record(AuditRecord)`): every sign-in, sudo confirmation, failed password or code, sign-out and change to an account's own password or second factor, never a secret. The audit log that keeps and shows them is stage P3; until then `PanelAudit` is a preview interface, which may gain a way to read the records back. |
@@ -178,6 +179,58 @@ shift the others:
 | `locale` | `en` | The language the shell starts in (`PanelLocale`, or its value such as `"zh_TW"`), until the frontend takes the one picked. |
 | `clock` | `SystemClock()` | The clock, frozen in the tests. |
 | `hasher` | `PasswordHasher()` | How new passwords are hashed: 600,000 iterations. It takes 1 to 10,000,000; a count below 600,000 is for tests only, since every new password is then cheaper to guess (stored hashes with more are kept, never rehashed lower). |
+
+## Where it is stored
+
+The panel's accounts, two-factor policy, rate limits and sessions are kept
+where the configuration says, as the firewall's rules and logs are
+(`shieldon.config`, the README's "Choosing the storage"):
+
+```python
+from shieldon.config import ShieldonConfig, build
+
+shieldon = build(
+    ShieldonConfig.from_mapping(
+        {
+            "database": {"driver": "sqlite", "path": "/var/lib/myapp/shieldon.sqlite"},
+            "panel": {"secret_key": settings.SHIELDON_PANEL_KEY, "path": "/shieldon"},
+        }
+    )
+)
+shieldon.migrate()  # the firewall's tables and the panel's; safe on every start
+asgi = shieldon.asgi_panel()  # or shieldon.wsgi_panel(); shieldon.panel is the PanelOptions
+```
+
+| Store | Where, by the configuration |
+| --- | --- |
+| Accounts, two-factor policy, rate limits | `database`: `panel_users`, `panel_files` and `panel_limits` (`SqlAccountStore`, `SqlTwoFactorPolicyStore`, `SqlLimitStore`) on `sqlite`, `mysql` and `pgsql`; in the process on `memory`. |
+| Sessions | `panel.sessions.driver`: `database` (`panel_sessions`, `SqlSessionStore`) by default, `cache` (`CacheSessionStore` on `panel.sessions.cache`, any `Cache` such as a Redis adapter: one entry per session, its TTL the session's end) or `memory` (`InMemorySessionStore`, the default on the `memory` database). `database` means wherever `database.driver` keeps things: in the process on `memory`. |
+
+Which one fits depends on what shares the panel:
+
+| Where | Database | Panel sessions |
+| --- | --- | --- |
+| One process (tests, demos) | `memory` | `memory` |
+| Several processes on one server (`gunicorn -w 4`) | `sqlite`, `mysql`, `pgsql` | `database` |
+| Several servers | `mysql`, `pgsql` | `database`, or `cache` on a shared Redis |
+
+`memory` is per process: under `gunicorn -w 4` each worker has its own
+accounts and sessions, so a sign-in on one is unknown to the next.
+`sqlite` is one file on one host: its processes share it, other servers
+cannot.
+
+The `panel` keys are `PanelOptions`' (`secret_key`, `path`,
+`session_minutes`, `secure_cookie`, `cookie_name`, `app_name`, `locale`,
+`logo_url`), checked the same way, a refused one named
+(`panel.path: ...`); `SHIELDON_PANEL_SECRET_KEY`, `SHIELDON_PANEL_PATH`,
+`SHIELDON_PANEL_SESSION_MINUTES` and `SHIELDON_PANEL_SESSIONS_DRIVER` fill
+in what the configuration leaves out. Without a secret key the panel is
+not served (`asgi_panel()` raises `ConfigError` naming
+`panel.secret_key`), and `shieldon admin` still works. `build()` takes
+the options a configuration cannot hold: `visitors` (the middleware's
+`VisitorFactory`), `audit`, `hasher`, `clock`. Making the stores yourself
+and passing them to `PanelOptions` (above) stays the way for anything
+else.
 
 ## Routes
 
@@ -294,43 +347,62 @@ As the contract's "Signing in" says, and as the PHP panel does it:
 ## The `shieldon admin` command
 
 The only way to create the first Owner: the panel has no sign-up page, and
-the contract has no setup flow. The accounts are in a SQLite file
-(`--database`, or `$SHIELDON_DATABASE`), whose tables it creates:
+the contract has no setup flow. The accounts are in the configured
+database (see "Where it is stored" above): a configuration file
+(`--config FILE`), a SQLite file (`--database PATH`), or the environment
+variables (`SHIELDON_DB_DRIVER`, `SHIELDON_DB_PATH`, `SHIELDON_DB_PREFIX`);
+the command creates the tables it needs:
 
 ```bash
 shieldon admin create ada --name "Ada Lovelace" --database panel.sqlite   # an Owner by default
 shieldon admin create vera --role viewer --database panel.sqlite          # owner, admin, operator, viewer
 shieldon admin password ada --database panel.sqlite                       # a new password; its sessions end
-shieldon admin list --database panel.sqlite
+shieldon admin list --config /etc/myapp/shieldon.json                     # the app's own configuration
+SHIELDON_DB_PATH=panel.sqlite shieldon admin list                         # or the environment's
 echo "$PASSWORD" | shieldon admin create ci --password-stdin --database panel.sqlite
+shieldon migrate --config /etc/myapp/shieldon.json                        # every table, the firewall's too
 python -m shieldon admin list --database panel.sqlite                     # the same, without the script
 ```
 
-Only `create` makes the file when it does not exist, readable by its
-owner alone (mode 0600: it holds password hashes and sessions); `password`
-and `list` refuse a path where there is no file, so a mistyped path is
-reported rather than answered with an empty database.
+`--database` and `--prefix` win over the file, and the file over the
+environment, key by key, before anything is checked: a value they replace
+is never read, so `SHIELDON_DB_DRIVER=mysql shieldon admin list --database
+panel.sqlite` works on the file. The command uses neither the counters
+nor the panel's sessions, and ignores `counters` and `panel.sessions`
+(a `cache` driver there, set for an app that gives its Redis cache in
+code, does not stop it). `SHIELDON_DATABASE`, from earlier versions, is
+no longer read: the command says so and names `SHIELDON_DB_PATH`. Only `create` and `migrate` make a SQLite file that does not
+exist, readable by its owner alone (mode 0600: it holds password hashes
+and sessions); `password` and `list` refuse a path where there is no
+file, so a mistyped path is reported rather than answered with an empty
+database. The `memory` driver is refused: it would keep nothing. `run()`
+refuses `admin` on it too (exit status 2), and `migrate` there says it has
+no table to create.
 
 Passwords are asked twice without echo, or read from one line of standard
 input with `--password-stdin`; they are never shown. On a terminal, a
 missing username is asked for. `--prefix` names the tables' prefix
-(`shieldon_`). A site whose accounts are in MySQL or PostgreSQL runs the
-same command from a script of its own, on its own store:
+(`shieldon_`). The command cannot open a MySQL or PostgreSQL connection:
+a site on one runs the same commands from a script of its own, with the
+configuration its app builds (`shieldon.cli.main.run(argv, config)`):
 
 ```python
+# shieldon_admin.py: python shieldon_admin.py migrate, python shieldon_admin.py admin create ada
 import sys
 
-from shieldon.cli.admin import run_admin
-from shieldon.clock.system_clock import SystemClock
-from shieldon.panel.accounts.accounts import Accounts
-from shieldon.panel.accounts.sql_account_store import SqlAccountStore
-from shieldon.panel.auth.password_hasher import PasswordHasher
+from shieldon.cli.main import run
 
-from myapp import panel_db  # your Database
+from myapp.shieldon import config  # a ShieldonConfig holding database.connection
 
-accounts = Accounts(SqlAccountStore(panel_db), PasswordHasher(), SystemClock())
-raise SystemExit(run_admin(sys.argv[1:], accounts))
+raise SystemExit(run(sys.argv[1:], config))
 ```
+
+`run()` takes the configuration as it is, counters and sessions included,
+and closes only a SQLite file it opened: a connection a
+`database.connection` function opened stays open, as the application's.
+
+`run_admin(argv, accounts)` (`shieldon.cli.admin`) still runs `admin` on
+an `Accounts` of your own, for a store the configuration does not make.
 
 ## The contract's runtime fields
 
@@ -342,13 +414,13 @@ values:
 | `ShellBootstrap.appName` | `PanelOptions.app_name`, sent as it is (`Shieldon` when blank, as PHP) |
 | The session cookie's name | `PanelOptions.cookie_name`, `shieldon_session` |
 | Commands | `shieldon admin ...` (`python -m shieldon admin ...`) |
-| Configuration keys | `PanelOptions` fields (above); `SHIELDON_DATABASE` for the command |
+| Configuration keys | `PanelOptions` fields (above), or `ShieldonConfig`'s `panel` keys and `SHIELDON_PANEL_*` ("Where it is stored"); the command reads the same configuration |
 | Runtime | Python 3.12 or later, no dependency |
 
 ## Tests
 
 `tests/panel/` and `tests/cli/` cover the server at 100%, with every store
-contract run on the in-memory and SQL stores. `tests/panel/test_contract_cases.py`
+contract run on the in-memory and SQL stores (and the cache store, for sessions). `tests/panel/test_contract_cases.py`
 replays, as the contract README's "Replaying the cases" says, every case
 whose steps all call an operation served so far: 76 of them, the Login
 and Account page cases (`getLoginPage--screen-login`,
