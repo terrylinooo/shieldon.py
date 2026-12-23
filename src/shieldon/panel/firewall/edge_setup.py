@@ -1,6 +1,6 @@
 """The edge firewalls as the settings in force set them up."""
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Final, final
 
 from shieldon.contracts.edge_blocklist import EdgeBlocklist
@@ -42,9 +42,15 @@ class EdgeSetup:
 
     __slots__ = ("_box", "_http")
 
-    def __init__(self, http: EdgeHttp, box: SecretBox) -> None:
+    def __init__(self, http: EdgeHttp, box: SecretBox | None) -> None:
+        """``box`` opens the credentials stored; None (no panel secret key) opens none."""
         self._http = http
         self._box = box
+
+    @property
+    def http(self) -> EdgeHttp:
+        """The HTTP client the drivers send through, which also fetches the published ranges."""
+        return self._http
 
     @staticmethod
     def drivers(settings: Settings) -> list[str]:
@@ -117,13 +123,19 @@ class EdgeSetup:
         return built[name]
 
     @staticmethod
-    def safety(settings: Settings) -> EdgeSafety:
+    def safety(
+        settings: Settings, is_trusted_bot: Callable[[str], bool] | None = None
+    ) -> EdgeSafety:
         """The addresses never pushed: the reserved ranges, ``edge.never_block`` and the allow list.
 
-        InvalidEdgeSetting when an entry is malformed. The verified
-        crawlers are left to the sync: the panel does not look them up.
+        And the crawlers ``is_trusted_bot`` verifies, which the sync gives
+        when ``edge.skip_trusted_bots`` is on and the trusted crawlers'
+        stage runs; the panel's pages do not look them up.
+        InvalidEdgeSetting when an entry is malformed.
         """
-        return EdgeSafety(settings.strings("edge.never_block"), settings.strings("rules.ip.allow"))
+        return EdgeSafety(
+            settings.strings("edge.never_block"), settings.strings("rules.ip.allow"), is_trusted_bot
+        )
 
     def _values(self, settings: Settings, name: str) -> dict[str, object]:
         """The settings of ``name`` as ``EdgeProviders.from_settings()`` reads them."""
@@ -134,11 +146,15 @@ class EdgeSetup:
 
         for field, kind in SettingsSchema.EDGE_PROVIDERS[name].items():
             if kind is SettingType.SECRET:
-                key = f"edge.providers.{name}.{field}"
-                secret = settings.secret(key, self._box if settings.is_stored(key) else None)
-                values[f"{name}_{field}"] = None if secret is None else secret.reveal()
+                values[f"{name}_{field}"] = self.secret(settings, f"edge.providers.{name}.{field}")
 
         return values
+
+    def secret(self, settings: Settings, key: str) -> str | None:
+        """A credential in force, opened when stored; UnreadableSecret when it cannot be."""
+        secret = settings.secret(key, self._box if settings.is_stored(key) else None)
+
+        return None if secret is None else secret.reveal()
 
 
 def describe(error: BaseException) -> str:

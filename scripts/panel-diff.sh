@@ -53,11 +53,13 @@ DIFFERS_ON_PURPOSE=(
 declare -A EDITED_LINES=(
     [resources/panel/vite.config.ts]=53
     [resources/panel/src/i18n/index.tsx]=50
-    [resources/panel/test/components.test.tsx]=8
+    [resources/panel/test/apidocs.test.tsx]=8
+    [resources/panel/test/apikeys.test.tsx]=12
+    [resources/panel/test/components.test.tsx]=13
     [resources/panel/test/edge.test.tsx]=2
-    [resources/panel/test/edgepage.test.tsx]=2
+    [resources/panel/test/edgepage.test.tsx]=4
     [resources/panel/test/logo.test.tsx]=2
-    [resources/panel/test/system.test.tsx]=12
+    [resources/panel/test/system.test.tsx]=32
 )
 
 if ! git -C "$PHP" rev-parse --verify --quiet "$UPSTREAM^{commit}" > /dev/null; then

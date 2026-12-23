@@ -416,7 +416,7 @@ def test_serves_no_panel_without_a_secret_key() -> None:
 def test_builds_the_firewalls_pieces_on_its_stores(clock: FrozenClock) -> None:
     setup = build(ShieldonConfig(), clock=clock)
     pipeline = InspectionPipeline([setup.rule_list_rule()])
-    firewall = setup.firewall(pipeline, ban_seconds=600)
+    firewall = setup.firewall(pipeline)
 
     assert isinstance(firewall, Firewall)
 
@@ -425,6 +425,7 @@ def test_builds_the_firewalls_pieces_on_its_stores(clock: FrozenClock) -> None:
     assert firewall.inspect(Visitor("192.0.2.1")).action is Action.DENY
     assert firewall.inspect(Visitor("192.0.2.2")).action is Action.ALLOW
     assert setup.temporary_bans(60) is not setup.temporary_bans(60)
+    assert setup.temporary_bans() is not None
     assert setup.requested_bans() is not None
     assert setup.resolve_challenge(pipeline) is not None
     assert setup.prune_expired()(30).rules == 0

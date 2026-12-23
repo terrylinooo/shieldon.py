@@ -8,14 +8,21 @@ from typing import Self, cast, final
 
 from shieldon.actions.prune_expired import PruneExpired
 from shieldon.actions.resolve_challenge import ResolveChallenge
+from shieldon.alerts.alert_channels import AlertChannels
+from shieldon.alerts.alert_log import Report
+from shieldon.alerts.alert_throttle import AlertThrottle
+from shieldon.alerts.send_ban_alerts import SendBanAlerts
+from shieldon.captcha.captcha_interface import CaptchaInterface
 from shieldon.clock.system_clock import SystemClock
 from shieldon.config.config_error import ConfigError
 from shieldon.config.shieldon_config import ENVIRONMENT, ShieldonConfig
+from shieldon.contracts.alert_writer import AlertWriter
 from shieldon.contracts.app_routes import AppRoutes
 from shieldon.contracts.cache import Cache
 from shieldon.contracts.clock import Clock
 from shieldon.contracts.component_repository import ComponentRepository
 from shieldon.contracts.counter_store import CounterStore
+from shieldon.contracts.edge_http import EdgeHttp
 from shieldon.contracts.edge_state_repository import EdgeStateRepository
 from shieldon.contracts.event_dispatcher import EventDispatcherInterface
 from shieldon.contracts.hostname_resolver import HostnameResolver
@@ -25,14 +32,20 @@ from shieldon.contracts.rule_repository import RuleRepository
 from shieldon.contracts.settings_repository import SettingsRepository
 from shieldon.contracts.sql_connection import SqlConnection
 from shieldon.dns.system_resolver import SystemResolver
+from shieldon.edge.edge_sync_result import EdgeSyncResult
+from shieldon.edge.urllib_edge_http import UrllibEdgeHttp
 from shieldon.enums.database_driver import DatabaseDriver
 from shieldon.enums.dialect import Dialect
 from shieldon.enums.panel_locale import PanelLocale
 from shieldon.enums.store_driver import StoreDriver
+from shieldon.enums.trusted_edge import TrustedEdge
+from shieldon.events.expired_pruned import ExpiredPruned
 from shieldon.firewall import Firewall
-from shieldon.http.visitor_factory import VisitorFactory
+from shieldon.http.visitor_factory import VisitorFactory, VisitorSource
 from shieldon.inspection.rules.rule_list_rule import RuleListRule
 from shieldon.inspection.stage import Stage
+from shieldon.middleware.guard import FormOptionsFactory, Guard
+from shieldon.middleware.pages import DefaultPages, PageOptions, Pages
 from shieldon.panel.accounts.account_store import AccountStore
 from shieldon.panel.accounts.in_memory_account_store import InMemoryAccountStore
 from shieldon.panel.accounts.sql_account_store import SqlAccountStore
@@ -41,12 +54,21 @@ from shieldon.panel.audit.in_memory_audit_log import InMemoryAuditLog
 from shieldon.panel.audit.panel_audit import AuditLog
 from shieldon.panel.audit.sql_audit_log import SqlAuditLog
 from shieldon.panel.auth.in_memory_two_factor_policy_store import InMemoryTwoFactorPolicyStore
+from shieldon.panel.auth.panel_secret_box import PanelSecretBox
 from shieldon.panel.auth.password_hasher import PasswordHasher
 from shieldon.panel.auth.sql_two_factor_policy_store import SqlTwoFactorPolicyStore
 from shieldon.panel.auth.two_factor_policy_store import TwoFactorPolicyStore
+from shieldon.panel.firewall.edge_ranges_source import EdgeRangesSource, InMemoryEdgeRanges
+from shieldon.panel.firewall.edge_setup import EdgeSetup
+from shieldon.panel.firewall.edge_syncs import EdgeSyncs
+from shieldon.panel.firewall.edge_visitors import EdgeVisitors
+from shieldon.panel.firewall.sql_edge_ranges import SqlEdgeRanges
 from shieldon.panel.limits.in_memory_limit_store import InMemoryLimitStore
 from shieldon.panel.limits.limit_store import LimitStore
 from shieldon.panel.limits.sql_limit_store import SqlLimitStore
+from shieldon.panel.logo.in_memory_logo_store import InMemoryLogoStore
+from shieldon.panel.logo.logo_store import LogoStore
+from shieldon.panel.logo.sql_logo_store import SqlLogoStore
 from shieldon.panel.options import PanelOptions
 from shieldon.panel.sessions.cache_session_store import CacheSessionStore
 from shieldon.panel.sessions.in_memory_session_store import InMemorySessionStore
@@ -62,6 +84,7 @@ from shieldon.rules.escalation import Escalation
 from shieldon.rules.requested_bans import RequestedBans
 from shieldon.rules.temporary_bans import TemporaryBans
 from shieldon.settings.default_settings import DEFAULT_SETTINGS
+from shieldon.settings.settings import Settings
 from shieldon.settings.settings_loader import SettingsLoader, layered
 from shieldon.settings.settings_schema import SettingsSchema
 from shieldon.storage.cache.cache_counter_store import CacheCounterStore
@@ -90,7 +113,14 @@ class Setup:
     ``components``, ``counters``, and the panel's ``accounts``, ``sessions``, ``limits``,
     ``two_factor_policy`` and ``audit``), the ``Database`` they share (None for the
     ``memory`` driver), the panel's options (None without
-    ``panel.secret_key``), and the firewall's pieces that need the stores.
+    ``panel.secret_key``), and the firewall's pieces that need the stores:
+    ``firewall()``, ``guard()``, ``visitors()``, ``prune()``,
+    ``sync_edge()`` and ``ban_alerts()`` read the settings the panel
+    stores on each request or run (``settings_now()``), so a change
+    saved there is in force without a restart. ``edge_ranges`` is where
+    the edge networks' ranges are kept, ``edge_syncs`` the edge sync on
+    the stored settings, ``trusted_edge``, ``events`` and ``captchas``
+    what ``build()`` was given.
     Nothing is global: two setups share nothing. ``migrate()`` creates the
     tables; ``close()`` closes the SQLite file the library opened, never a
     connection of the application's.
@@ -112,8 +142,17 @@ class Setup:
     audit: AuditLog
     pipeline: RunningPipeline
     panel: PanelOptions | None
+    edge_ranges: EdgeRangesSource
+    edge_syncs: EdgeSyncs
+    trusted_edge: TrustedEdge | None = None
+    events: EventDispatcherInterface | None = None
+    captchas: Mapping[str, CaptchaInterface] = field(default_factory=dict)
+    # What the middleware reads the client's address with: visitors().
+    _visitors: VisitorSource = field(default_factory=VisitorFactory, repr=False)
     # The SQLite file build() opened, which close() closes: not part of the API.
     _opened: sqlite3.Connection | None = field(default=None, repr=False)
+    # The edge syncs the firewall's bans start, in a thread of their own.
+    _background: EdgeSyncs = field(repr=False)
 
     def migrate(self) -> list[str]:
         """Create the tables the stores need that do not exist yet; the tables, by name.
@@ -144,14 +183,21 @@ class Setup:
     def __exit__(self, *exc_info: object) -> None:
         self.close()
 
+    def settings_now(self) -> Settings:
+        """The settings in force now: the configuration with what the panel stored over it.
+
+        Read again on each call (resolved once per change), so what reads
+        it on a request follows the Settings page from the next request.
+        """
+        return self.pipeline.settings_now()
+
     def firewall(
         self,
         pipeline: Pipeline | None = None,
         *,
-        ban_seconds: int = 3600,
         events: EventDispatcherInterface | None = None,
     ) -> Firewall:
-        """A ``Firewall`` with temporary and requested bans in these stores.
+        """A ``Firewall`` on these stores, every setting read as the panel stores it.
 
         It runs ``self.pipeline``: the stages ``build()`` was given, in the
         order and with the switches the panel stored. ``pipeline`` (an
@@ -162,6 +208,14 @@ class Setup:
         ``resolve_challenge()`` resets that pipeline's counts; a later call
         without it clears both. A panel served by another process cannot
         see it.
+
+        On each blocked request it reads ``bans.temporary_seconds`` (how
+        long a challenged visitor stays banned; None bans none, as PHP)
+        and ``ipv6_prefix`` (the network a stage's requested ban counts
+        by) from the settings in force. Its events go to ``events``
+        (``build(events=...)`` by default), and a permanent ban it stores
+        or escalates starts an edge sync in the background when
+        ``edge.sync_on_change`` is on and a provider is switched on.
         """
         if pipeline is None:
             pipeline = self.pipeline
@@ -170,16 +224,30 @@ class Setup:
 
         return Firewall(
             pipeline,
-            events,
-            temporary_bans=self.temporary_bans(ban_seconds),
+            self._syncs_for(events, background=True),
+            temporary_bans=self.temporary_bans,
             clock=self.clock,
-            requested_bans=self.requested_bans(),
+            requested_bans=self.requested_bans,
         )
 
-    def temporary_bans(self, seconds: int = 3600) -> TemporaryBans:
+    def temporary_bans(self, seconds: int | None = None) -> TemporaryBans | None:
+        """Bans of ``seconds`` for a challenged visitor; by default ``bans.temporary_seconds``.
+
+        None when that setting is None (no temporary ban).
+        """
+        if seconds is None:
+            seconds = self.settings_now().nullable_integer("bans.temporary_seconds", 3600)
+
+            if seconds is None:
+                return None
+
         return TemporaryBans(self.rules, self.clock, seconds)
 
-    def requested_bans(self, ipv6_prefix: int = 64) -> RequestedBans:
+    def requested_bans(self, ipv6_prefix: int | None = None) -> RequestedBans:
+        """The bans a stage asks for; IPv6 counted by ``ipv6_prefix`` (the setting, 64)."""
+        if ipv6_prefix is None:
+            ipv6_prefix = self.settings_now().integer("ipv6_prefix", 64)
+
         return RequestedBans(self.rules, self.clock, self.counters, ipv6_prefix)
 
     def rule_list_rule(self, escalation: Escalation | None = None) -> RuleListRule:
@@ -200,11 +268,130 @@ class Setup:
             instead = self.pipeline.instead
             pipeline = self.pipeline if instead is None else instead
 
-        return ResolveChallenge(self.rules, pipeline, events)
+        return ResolveChallenge(self.rules, pipeline, self._syncs_for(events, background=True))
+
+    def guard(
+        self,
+        *,
+        pipeline: Pipeline | None = None,
+        events: EventDispatcherInterface | None = None,
+        form_options: FormOptionsFactory | None = None,
+        pages: Pages | None = None,
+        challenge_path: str = Guard.CHALLENGE_PATH,
+    ) -> Guard:
+        """The middleware's ``Guard``: ``firewall()``, the CAPTCHA and the pages in force.
+
+        The CAPTCHA is the one of ``build(captchas=...)`` that
+        ``captcha.driver`` names now (``captcha()``), so the Settings page
+        switches it from the next request; without captchas a challenged
+        visitor gets the blocked page. The pages are ``DefaultPages`` that
+        read ``pages.show_reason`` and ``pages.contact_url`` on each page
+        (``page_options()``), unless ``pages`` are given. ``pipeline`` and
+        ``events`` are those of ``firewall()``; ValueError for a bad
+        ``challenge_path`` (see ``Guard``).
+        """
+        return Guard(
+            self.firewall(pipeline, events=events),
+            captcha=self.captcha if self.captchas else None,
+            resolve=self.resolve_challenge(pipeline, events),
+            form_options=form_options,
+            pages=pages if pages is not None else DefaultPages(options=self.page_options),
+            challenge_path=challenge_path,
+        )
+
+    def captcha(self) -> CaptchaInterface | None:
+        """The CAPTCHA ``captcha.driver`` names among ``build(captchas=...)``; None without any.
+
+        A driver the site no longer gives (stored before it was taken
+        out) falls back to the first one given.
+        """
+        if not self.captchas:
+            return None
+
+        driver = self.settings_now().get("captcha.driver")
+        found = self.captchas.get(driver) if isinstance(driver, str) else None
+
+        return found if found is not None else next(iter(self.captchas.values()))
+
+    def page_options(self) -> PageOptions:
+        """What the pages show, from the settings in force (``pages.*``)."""
+        settings = self.settings_now()
+        url = settings.get("pages.contact_url")
+
+        return PageOptions(
+            settings.boolean("pages.show_reason", False), url if isinstance(url, str) else None
+        )
+
+    def visitors(self) -> VisitorSource:
+        """What the middleware reads the client's address with (``WsgiMiddleware(visitors=...)``).
+
+        Behind ``build(trusted_edge=...)``, a function that builds the
+        ``VisitorFactory.for_edge()`` of the ranges in force in
+        ``edge_ranges``, again only when the Edge firewalls page changed
+        them; otherwise the ``VisitorFactory`` given to ``build()``.
+        """
+        return self._visitors
+
+    def ban_alerts(
+        self,
+        channels: AlertChannels,
+        throttle: AlertThrottle | None = None,
+        writer: AlertWriter | None = None,
+        report: Report | None = None,
+    ) -> SendBanAlerts:
+        """Alerts for the bans the events in ``notifications.events`` name, read on each ban.
+
+        Throttled by ``throttle`` when given (``SendBanAlerts.throttled()``).
+        Register its ``listeners()`` with the ``EventDispatcher`` given to
+        ``build(events=...)`` or ``firewall(events=...)``.
+        """
+
+        def kinds() -> list[str]:
+            return self.settings_now().strings("notifications.events")
+
+        if throttle is None:
+            return SendBanAlerts.unthrottled(channels, writer, kinds, report)
+
+        return SendBanAlerts.throttled(channels, throttle, writer, kinds, report)
 
     def prune_expired(self, events: EventDispatcherInterface | None = None) -> PruneExpired:
-        """The clean-up of expired rules and old logs, for a scheduled job."""
-        return PruneExpired(self.rules, self.logs, self.clock, events)
+        """The clean-up of expired rules and old logs, for a scheduled job (see ``prune()``)."""
+        return PruneExpired(self.rules, self.logs, self.clock, self._syncs_for(events))
+
+    def prune(self, events: EventDispatcherInterface | None = None) -> ExpiredPruned:
+        """Delete expired rules and the logs older than ``logs.retention_days`` (None keeps all).
+
+        What ``shieldon prune`` runs, daily from a scheduled job; the
+        retention is read from the settings in force, so the Settings
+        page's applies from the next run. Expired permanent bans start an
+        edge sync, as ``firewall()``'s do (in this call, not in the
+        background).
+        """
+        days = self.settings_now().nullable_integer("logs.retention_days", 30)
+
+        return self.prune_expired(events)(days)
+
+    def sync_edge(self, dry_run: bool = False) -> tuple[bool, dict[str, EdgeSyncResult]]:
+        """Push the permanent bans to the edge firewalls the settings switch on.
+
+        What ``shieldon edge-sync`` runs from a scheduled job, and the Edge
+        firewalls page's "Sync now": the providers, their credentials (the
+        ones the panel sealed opened with ``panel.secret_key``),
+        ``edge.dry_run``, ``edge.max_entries``, ``edge.never_block`` and
+        ``edge.skip_trusted_bots`` as the panel stored them. Returns whether
+        it was a dry run (``dry_run`` or ``edge.dry_run``) and each
+        provider's result. ValueError when no provider is switched on.
+        """
+        return self.edge_syncs.run(dry_run)
+
+    def _syncs_for(
+        self, events: EventDispatcherInterface | None, *, background: bool = False
+    ) -> EdgeSyncs:
+        """The edge syncs, telling ``events`` (or ``build(events=...)``) of every event."""
+        if events is None:
+            return self._background if background else self.edge_syncs
+
+        return self.edge_syncs.with_events(events, background=background)
 
     def panel_options(self) -> PanelOptions:
         """The panel's options; ConfigError without ``panel.secret_key``."""
@@ -239,6 +426,13 @@ def build(
     factories: Mapping[str, StageMaker | Stage] | None = None,
     resolver: HostnameResolver | None = None,
     schema: SettingsSchema | None = None,
+    edge_ranges: EdgeRangesSource | None = None,
+    trusted_edge: TrustedEdge | None = None,
+    edge_proxies: Sequence[str] = (),
+    trust_unix_socket: bool = False,
+    captchas: Mapping[str, CaptchaInterface] | None = None,
+    events: EventDispatcherInterface | None = None,
+    edge_http: EdgeHttp | None = None,
 ) -> Setup:
     """Every store ``config`` chooses, the firewall's pieces and the panel's options.
 
@@ -258,6 +452,21 @@ def build(
     one of Shieldon's own is built. ``resolver`` makes the DNS lookups of
     the trusted crawlers and the reverse DNS rule (``SystemResolver()``).
     ``schema`` is the editable settings' (``SettingsSchema.defaults()``).
+    ``edge_ranges`` is where the Edge firewalls page reads the edge
+    networks' ranges and keeps its edits, and the firewall reads them:
+    ``SqlEdgeRanges`` in the database (every server shares it), or
+    ``InMemoryEdgeRanges`` for the ``memory`` driver. ``trusted_edge`` is
+    the edge network the site is behind: ``Setup.visitors()`` then reads
+    the client's address from its header, trusting its ranges in force
+    (and ``edge_proxies``, your own load balancer between the two;
+    ``trust_unix_socket`` as ``VisitorFactory``), and the panel says so.
+    It replaces ``visitors``: ConfigError (key ``trusted_edge``) for both.
+    ``captchas`` are the CAPTCHA drivers the site gives, by name
+    ("image", "pow"...): ``Setup.guard()`` shows the one
+    ``captcha.driver`` names, and the Settings page offers only these.
+    ``events`` is told of the firewall's and the panel's events (the
+    alerts' ``EventDispatcher``). ``edge_http`` is how the edge firewalls
+    are reached (``UrllibEdgeHttp()``).
     The panel's Rule components page reorders and switches them, and
     turns on the components built there; ``Setup.firewall()`` runs them
     so (``Setup.pipeline``). Raises ConfigError (key ``stages``) when a
@@ -282,6 +491,8 @@ def build(
     policy: TwoFactorPolicyStore = (
         InMemoryTwoFactorPolicyStore() if db is None else SqlTwoFactorPolicyStore(db)
     )
+
+    logo: LogoStore = InMemoryLogoStore() if db is None else SqlLogoStore(db)
 
     if audit is None:
         audit = InMemoryAuditLog() if db is None else SqlAuditLog(db)
@@ -322,6 +533,15 @@ def build(
         ),
     )
     panel = config.panel
+
+    if edge_ranges is None:
+        edge_ranges = InMemoryEdgeRanges() if db is None else SqlEdgeRanges(db, clock)
+
+    source = _visitors(edge_ranges, trusted_edge, edge_proxies, trust_unix_socket, visitors)
+    captchas = dict(captchas or {})
+    http = edge_http if edge_http is not None else UrllibEdgeHttp()
+    box = None if panel.secret_key is None else PanelSecretBox(panel.secret_key)
+    syncs = EdgeSyncs(pipeline, EdgeSetup(http, box), rules, edge_state, clock, events=events)
     options = (
         None
         if panel.secret_key is None
@@ -345,10 +565,17 @@ def build(
             session_minutes=panel.session_minutes,
             secure_cookie=panel.secure_cookie,
             cookie_name=panel.cookie_name,
-            visitors=visitors if visitors is not None else VisitorFactory(),
+            visitors=source,
+            trusted_edge=trusted_edge,
+            captcha_drivers=tuple(captchas),
+            events=events,
+            edge_http=http,
+            secret_box=box,
             app_name=panel.app_name,
             locale=PanelLocale(panel.locale),
+            logo=logo,
             logo_url=panel.logo_url,
+            edge_ranges=edge_ranges,
             clock=clock,
             hasher=hasher if hasher is not None else PasswordHasher(),
             system=_facts(config),
@@ -372,8 +599,39 @@ def build(
         audit=audit,
         pipeline=pipeline,
         panel=options,
+        edge_ranges=edge_ranges,
+        edge_syncs=syncs,
+        trusted_edge=trusted_edge,
+        events=events,
+        captchas=captchas,
+        _visitors=source,
         _opened=opened,
+        _background=syncs.with_events(events, background=True),
     )
+
+
+def _visitors(
+    ranges: EdgeRangesSource,
+    edge: TrustedEdge | None,
+    proxies: Sequence[str],
+    unix: bool,
+    given: VisitorFactory | None,
+) -> VisitorSource:
+    """What the firewall and the panel read the client's address with."""
+    if edge is None:
+        return given if given is not None else VisitorFactory(trust_unix_socket=unix)
+
+    if given is not None:
+        msg = (
+            "trusted_edge: give the edge or a VisitorFactory of your own (visitors), "
+            "not both: the edge's factory is built from the ranges the panel edits."
+        )
+        raise ConfigError(msg, "trusted_edge")
+
+    try:
+        return EdgeVisitors(ranges, edge, proxies, trust_unix_socket=unix)
+    except ValueError as error:
+        raise ConfigError(f"edge_proxies: {error}", "edge_proxies") from error
 
 
 def _facts(config: ShieldonConfig) -> SystemFacts:

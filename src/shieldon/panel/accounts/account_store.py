@@ -40,6 +40,10 @@ class AccountStore(Protocol):
         """Change an account's name, role and permissions."""
         ...
 
+    def delete(self, account_id: int) -> None:
+        """Delete the account; nothing when there is no such account."""
+        ...
+
     def password(self, account_id: int) -> str | None:
         """The account's password hash; None when there is no such account."""
         ...

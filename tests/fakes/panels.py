@@ -29,6 +29,7 @@ from shieldon.contracts.edge_state_repository import EdgeStateRepository
 from shieldon.contracts.log_repository import LogRepository
 from shieldon.contracts.rule_repository import RuleRepository
 from shieldon.contracts.settings_repository import SettingsRepository
+from shieldon.edge.edge_response import EdgeResponse
 from shieldon.edge.edge_sync_result import EdgeSyncResult
 from shieldon.enums.action import Action
 from shieldon.enums.audit_actor_type import AuditActorType
@@ -36,6 +37,7 @@ from shieldon.enums.audit_event import AuditEvent
 from shieldon.enums.reason import Reason
 from shieldon.enums.role import Role
 from shieldon.enums.rule_type import RuleType
+from shieldon.http.edge_ranges import EdgeRanges
 from shieldon.inspection.stage import Stage
 from shieldon.logs.log_entry import LogEntry
 from shieldon.panel.accounts.account import Account
@@ -48,6 +50,7 @@ from shieldon.panel.audit.panel_audit import AuditLog
 from shieldon.panel.auth.in_memory_two_factor_policy_store import InMemoryTwoFactorPolicyStore
 from shieldon.panel.auth.panel_secret_box import PanelSecretBox
 from shieldon.panel.auth.password_hasher import PasswordHasher
+from shieldon.panel.firewall.edge_ranges_source import InMemoryEdgeRanges
 from shieldon.panel.options import PanelOptions
 from shieldon.panel.panel import Panel
 from shieldon.pipeline.pipeline_catalog import DEFAULT_STAGES, PipelineCatalog, StageMaker
@@ -185,6 +188,37 @@ def fake_cloudflare() -> FakeCloudflare:
     return cloudflare
 
 
+class FakeNetwork:
+    """The fake network of the cases: Cloudflare's Lists API and the published range lists.
+
+    As the contract README's "Replaying the cases" says: Cloudflare's
+    published list answers ``edge.published_ranges.cloudflare``, and
+    AWS's (``aws`` null) answers 503.
+    """
+
+    def __init__(self, cloudflare: FakeCloudflare) -> None:
+        self.cloudflare = cloudflare
+
+    def send(
+        self,
+        provider: str,
+        method: str,
+        url: str,
+        headers: Mapping[str, str] | None = None,
+        body: str = "",
+    ) -> EdgeResponse:
+        for edge, source in EdgeRanges.SOURCES.items():
+            if url == source:
+                published = SEED["edge"]["published_ranges"].get(edge)
+
+                if published is None:
+                    return EdgeResponse(503, "Service Unavailable")
+
+                return EdgeResponse(200, json.dumps({"success": True, "result": published}))
+
+        return self.cloudflare.send(provider, method, url, headers, body)
+
+
 def seed_accounts(
     store: AccountStore, hasher: PasswordHasher = FAST_HASHER, secret_key: str = SECRET_KEY
 ) -> None:
@@ -311,7 +345,8 @@ def make_panel(**options: Any) -> tuple[Panel, FrozenClock]:
             routes=options.get("routes"),
         )
 
-    options.setdefault("edge_http", fake_cloudflare())
+    options.setdefault("edge_http", FakeNetwork(fake_cloudflare()))
+    options.setdefault("edge_ranges", InMemoryEdgeRanges())
     options.setdefault("secure_cookie", False)
     options.setdefault(
         "two_factor_policy",

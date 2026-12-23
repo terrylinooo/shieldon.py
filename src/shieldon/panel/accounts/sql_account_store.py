@@ -88,6 +88,9 @@ class SqlAccountStore:
             (name, role.value, _json(permissions.to_list()), now, account_id),
         )
 
+    def delete(self, account_id: int) -> None:
+        self._db.run(f"DELETE FROM {self._table()} WHERE id = ?", (account_id,))
+
     def password(self, account_id: int) -> str | None:
         value = self._db.value(f"SELECT password FROM {self._table()} WHERE id = ?", (account_id,))
 

@@ -1,5 +1,6 @@
 """The entry point every platform calls once per request."""
 
+from collections.abc import Callable
 from typing import ClassVar, Final, final
 
 from shieldon import _php
@@ -20,6 +21,9 @@ from shieldon.rules.temporary_bans import TemporaryBans
 
 _VERSION: Final = version()
 
+# A ban policy, or a function that gives the one in force (None: no such bans).
+type BanSource[T] = T | Callable[[], T | None] | None
+
 
 @final
 class Firewall:
@@ -35,6 +39,11 @@ class Firewall:
     requested ban is stored, BanEscalated when RuleListRule made a ban
     permanent, then VisitorBlocked. A visitor let through costs no event and
     no clock read.
+
+    ``temporary_bans`` and ``requested_bans`` may each be a function that
+    returns the policy in force, or None for none: it is called for a
+    blocked visitor only, so a policy read from settings changed at run
+    time (``Setup.firewall()``) applies from the next request.
     """
 
     # The release of this package, as tagged and listed in CHANGELOG.md.
@@ -46,9 +55,9 @@ class Firewall:
         self,
         pipeline: Pipeline,
         events: EventDispatcherInterface | None = None,
-        temporary_bans: TemporaryBans | None = None,
+        temporary_bans: BanSource[TemporaryBans] = None,
         clock: Clock | None = None,
-        requested_bans: RequestedBans | None = None,
+        requested_bans: BanSource[RequestedBans] = None,
     ) -> None:
         """``clock`` defaults to the SystemClock."""
         self._pipeline = pipeline
@@ -84,18 +93,22 @@ class Firewall:
         if verdict.is_allowed():
             return verdict
 
-        if self._temporary_bans is not None:
-            ban = self._temporary_bans.ban(visitor, verdict)
+        temporary = _in_force(self._temporary_bans)
+
+        if temporary is not None:
+            ban = temporary.ban(visitor, verdict)
 
             if ban is not None:
-                verdict = self._temporary_bans.announce(verdict, ban)
+                verdict = temporary.announce(verdict, ban)
                 self._dispatch(IpBanned(ban, manual=False))
 
-        if self._requested_bans is not None:
-            requested = self._requested_bans.ban(visitor, verdict)
+        requested_bans = _in_force(self._requested_bans)
+
+        if requested_bans is not None:
+            requested = requested_bans.ban(visitor, verdict)
 
             if requested is not None:
-                verdict = self._requested_bans.announce(verdict, requested)
+                verdict = requested_bans.announce(verdict, requested)
                 self._dispatch(IpBanned(requested, manual=False))
 
         if self._events is not None:
@@ -112,3 +125,10 @@ class Firewall:
     def _dispatch(self, event: object) -> None:
         if self._events is not None:
             self._events.dispatch(event)
+
+
+def _in_force[T: (TemporaryBans, RequestedBans)](source: BanSource[T]) -> T | None:
+    if source is None or isinstance(source, TemporaryBans | RequestedBans):
+        return source
+
+    return source()

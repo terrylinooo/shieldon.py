@@ -262,7 +262,7 @@ A SQLite file:
 
 ```python
 from shieldon.config import ShieldonConfig, build
-from shieldon.middleware import AsgiMiddleware, Guard
+from shieldon.middleware import AsgiMiddleware
 
 from myapp import app, settings  # your ASGI application and its settings
 
@@ -276,9 +276,33 @@ shieldon = build(
 )
 shieldon.migrate()  # creates the tables that are missing; safe on every start
 
-app = AsgiMiddleware(app, Guard(shieldon.firewall()))
+app = AsgiMiddleware(app, shieldon.guard(), visitors=shieldon.visitors())
 panel = shieldon.asgi_panel()  # Starlette / FastAPI: app.mount("/shieldon", panel)
 ```
+
+`shieldon.guard()` is the middleware's `Guard` on `shieldon.firewall()`,
+with what the panel's Settings page stores read on each request: how long
+a challenged visitor stays banned (`bans.temporary_seconds`), the CAPTCHA
+(`captcha.driver`, among those you give `build(captchas={"image":
+ImageCaptcha(...), "pow": ...})`), and whether the blocked page shows the
+reason and a contact link (`pages.*`). Behind Cloudflare, CloudFront,
+Google's load balancer or Azure Front Door, give
+`build(trusted_edge=TrustedEdge.CLOUDFLARE)`: `shieldon.visitors()` then
+reads the client's address from the edge's header, trusting the edge's
+ranges as the panel's Edge firewalls page keeps them (in the database,
+so an edit applies to every server within a minute). Schedule the jobs
+that read the rest:
+
+```bash
+shieldon prune --config shieldon.json        # daily: expired rules, logs past logs.retention_days
+shieldon edge-sync --config shieldon.json    # every few minutes: the bans to the edge firewalls
+```
+
+(or `shieldon.prune()` and `shieldon.sync_edge()` from a job of your
+own). A permanent ban the firewall makes also starts an edge sync in the
+background when `edge.sync_on_change` is on, and `shieldon.ban_alerts(channels)`
+alerts for the events `notifications.events` names (register its
+`listeners()` with the `EventDispatcher` you give `build(events=...)`).
 
 `shieldon.firewall()` runs the PHP package's default stages (the IP rule,
 the stored rules, the trusted crawlers, the honeypot, the scanner probes,
@@ -444,20 +468,24 @@ code or a recovery code when two-factor authentication is on), keeps the
 session server-side behind an opaque cookie with a CSRF token, asks for the
 password again before sensitive changes (sudo mode), throttles password
 and code guessing, and serves the Account page: the password, two-factor
-authentication and recovery codes. It also serves the read-only pages: the
+authentication and recovery codes. It also serves the other pages: the
 dashboard, the rules, the firewall log, the audit log (kept in its own
 `panel_audit` table), the users, the settings and the System page with its
-health checks, and, read only, the Edge firewalls pages (each provider's
+health checks, and the Edge firewalls pages (each provider's
 test and blocklist, the edge networks' ranges) and the Rule components
 page (the pipeline, its order's findings, a request tester and the probes
 tester). The firewall `shieldon.firewall()` builds runs the stages as
 the Rule components page stores them, so what the dashboard and that page
 show is what the firewall runs; a panel given no pipeline
 (`PanelOptions(pipeline=...)`, which `build()` sets) cannot tell, and its
-System page says so. Changing rules, settings, users, edge ranges and
-components from the panel arrives in later stages; until then a change
-stored through the stores (`ArrangePipeline`, `UpdateSettings`) is in
-force on the next request. See
+System page says so. Every change the pages make (the rules, the
+settings, the logo, the users and the two-factor policy, the edge
+blocklist, ranges and sync, the pipeline and the components) goes
+through the same Core actions on the firewall's stores, so it is in force
+on the next request, in every process sharing the store. The REST API and
+the MCP server are not in this port yet. Its pages speak of this package (its
+settings, `ShieldonConfig`, its classes and commands), not of the PHP
+package it was copied from. See
 [PANEL.md](https://github.com/terrylinooo/shieldon.py/blob/main/PANEL.md) for
 the stages.
 

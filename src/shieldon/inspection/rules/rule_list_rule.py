@@ -61,7 +61,7 @@ class RuleListRule(DescribedStage):
             name="Stored rules",
             description=(
                 "Applies the allows and bans stored in the database: those made on the Rules "
-                "page, with the API or the ban command, and the temporary bans of challenged "
+                "page or in code (BanIp, AllowIp), and the temporary bans of challenged "
                 "visitors. An allowed address skips every later stage, a banned one is denied, "
                 "and a temporarily banned one is challenged until the ban ends or it passes the "
                 "CAPTCHA. One database lookup per request."

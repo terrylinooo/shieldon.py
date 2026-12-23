@@ -6,7 +6,7 @@ from typing import Any, Final, final
 from urllib.parse import quote
 
 from shieldon.http._uri import PATH_SAFE, QUERY_SAFE
-from shieldon.http.visitor_factory import VisitorFactory
+from shieldon.http.visitor_factory import VisitorFactory, VisitorSource
 from shieldon.inspection.visitor import Visitor
 from shieldon.middleware.guard import Guard, GuardResponse, GuardSource, SessionId
 
@@ -44,7 +44,9 @@ class AsgiMiddleware:
     already holds one (the middleware wrapped twice) is not inspected again.
 
     ``visitors`` builds the Visitor from the scope: give it your trusted
-    proxies (or ``VisitorFactory.for_edge()``), or the client IP is the
+    proxies (or ``VisitorFactory.for_edge()``), or a function returning
+    the one in force (``Setup.visitors()``, which follows the edge ranges
+    the panel edits), or the client IP is the
     scope's ``client``. ``session_id`` reads the visitor's session id from
     the scope, for the session filters. A request without a client address
     raises ValueError: the firewall cannot work without one (behind a proxy
@@ -57,12 +59,12 @@ class AsgiMiddleware:
         self,
         app: AsgiApp,
         guard: GuardSource,
-        visitors: VisitorFactory | None = None,
+        visitors: VisitorSource | None = None,
         session_id: SessionId | None = None,
     ) -> None:
         self._app = app
         self._guard = guard
-        self._visitors = visitors or VisitorFactory()
+        self._visitors: VisitorSource = visitors or VisitorFactory()
         self._session_id = session_id
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
@@ -113,7 +115,7 @@ class AsgiMiddleware:
     def _visitor(self, scope: Scope) -> Visitor:
         session = None if self._session_id is None else self._session_id(scope)
 
-        return self._visitors.from_asgi_scope(scope, session)
+        return VisitorFactory.of(self._visitors).from_asgi_scope(scope, session)
 
 
 async def _form(scope: Scope, receive: Receive) -> dict[str, str]:

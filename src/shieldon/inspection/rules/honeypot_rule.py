@@ -84,14 +84,15 @@ class HoneypotRule(DescribedStage):
             name="Honeypot",
             description=(
                 "Bans a client that requests one of the decoy URLs your front-end build hides "
-                "in its scripts, whatever the method: no person follows them, so only scanners "
-                "and bots that pull URLs out of scripts ask for them. The request is denied and "
-                "the address banned for a day by default; a browser's request made for another "
-                "site, such as an image on someone else's page, is denied but not banned unless "
-                "you switch that on. Keep it below the allow list, the stored rules and the "
-                "trusted crawlers, which let their visitors skip it; a client claiming to be a "
-                "crawler it could not verify is banned for 10 minutes at most. Does nothing "
-                "until the trap file exists. Checked in memory."
+                "in its scripts (made by TrapGenerator and written by TrapFile), whatever the "
+                "method: no person follows them, so only scanners and bots that pull URLs out "
+                "of scripts ask for them. The request is denied and the address banned for a "
+                "day by default; a browser's request made for another site, such as an image on "
+                "someone else's page, is denied but not banned unless you switch that on. Keep "
+                "it below the allow list, the stored rules and the trusted crawlers, which let "
+                "their visitors skip it; a client claiming to be a crawler it could not verify "
+                "is banned for 10 minutes at most. Does nothing until the trap file exists. "
+                "Checked in memory."
             ),
             kind=StageKind.RULE,
             verdicts=[Action.DENY],

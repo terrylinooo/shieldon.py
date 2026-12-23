@@ -1,4 +1,4 @@
-"""The panel's read-only pages of the firewall: the dashboard, the edge, the rules and the log."""
+"""The panel's reads of the firewall: the dashboard, the edge, the rules and the log."""
 
 from datetime import datetime
 from typing import Final, final
@@ -91,6 +91,8 @@ class FirewallApi:
             # panel still shows the setup.
             syncs = None
 
+        edge = firewall.trusted_edge
+
         return PanelResponse.json(
             200,
             {
@@ -99,9 +101,10 @@ class FirewallApi:
                 "max_entries": cap,
                 "problems": problems,
                 "syncs": syncs,
-                # This port has no trusted proxy preset: the VisitorFactory
-                # the site gives decides the client's address.
-                "trusted_proxy": None,
+                # The edge given to build(trusted_edge=...), whose ranges
+                # Setup.visitors() trusts; None when the site's own
+                # VisitorFactory decides the client's address.
+                "trusted_proxy": None if edge is None else edge.value,
             },
         )
 

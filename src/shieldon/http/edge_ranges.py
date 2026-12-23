@@ -158,7 +158,7 @@ class EdgeRanges:
         ``parse()`` refuses, a private, loopback, documentation or other
         special-purpose range (``EdgeSafety.RESERVED``) is refused, since no
         edge network connects from one; a load balancer of your own belongs
-        in the trusted proxies of the configuration instead.
+        in ``build(edge_proxies=...)`` instead.
 
         Raises ValueError when ``range`` is not a valid, public range an
         edge could connect from.
@@ -171,7 +171,7 @@ class EdgeRanges:
                 msg = (
                     f'"{_php.trim(range)}" is a private or special-purpose range ({reserved}), '
                     f"not an address {edge.label()} connects from; list a load balancer of "
-                    "your own in shieldon.trusted_proxies.proxies instead."
+                    "your own in build(edge_proxies=...) instead."
                 )
                 raise ValueError(msg)
 
@@ -213,15 +213,22 @@ class EdgeRanges:
 
     @staticmethod
     def write(
-        edge: TrustedEdge, ranges: Sequence[str], updated: str, source: str, directory: str
+        edge: TrustedEdge,
+        ranges: Sequence[str],
+        updated: str,
+        source: str,
+        directory: str,
+        edited: str | None = None,
     ) -> str:
         """Write ``ranges`` as ``edge``'s file in ``directory``, atomically.
 
         A temporary file renamed over the old one, readable by its owner and
-        group only (0640). Returns the file's path. Raises ValueError when a
-        range is invalid, RuntimeError when the file cannot be written.
+        group only (0640). ``edited`` is when an administrator last changed
+        them by hand, if ever (the admin panel's edits). Returns the file's
+        path. Raises ValueError when a range is invalid, RuntimeError when
+        the file cannot be written.
         """
-        contents = EdgeRanges.export(edge, _canonical(edge, ranges), updated, source)
+        contents = EdgeRanges.export(edge, _canonical(edge, ranges), updated, source, edited)
         file = EdgeRanges.file(edge, directory)
 
         if not os.path.isdir(directory):
@@ -253,12 +260,19 @@ class EdgeRanges:
         return file
 
     @staticmethod
-    def export(edge: TrustedEdge, ranges: Sequence[str], updated: str, source: str) -> str:
+    def export(
+        edge: TrustedEdge,
+        ranges: Sequence[str],
+        updated: str,
+        source: str,
+        edited: str | None = None,
+    ) -> str:
         """The JSON file that holds ``ranges``, as the shipped files are written.
 
-        ``ranges`` are canonical and sorted (``parse()``).
+        ``ranges`` are canonical and sorted (``parse()``); ``edited``, when
+        given, is kept as ``from_dict()`` reads it.
         """
-        document = {
+        document: dict[str, object] = {
             "_comment": (
                 f"{edge.value}: written by shieldon.http.edge_ranges.EdgeRanges.export(); "
                 "refresh it with EdgeRanges.parse() and EdgeRanges.write()."
@@ -267,6 +281,8 @@ class EdgeRanges:
             "source": source,
             "ranges": list(ranges),
         }
+        if edited is not None:
+            document["edited"] = edited
         return json.dumps(document, indent=4, ensure_ascii=False) + "\n"
 
     @staticmethod

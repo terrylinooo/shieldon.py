@@ -8,8 +8,9 @@ from collections.abc import Mapping, Sequence
 from shieldon import __version__
 from shieldon.cli.admin import AdminCommand, Console
 from shieldon.config.config_error import ConfigError
-from shieldon.config.setup import build
+from shieldon.config.setup import Setup, build
 from shieldon.config.shieldon_config import ShieldonConfig, read_file
+from shieldon.contracts.edge_http import EdgeHttp
 from shieldon.enums.database_driver import DatabaseDriver
 from shieldon.panel.accounts.accounts import Accounts
 from shieldon.panel.auth.password_hasher import PasswordHasher
@@ -60,6 +61,28 @@ def parser(*, storage_options: bool = True) -> argparse.ArgumentParser:
             "firewall's and the admin panel's. Safe to run on every deploy."
         ),
     )
+    sync = commands.add_parser(
+        "edge-sync",
+        parents=[storage],
+        help="push the permanent bans to the edge firewalls (schedule it)",
+        description=(
+            "Push the permanent bans to the edge firewalls switched on (Cloudflare, AWS "
+            "WAF, Google Cloud Armor, Azure WAF), with the edge settings and credentials "
+            "the panel stored. Schedule it, every few minutes."
+        ),
+    )
+    sync.add_argument(
+        "--dry-run", action="store_true", help="say what would change, change nothing"
+    )
+    commands.add_parser(
+        "prune",
+        parents=[storage],
+        help="delete expired rules and old log entries (schedule it daily)",
+        description=(
+            "Delete the expired rules and the log entries older than logs.retention_days, "
+            "as the panel's Settings page stores it. Schedule it daily."
+        ),
+    )
 
     return root
 
@@ -70,13 +93,15 @@ def main(
     console: Console | None = None,
     hasher: PasswordHasher | None = None,
     env: Mapping[str, str] | None = None,
+    edge_http: EdgeHttp | None = None,
 ) -> int:
     """Run the command with ``argv`` (the process's arguments by default); its exit status.
 
     The storage is the configuration of ``--config``, or a SQLite file of
     ``--database``, over the environment variables (``env``, the
-    process's by default). ``console`` and ``hasher`` are for tests: the
-    terminal and the default 600,000 rounds otherwise.
+    process's by default). ``console``, ``hasher`` and ``edge_http`` are
+    for tests: the terminal, the default 600,000 rounds and
+    ``UrllibEdgeHttp`` otherwise.
     """
     console = console or Console.terminal()
     arguments = parser().parse_args(argv)
@@ -104,7 +129,7 @@ def main(
         )
 
     path = config.database.path
-    creates = arguments.command == "migrate" or arguments.task == "create"
+    creates = arguments.command == "migrate" or getattr(arguments, "task", None) == "create"
 
     if path is not None and path != ":memory:" and not os.path.exists(path) and not creates:
         # SQLite would make an empty file at a mistyped path, and list no
@@ -116,7 +141,7 @@ def main(
             1,
         )
 
-    return _run(arguments, config, console, hasher)
+    return _run(arguments, config, console, hasher, edge_http=edge_http)
 
 
 def run(
@@ -125,6 +150,8 @@ def run(
     *,
     console: Console | None = None,
     hasher: PasswordHasher | None = None,
+    static_settings: Mapping[str, object] | None = None,
+    edge_http: EdgeHttp | None = None,
 ) -> int:
     """The command on ``config``, for a database the stock command cannot open; its exit status.
 
@@ -135,10 +162,21 @@ def run(
         objects = {"database.connection": connect}
         config = ShieldonConfig.from_file("shieldon.json", objects=objects)
         raise SystemExit(run(sys.argv[1:], config))
+
+    Give it the ``static_settings`` the site gives ``build()``, so
+    ``edge-sync`` and ``prune`` read the settings in force as the site
+    does (the stock command reads only the stored ones over the defaults).
     """
     arguments = parser(storage_options=False).parse_args(argv)
 
-    return _run(arguments, config, console or Console.terminal(), hasher)
+    return _run(
+        arguments,
+        config,
+        console or Console.terminal(),
+        hasher,
+        static_settings=static_settings,
+        edge_http=edge_http,
+    )
 
 
 def _config(arguments: argparse.Namespace, env: Mapping[str, str]) -> ShieldonConfig:
@@ -178,6 +216,9 @@ def _run(
     config: ShieldonConfig,
     console: Console,
     hasher: PasswordHasher | None,
+    *,
+    static_settings: Mapping[str, object] | None = None,
+    edge_http: EdgeHttp | None = None,
 ) -> int:
     if config.database.kind is DatabaseDriver.MEMORY and arguments.command == "admin":
         return _refuse(
@@ -188,29 +229,69 @@ def _run(
         )
 
     try:
-        setup = build(config, hasher=hasher)
+        setup = build(config, hasher=hasher, static_settings=static_settings, edge_http=edge_http)
     except ConfigError as error:
         return _refuse(console, str(error), 1)
 
     try:
-        tables = setup.migrate()
-
-        if arguments.command == "migrate":
-            console.stdout.write(
-                f"The tables are ready ({config.database.kind}): {', '.join(tables)}.\n"
-                if tables
-                else "The memory driver keeps everything in the process: no table to create.\n"
-            )
-
-            return 0
-
-        accounts = Accounts(setup.accounts, hasher or PasswordHasher(), setup.clock)
-
-        return AdminCommand(accounts, console).run(arguments)
+        return _command(arguments, setup, console, hasher)
     except (ValueError, sqlite3.Error) as error:
         return _refuse(console, str(error), 1)
     finally:
         setup.close()
+
+
+def _command(
+    arguments: argparse.Namespace, setup: Setup, console: Console, hasher: PasswordHasher | None
+) -> int:
+    """Run the command on ``setup``, its tables created first; its exit status."""
+    config = setup.config
+    tables = setup.migrate()
+
+    if arguments.command == "migrate":
+        console.stdout.write(
+            f"The tables are ready ({config.database.kind}): {', '.join(tables)}.\n"
+            if tables
+            else "The memory driver keeps everything in the process: no table to create.\n"
+        )
+
+        return 0
+
+    if arguments.command == "prune":
+        pruned = setup.prune()
+        console.stdout.write(
+            f"Deleted {pruned.rules} expired rules and {pruned.logs} old log entries.\n"
+        )
+
+        return 0
+
+    if arguments.command == "edge-sync":
+        return _edge_sync(setup, console, dry_run=arguments.dry_run)
+
+    accounts = Accounts(setup.accounts, hasher or PasswordHasher(), setup.clock)
+
+    return AdminCommand(accounts, console).run(arguments)
+
+
+def _edge_sync(setup: Setup, console: Console, *, dry_run: bool) -> int:
+    """Push the bans; 1 when a provider failed (its line says why), 0 otherwise."""
+    if not setup.edge_syncs.enabled():
+        console.stdout.write(
+            "No edge firewall is switched on (edge.drivers, or the panel's Edge firewalls "
+            "page): nothing to sync.\n"
+        )
+
+        return 0
+
+    dry_run, results = setup.sync_edge(dry_run)
+
+    if dry_run:
+        console.stdout.write("Dry run: nothing is changed.\n")
+
+    for result in results.values():
+        console.stdout.write(f"{'OK  ' if result.succeeded() else 'FAIL'} {result.summary()}\n")
+
+    return 0 if all(result.succeeded() for result in results.values()) else 1
 
 
 def _refuse(console: Console, message: str, status: int) -> int:

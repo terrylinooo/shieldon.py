@@ -125,16 +125,7 @@ class RunningPipeline:
         fit, InvalidComponent when a component switched on does not, and
         whatever building a stage raises.
         """
-        stored = self._settings.repository.all()
-        text = _canonical(stored)
-        resolved = self._resolved
-
-        if resolved is not None and resolved[0] == text:
-            settings = resolved[1]
-        else:
-            settings = self._settings.resolve(stored)
-            self._resolved = (text, settings)
-
+        text, settings = self._now()
         components = self._catalog.switched_on(settings)
         version = _version(
             text, _canonical([[component.id, component.to_dict()] for component in components])
@@ -159,6 +150,30 @@ class RunningPipeline:
             self._state = state
 
         return state
+
+    def settings_now(self) -> Settings:
+        """The settings in force now: the stored ones read again, resolved once per change.
+
+        What the pieces around the stages read on a request (the
+        temporary bans, the pages, the CAPTCHA driver, the alerts), so a
+        change the panel stores is in force on the next request as the
+        stages' are. Raises ValueError (InvalidSetting) when a stored
+        setting does not fit.
+        """
+        return self._now()[1]
+
+    def _now(self) -> tuple[str, Settings]:
+        stored = self._settings.repository.all()
+        text = _canonical(stored)
+        resolved = self._resolved
+
+        if resolved is not None and resolved[0] == text:
+            return resolved
+
+        resolved = (text, self._settings.resolve(stored))
+        self._resolved = resolved
+
+        return resolved
 
     def layout(self, settings: Settings | None = None) -> PipelineLayout:
         """The layout the firewall runs under ``settings`` (those in force by default).

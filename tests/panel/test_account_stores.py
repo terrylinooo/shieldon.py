@@ -316,3 +316,16 @@ def test_swaps_no_recovery_codes_that_changed_between_its_read_and_its_write(
 
     assert not store.swap_recovery(account_id, ("a", "b"), ("a",))
     assert store.two_factor(account_id).recovery == ("b",)
+
+
+def test_deletes_an_account_and_nothing_for_one_that_is_gone(store: AccountStore) -> None:
+    store.insert(new("ada", Role.OWNER), 1)
+    store.insert(new("alan"), 1)
+
+    store.delete(2)
+    store.delete(2)
+    store.delete(99)
+
+    assert [account.username for account in store.all()] == ["ada"]
+    assert store.find(2) is None
+    assert store.password(2) is None

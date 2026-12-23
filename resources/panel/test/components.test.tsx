@@ -165,9 +165,10 @@ describe('ComponentsPage', () => {
     expect(frequency).toHaveTextContent('Filter');
 
     expect(screen.getByRole('alert')).toHaveTextContent('The saved order or switches name components that are gone (component:9)');
-    expect(screen.getByText('The order is the one in static_settings until you save one here.')).toBeInTheDocument();
+    expect(screen.getByText('The order is the one given to build(stages=...) until you save one here.')).toBeInTheDocument();
     await userEvent.click(within(tabs()).getByRole('link', { name: /^About/ }));
     expect(screen.getByText(/Every component is switched off/)).toBeInTheDocument();
+    expect(screen.getByText(/^The stages given to build\(stages=\.\.\.\) set the default order and run switched on \(pipeline\.enabled and pipeline\.disabled in static_settings/)).toBeInTheDocument();
   });
 
   it('keeps how the pipeline works and the order check under About, marked when the order has findings', async () => {
@@ -213,7 +214,7 @@ describe('ComponentsPage', () => {
     const { fetcher } = api({}, pipeline({ stored: true }));
     await renderPanel('/components', fetcher);
 
-    expect(await screen.findByText('Saved here over config/shieldon.php: the order, if it moved, and the switches marked “Set here”. Everything else follows the configuration.')).toBeInTheDocument();
+    expect(await screen.findByText('Saved here over the defaults in code: the order, if it moved from the one given to build(stages=...), and the switches marked “Set here”. Everything else follows the configuration.')).toBeInTheDocument();
     await userEvent.click(within(tabs()).getByRole('link', { name: 'About' }));
     expect(screen.getByText('Nothing to fix in this order.')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).toBeNull();
@@ -303,7 +304,7 @@ describe('ComponentsPage', () => {
         disabled: ['rule_list', 'frequency'],
         version: 'v1',
       });
-      expect(screen.getByText('Saved here over config/shieldon.php: the order, if it moved, and the switches marked “Set here”. Everything else follows the configuration.')).toBeInTheDocument();
+      expect(screen.getByText('Saved here over the defaults in code: the order, if it moved from the one given to build(stages=...), and the switches marked “Set here”. Everything else follows the configuration.')).toBeInTheDocument();
     });
 
     it('shows why the server refused an order, and any other failure', async () => {
@@ -830,7 +831,7 @@ describe('what was saved over the configuration', () => {
     expect(within(await card('IP addresses')).queryByText('Set here')).toBeNull();
 
     await userEvent.click(screen.getByRole('button', { name: 'Back to the configuration' }));
-    expect(screen.getByText('Forget the order and the switches saved here? static_settings decides them again from the next request.')).toBeInTheDocument();
+    expect(screen.getByText('Forget the order and the switches saved here? From the next request the order given to build(stages=...) applies again, and the switches come from that list and static_settings.')).toBeInTheDocument();
     expect(screen.queryByText(/It also switches off/)).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(calls.some((call) => call.method === 'DELETE')).toBe(false);
@@ -841,9 +842,9 @@ describe('what was saved over the configuration', () => {
 
     fail = false;
     await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
-    expect(await screen.findByText('The pipeline follows static_settings again, from the next request.')).toBeInTheDocument();
+    expect(await screen.findByText('The pipeline follows the order given to build(stages=...) again, from the next request.')).toBeInTheDocument();
     expect(last(calls, 'DELETE', '/components/pipeline')?.body).toEqual({ version: 'v1' });
-    expect(screen.getByText('The order is the one in static_settings until you save one here.')).toBeInTheDocument();
+    expect(screen.getByText('The order is the one given to build(stages=...) until you save one here.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Back to the configuration' })).toBeNull();
     expect(screen.queryByText('Set here')).toBeNull();
   });

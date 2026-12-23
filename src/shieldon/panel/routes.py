@@ -40,8 +40,8 @@ class PanelRoute:
 
     ``Panel`` guards every route alike before its handler, in this order:
     the CSRF token (every method but GET and HEAD), ``auth``, each
-    ``permission``, ``sudo`` mode, then the ``throttle``. A later stage
-    adds an operation as one more row and its handler.
+    ``permission``, ``sudo`` mode, then the ``throttle``. An operation
+    served later (the REST API's) is one more row and its handler.
     """
 
     method: str
@@ -127,8 +127,9 @@ _IP: Final = re.compile(r"[0-9A-Fa-f:.]{2,45}")
 _EDGE: Final = re.compile(r"cloudflare|aws|google|azure")
 
 # The operations served so far, by stage: P1a the pages and the logo, P1b
-# signing in and the account, P2a and P2b the read-only pages. Each later
-# one is a row here, with its handler.
+# signing in and the account, P2a and P2b the pages' reads, P3 every change
+# the pages make. A fixed path comes before the parameter that would take
+# it (/api/components/pipeline before /api/components/{id}).
 ROUTES: Final = (
     _route("GET", "/login", "getLoginPage", "shell", "guest"),
     _route("GET", "/api/auth/session", "getSession", "session", "guest"),
@@ -193,11 +194,95 @@ ROUTES: Final = (
         permission="rules:view",
         parameters={"ip": _IP},
     ),
+    _route(
+        "POST", "/api/rules", "createRule", "create_rule", "signed_in", permission="rules:create"
+    ),
+    _route(
+        "PUT",
+        "/api/rules/{ip}",
+        "updateRule",
+        "update_rule",
+        "signed_in",
+        permission="rules:update",
+        parameters={"ip": _IP},
+    ),
+    _route(
+        "DELETE",
+        "/api/rules/{ip}",
+        "deleteRule",
+        "delete_rule",
+        "signed_in",
+        permission="rules:delete",
+        parameters={"ip": _IP},
+    ),
     _route("GET", "/api/logs", "listLogs", "logs", "signed_in", permission="logs:view"),
     _route("GET", "/api/audit", "listAudit", "audit", "signed_in", permission="audit:view"),
     _route("GET", "/api/users", "listUsers", "users", "signed_in", permission="users:view"),
     _route(
+        "POST",
+        "/api/users",
+        "createUser",
+        "create_user",
+        "signed_in",
+        permission="users:create",
+        sudo=True,
+    ),
+    # The policy's row before an account's, which takes any id.
+    _route(
+        "PUT",
+        "/api/users/two-factor-policy",
+        "updateTwoFactorPolicy",
+        "update_two_factor_policy",
+        "signed_in",
+        permission="users:update",
+        sudo=True,
+    ),
+    _route(
+        "PUT",
+        "/api/users/{id}",
+        "updateUser",
+        "update_user",
+        "signed_in",
+        permission="users:update",
+        sudo=True,
+    ),
+    _route(
+        "DELETE",
+        "/api/users/{id}",
+        "deleteUser",
+        "delete_user",
+        "signed_in",
+        permission="users:delete",
+        sudo=True,
+    ),
+    _route(
+        "PUT",
+        "/api/users/{id}/password",
+        "setUserPassword",
+        "set_user_password",
+        "signed_in",
+        permission="users:update",
+        sudo=True,
+    ),
+    _route(
+        "DELETE",
+        "/api/users/{id}/two-factor",
+        "resetUserTwoFactor",
+        "reset_user_two_factor",
+        "signed_in",
+        permission="users:update",
+        sudo=True,
+    ),
+    _route(
         "GET", "/api/settings", "getSettings", "settings", "signed_in", permission="settings:view"
+    ),
+    _route(
+        "PUT",
+        "/api/settings",
+        "updateSettings",
+        "update_settings",
+        "signed_in",
+        permission="settings:update",
     ),
     _route("GET", "/api/system", "getSystem", "system", "signed_in", permission="system:view"),
     _route(
@@ -222,6 +307,15 @@ ROUTES: Final = (
         parameters={"provider": _EDGE},
     ),
     _route(
+        "POST",
+        "/api/edge/sync",
+        "syncEdge",
+        "sync_edge",
+        "signed_in",
+        permission="edge:sync",
+        throttle=Throttle(limit=6, minutes=1, bucket="edge-sync"),
+    ),
+    _route(
         "GET",
         "/api/edge/blocklist/{provider}",
         "getEdgeBlocklist",
@@ -229,6 +323,24 @@ ROUTES: Final = (
         "signed_in",
         permission="edge:view",
         parameters={"provider": _EDGE},
+    ),
+    _route(
+        "POST",
+        "/api/edge/blocklist",
+        "addToEdgeBlocklist",
+        "add_to_edge_blocklist",
+        "signed_in",
+        permission="edge:create",
+        throttle=Throttle(limit=30, minutes=1, bucket="edge-blocklist"),
+    ),
+    _route(
+        "POST",
+        "/api/edge/blocklist/remove",
+        "removeFromEdgeBlocklist",
+        "remove_from_edge_blocklist",
+        "signed_in",
+        permission="edge:delete",
+        throttle=Throttle(limit=30, minutes=1, bucket="edge-blocklist"),
     ),
     _route(
         "GET",
@@ -248,6 +360,26 @@ ROUTES: Final = (
         parameters={"edge": _EDGE},
     ),
     _route(
+        "POST",
+        "/api/edge/ranges/{edge}",
+        "addEdgeRanges",
+        "add_edge_ranges",
+        "signed_in",
+        permission="edge:create",
+        throttle=Throttle(limit=30, minutes=1, bucket="edge-ranges"),
+        parameters={"edge": _EDGE},
+    ),
+    _route(
+        "DELETE",
+        "/api/edge/ranges/{edge}",
+        "removeEdgeRanges",
+        "remove_edge_ranges",
+        "signed_in",
+        permission="edge:delete",
+        throttle=Throttle(limit=30, minutes=1, bucket="edge-ranges"),
+        parameters={"edge": _EDGE},
+    ),
+    _route(
         "GET",
         "/api/edge/ranges/{edge}/check",
         "checkEdgeRange",
@@ -257,12 +389,57 @@ ROUTES: Final = (
         parameters={"edge": _EDGE},
     ),
     _route(
+        "POST",
+        "/api/edge/ranges/{edge}/reset",
+        "resetEdgeRanges",
+        "reset_edge_ranges",
+        "signed_in",
+        permission="edge:update",
+        throttle=Throttle(limit=30, minutes=1, bucket="edge-ranges"),
+        parameters={"edge": _EDGE},
+    ),
+    _route(
+        "POST",
+        "/api/edge/ranges/{edge}/refresh",
+        "refreshEdgeRanges",
+        "refresh_edge_ranges",
+        "signed_in",
+        permission="edge:update",
+        throttle=Throttle(limit=6, minutes=1, bucket="edge-refresh"),
+        parameters={"edge": _EDGE},
+    ),
+    _route(
         "GET",
         "/api/components",
         "getPipeline",
         "pipeline",
         "signed_in",
         permission="components:view",
+    ),
+    _route(
+        "POST",
+        "/api/components",
+        "createComponent",
+        "create_component",
+        "signed_in",
+        permission="components:create",
+    ),
+    # The pipeline's own rows before a component's, which take any id.
+    _route(
+        "PUT",
+        "/api/components/pipeline",
+        "arrangePipeline",
+        "arrange_pipeline",
+        "signed_in",
+        permission="components:update",
+    ),
+    _route(
+        "DELETE",
+        "/api/components/pipeline",
+        "resetPipeline",
+        "reset_pipeline",
+        "signed_in",
+        permission="components:update",
     ),
     _route(
         "POST",
@@ -301,6 +478,33 @@ ROUTES: Final = (
         permission="components:view",
         state_changing=False,
         throttle=Throttle(limit=60, minutes=1, bucket="components-probes"),
+    ),
+    _route(
+        "PUT",
+        "/api/components/{id}",
+        "updateComponent",
+        "update_component",
+        "signed_in",
+        permission="components:update",
+    ),
+    _route(
+        "DELETE",
+        "/api/components/{id}",
+        "deleteComponent",
+        "delete_component",
+        "signed_in",
+        permission="components:delete",
+    ),
+    _route(
+        "POST", "/api/logo", "uploadLogo", "upload_logo", "signed_in", permission="settings:update"
+    ),
+    _route(
+        "DELETE",
+        "/api/logo",
+        "deleteLogo",
+        "delete_logo",
+        "signed_in",
+        permission="settings:update",
     ),
     _route("GET", "/logo", "getLogo", "logo", "signed_in"),
     _route("GET", "/", "getShellHome", "shell", "signed_in"),

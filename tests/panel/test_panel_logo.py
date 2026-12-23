@@ -4,13 +4,8 @@ import pytest
 from tests.fakes.logo_files import LogoFiles
 
 from shieldon.branding.logo import Logo
-from shieldon.panel.logo.no_logo_store import NoLogoStore
+from shieldon.panel.logo.in_memory_logo_store import InMemoryLogoStore
 from shieldon.panel.logo.panel_logo import PanelLogo
-
-
-class Stored:
-    def get(self) -> Logo | None:
-        return Logo(LogoFiles.SVG)
 
 
 @pytest.mark.parametrize(
@@ -30,7 +25,7 @@ class Stored:
 def test_shows_a_configured_logo_only_when_it_is_a_url_or_a_path(
     configured: str | None, url: str | None
 ) -> None:
-    assert PanelLogo(NoLogoStore(), "/shieldon", configured).state() == {
+    assert PanelLogo(InMemoryLogoStore(), "/shieldon", configured).state() == {
         "url": url,
         "custom": False,
         "max_bytes": Logo.MAX_BYTES,
@@ -38,7 +33,9 @@ def test_shows_a_configured_logo_only_when_it_is_a_url_or_a_path(
 
 
 def test_the_uploaded_logo_comes_first() -> None:
-    state = PanelLogo(Stored(), "/admin", "https://cdn.example.com/a.png").state()
+    state = PanelLogo(
+        InMemoryLogoStore(Logo(LogoFiles.SVG)), "/admin", "https://cdn.example.com/a.png"
+    ).state()
 
     assert state["custom"] is True
     assert state["url"] == f"/admin/logo?v={Logo(LogoFiles.SVG).version()}"

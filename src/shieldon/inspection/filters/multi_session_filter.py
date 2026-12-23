@@ -60,7 +60,7 @@ class MultiSessionFilter(DescribedStage, Resettable):
             name="Sessions per client",
             description=(
                 "Challenges a client that opens more sessions than allowed, as bots dropping "
-                "their cookies do. Needs the session middleware to run before Shieldon's; "
+                "their cookies do. Needs the session_id reader given to Shieldon's middleware; "
                 "people behind one shared address share the limit. One counter write per "
                 "request with a session."
             ),

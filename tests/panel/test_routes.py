@@ -43,47 +43,46 @@ def test_every_route_is_a_contract_operation_with_its_fields() -> None:
         assert route.throttle == (None if throttle is None else Throttle(**throttle))
 
 
-# Stages P2a's and P2b's operations: the read-only pages, the edge's, the pipeline's.
-READ_ONLY = frozenset(
+# The operations that come with the REST API and the MCP server, a later
+# stage: the API keys, the REST API's docs and the approvals.
+LATER = frozenset(
     {
-        "getDashboard",
-        "getEdge",
-        "listRules",
-        "getRule",
-        "listLogs",
-        "listAudit",
-        "listUsers",
-        "getSettings",
-        "getSystem",
-        "runNetworkChecks",
-        "testEdgeProvider",
-        "getEdgeBlocklist",
-        "listEdgeRanges",
-        "getEdgeRanges",
-        "checkEdgeRange",
-        "getPipeline",
-        "checkPipeline",
-        "trialPipeline",
-        "getProbes",
-        "testProbe",
+        "listApiKeys",
+        "createApiKey",
+        "revokeApiKey",
+        "getApiDocs",
+        "getRestOpenApi",
+        "listApprovals",
+        "approveApproval",
+        "rejectApproval",
     }
 )
 
 
-def test_every_operation_of_the_pages_signing_in_and_the_account_has_a_route() -> None:
+def test_every_operation_but_the_rest_api_s_and_the_approvals_has_a_route() -> None:
     routed = {route.operation_id for route in ROUTES}
-    served = {
-        operation_id
-        for operation_id, (_, path, _) in operations().items()
-        if not path.startswith("/api/") or path.startswith(("/api/auth/", "/api/account"))
-    }
 
     # Stage P1a served the pages and the logo, P1b signing in and the
-    # account, P2a and P2b the read-only pages.
-    assert routed == served | READ_ONLY == SERVED
+    # account, P2a and P2b the read-only pages, P3 every change the pages
+    # make: the rules, the settings, the logo, the users, the edge, the
+    # pipeline and the components.
+    assert routed == set(operations()) - LATER == SERVED
     assert len({(route.method, route.path) for route in ROUTES}) == len(ROUTES)
     # The catch-all last, so that it never takes another route's path.
     assert ROUTES[-1].operation_id == "getShellPage"
+
+
+def test_a_fixed_path_comes_before_the_parameter_that_would_take_it() -> None:
+    def first(method: str, path: str) -> str:
+        return next(
+            r.operation_id for r in ROUTES if r.method == method and r.match(path) is not None
+        )
+
+    assert first("PUT", "/api/components/pipeline") == "arrangePipeline"
+    assert first("DELETE", "/api/components/pipeline") == "resetPipeline"
+    assert first("PUT", "/api/components/7") == "updateComponent"
+    assert first("PUT", "/api/users/two-factor-policy") == "updateTwoFactorPolicy"
+    assert first("PUT", "/api/users/7") == "updateUser"
 
 
 def test_matches_each_path_parameter_as_the_contract_s_pattern_says() -> None:

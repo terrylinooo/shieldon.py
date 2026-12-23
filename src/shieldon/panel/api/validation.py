@@ -94,6 +94,14 @@ def _decodable(data: object) -> bool:
     return True
 
 
+def items(value: object) -> list[object]:
+    """An ``array`` input's values, in order: a JSON object's, a list's; none for anything else."""
+    if isinstance(value, dict):
+        return list(value.values())
+
+    return list(value) if isinstance(value, list) else []
+
+
 def validate(data: Mapping[str, object], rules: Rules) -> dict[str, object]:
     """The fields of ``rules`` that ``data`` holds; Invalid when one breaks its rules.
 

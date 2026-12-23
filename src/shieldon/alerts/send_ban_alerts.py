@@ -21,6 +21,9 @@ from shieldon.events.ip_banned import IpBanned
 # Permanent bans only by default, as in 2.x.
 _DEFAULT_KINDS: Final[tuple[AlertKind, ...]] = (AlertKind.BAN_ESCALATED,)
 
+# The kinds, or a function that gives the event names in force on each ban.
+type Kinds = Iterable[AlertKind | str] | Callable[[], Iterable[str]]
+
 
 @final
 class SendBanAlerts:
@@ -51,21 +54,30 @@ class SendBanAlerts:
     With no channels, it does nothing, and touches no store.
     """
 
-    __slots__ = ("_channels", "_kinds", "_report", "_throttle", "_writer")
+    __slots__ = ("_channels", "_kinds", "_read", "_report", "_throttle", "_writer")
 
     def __init__(
         self,
         channels: AlertChannels,
         throttle: AlertThrottle | None,
         writer: AlertWriter,
-        kinds: Iterable[AlertKind | str],
+        kinds: Kinds,
         report: Report | None,
     ) -> None:
         """Prefer ``throttled()`` or ``unthrottled()``, which say whether a flood is held back.
 
         Raise InvalidAlertSetting when a kind is neither an ``AlertKind`` nor
-        one's value, and TypeError when ``kinds`` is one string.
+        one's value, and TypeError when ``kinds`` is one string. A function
+        for ``kinds`` is called on each ban and ``flush()``: the event names
+        it gives that are no kind of ban ("approval_requested", the
+        panel's) are skipped.
         """
+        self._read: Callable[[], Iterable[str]] | None = None
+
+        if callable(kinds):
+            self._read = kinds
+            kinds = ()
+
         if isinstance(kinds, str):
             msg = "The alert kinds must be a list of kinds, not one string."
             raise TypeError(msg)
@@ -95,7 +107,7 @@ class SendBanAlerts:
         channels: AlertChannels,
         throttle: AlertThrottle,
         writer: AlertWriter | None = None,
-        kinds: Iterable[AlertKind | str] = _DEFAULT_KINDS,
+        kinds: Kinds = _DEFAULT_KINDS,
         report: Report | None = None,
     ) -> Self:
         """Alerts held back by ``throttle``: one per kind and window, then a summary.
@@ -104,9 +116,10 @@ class SendBanAlerts:
         - ``kinds``: the kinds to alert about, as ``AlertKind`` members or
           their values ("ban_escalated", "temporary_ban", "manual_ban",
           "honeypot_ban", "probe_ban", "stage_ban"); permanent bans only by
-          default, as in 2.x.
+          default, as in 2.x; or a function that gives the names in force
+          (``Setup.ban_alerts()`` reads ``notifications.events``).
         - ``report``: receives each failure and the name of the channel, or
-          "@throttle" or "@writer".
+          "@throttle", "@writer" or "@settings" (the ``kinds`` function).
 
         Raise InvalidAlertSetting when a kind is unknown, so a typo never
         silences the alerts.
@@ -118,7 +131,7 @@ class SendBanAlerts:
         cls,
         channels: AlertChannels,
         writer: AlertWriter | None = None,
-        kinds: Iterable[AlertKind | str] = _DEFAULT_KINDS,
+        kinds: Kinds = _DEFAULT_KINDS,
         report: Report | None = None,
     ) -> Self:
         """An alert for every ban, for kinds a flood cannot cause, such as ``MANUAL_BAN`` alone.
@@ -134,7 +147,14 @@ class SendBanAlerts:
 
         kind = AlertKind.from_event(event)
 
-        if kind not in self._kinds:
+        try:
+            kinds = self._in_force()
+        except Exception as e:
+            # The settings could not be read: nothing is sent, the failure is reported.
+            self._report_failure(e, "@settings")
+            return
+
+        if kind not in kinds:
             return
 
         try:
@@ -168,7 +188,13 @@ class SendBanAlerts:
             return
 
         try:
-            due = [] if self._throttle is None else self._throttle.due(self._kinds)
+            kinds = self._in_force()
+        except Exception as e:
+            self._report_failure(e, "@settings")
+            return
+
+        try:
+            due = [] if self._throttle is None else self._throttle.due(kinds)
         except Exception as e:
             self._report_failure(e, "@throttle")
             return
@@ -179,6 +205,16 @@ class SendBanAlerts:
     def listeners(self) -> dict[type, list[Listener]]:
         """This listener for the events it handles, for ``EventDispatcher``."""
         return {IpBanned: [self], BanEscalated: [self]}
+
+    def _in_force(self) -> tuple[AlertKind, ...]:
+        """The kinds alerted about now: those given, or those the function gives."""
+        if self._read is None:
+            return self._kinds
+
+        names = self._read()
+        found = (_php.try_from(AlertKind, name) for name in names if isinstance(name, str))
+
+        return tuple(dict.fromkeys(kind for kind in found if kind is not None))
 
     def _deliver(self, write: Callable[[], Alert]) -> None:
         try:

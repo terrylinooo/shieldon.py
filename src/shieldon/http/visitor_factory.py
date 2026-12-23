@@ -1,7 +1,7 @@
 """Builds a Visitor from a WSGI environ, an ASGI scope, server params or a plain request."""
 
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from typing import Any, Final, Self, final
 from urllib.parse import quote
 
@@ -25,6 +25,10 @@ _ASCII: Final = "".join(map(chr, range(128)))
 _SCHEME: Final = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+-.")
 _DIGITS: Final = frozenset("0123456789")
 _CONTROL_TO_UNDERSCORE: Final = str.maketrans(dict.fromkeys([*range(32), 127], "_"))
+
+# What the middleware and the panel take: a factory, or a function that gives
+# the one in force (``Setup.visitors()``, which follows the edge's ranges).
+type VisitorSource = VisitorFactory | Callable[[], VisitorFactory]
 
 
 @final
@@ -90,6 +94,11 @@ class VisitorFactory:
         self._forwarded_header = _php.lower(forwarded_header)
         self._trailing_hops = trailing_hops
         self._trust_unix_socket = trust_unix_socket
+
+    @staticmethod
+    def of(source: VisitorSource) -> "VisitorFactory":
+        """The factory ``source`` gives: itself, or what the function returns now."""
+        return source if isinstance(source, VisitorFactory) else source()
 
     @classmethod
     def for_edge(

@@ -96,6 +96,10 @@ class InMemoryAccountStore:
                 row.account = replace(row.account, name=name, role=role, permissions=permissions)
                 row.updated_at = now
 
+    def delete(self, account_id: int) -> None:
+        with self._lock:
+            self._rows.pop(account_id, None)
+
     def password(self, account_id: int) -> str | None:
         with self._lock:
             row = self._rows.get(account_id)

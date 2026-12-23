@@ -20,11 +20,17 @@ from shieldon.panel.audit.sql_audit_log import SqlAuditLog
 from shieldon.panel.auth.in_memory_two_factor_policy_store import InMemoryTwoFactorPolicyStore
 from shieldon.panel.auth.sql_two_factor_policy_store import SqlTwoFactorPolicyStore
 from shieldon.panel.auth.two_factor_policy_store import TwoFactorPolicyStore
+from shieldon.panel.firewall.edge_ranges_source import (
+    EdgeRangesSource,
+    InMemoryEdgeRanges,
+    ShippedEdgeRanges,
+)
 from shieldon.panel.limits.in_memory_limit_store import InMemoryLimitStore
 from shieldon.panel.limits.limit_store import LimitStore
 from shieldon.panel.limits.sql_limit_store import SqlLimitStore
+from shieldon.panel.logo.in_memory_logo_store import InMemoryLogoStore
 from shieldon.panel.logo.logo_store import LogoStore
-from shieldon.panel.logo.no_logo_store import NoLogoStore
+from shieldon.panel.logo.sql_logo_store import SqlLogoStore
 from shieldon.panel.sessions.cache_session_store import CacheSessionStore
 from shieldon.panel.sessions.in_memory_session_store import InMemorySessionStore
 from shieldon.panel.sessions.session_store import SessionStore
@@ -40,21 +46,25 @@ __all__ = [
     "AuditQuery",
     "AuditRecord",
     "CacheSessionStore",
+    "EdgeRangesSource",
     "InMemoryAccountStore",
     "InMemoryAuditLog",
+    "InMemoryEdgeRanges",
     "InMemoryLimitStore",
+    "InMemoryLogoStore",
     "InMemorySessionStore",
     "InMemoryTwoFactorPolicyStore",
     "LimitStore",
     "LogoStore",
     "NoAudit",
-    "NoLogoStore",
     "PanelAudit",
     "PanelSchema",
     "SessionStore",
+    "ShippedEdgeRanges",
     "SqlAccountStore",
     "SqlAuditLog",
     "SqlLimitStore",
+    "SqlLogoStore",
     "SqlSessionStore",
     "SqlTwoFactorPolicyStore",
     "SystemFacts",

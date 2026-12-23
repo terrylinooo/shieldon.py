@@ -101,6 +101,47 @@ class Accounts:
 
         return account
 
+    def update(
+        self, account: Account, name: str, role: Role, permissions: Permissions | None = None
+    ) -> Account:
+        """Change the account's name, role and permissions (None: the role's preset).
+
+        Raise AccountError for a name too long, or for the last Owner given
+        another role.
+        """
+        name = self._name(name, account.username)
+
+        if role is not Role.OWNER:
+            self._unless_last_owner(
+                account,
+                "role",
+                "The last Owner cannot be given another role: make someone else an Owner first.",
+            )
+
+        self._store.update(account.id, name, role, role.grant(permissions), self._now())
+
+        return self._store.find(account.id) or account
+
+    def delete(self, account: Account) -> None:
+        """Delete the account; its sessions end. AccountError for the last Owner."""
+        self._unless_last_owner(
+            account,
+            "account",
+            "The last Owner cannot be deleted: make someone else an Owner first.",
+        )
+        self._store.delete(account.id)
+
+    def _unless_last_owner(self, account: Account, field: str, message: str) -> None:
+        """AccountError when ``account`` is the one Owner left.
+
+        PHP holds the Owners' rows locked in a transaction meanwhile; here
+        two Owners removing each other at the same moment can both pass.
+        """
+        current = self._store.find(account.id)
+
+        if current is not None and current.role is Role.OWNER and self._store.owners() <= 1:
+            raise AccountError(field, message)
+
     def set_password(self, account: Account, password: str) -> None:
         """Raise AccountError when the password is too short or too long.
 

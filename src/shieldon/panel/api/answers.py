@@ -145,3 +145,27 @@ def invalid(errors: dict[str, list[str]]) -> PanelResponse:
         message += f" (and {more} more error{'s' if more > 1 else ''})"
 
     return PanelResponse.json(422, {"message": message, "errors": errors})
+
+
+def not_found() -> PanelResponse:
+    """404 as the router answers a JSON request: an empty message."""
+    return PanelResponse.json(404, {"message": ""})
+
+
+def forbidden(permission: str) -> PanelResponse:
+    """403 naming the permission missing (PHP: PanelAuth::authorize)."""
+    return PanelResponse.json(
+        403,
+        {
+            "message": "You do not have permission to do this.",
+            "reason": "forbidden",
+            "permission": permission,
+        },
+    )
+
+
+def confirm() -> PanelResponse:
+    """423: the password is to be confirmed first, sudo mode (PHP: RequireConfirmation)."""
+    return PanelResponse.json(
+        423, {"message": "Confirm your password to continue.", "reason": "confirm"}
+    )

@@ -10,6 +10,8 @@ the header and body rules, and every answer checked against
 ``openapi.json`` (a documented status, a body that fits its schema).
 """
 
+import base64
+import hashlib
 import json
 import re
 from dataclasses import dataclass, field
@@ -28,7 +30,9 @@ from shieldon.panel.response import PanelResponse
 
 OPENAPI: Final[dict[str, Any]] = json.loads((CONTRACT / "openapi.json").read_text(encoding="utf-8"))
 # The operations served so far: stage P1a's pages and logo, P1b's sign-in and
-# account, P2a's and P2b's read-only pages.
+# account, P2a's and P2b's read-only pages, P3's changes (every operation but
+# the REST API's keys and docs and the approvals, which come with the REST
+# API and MCP).
 SERVED: Final = frozenset(
     {
         "getLoginPage",
@@ -66,6 +70,30 @@ SERVED: Final = frozenset(
         "trialPipeline",
         "getProbes",
         "testProbe",
+        "arrangePipeline",
+        "resetPipeline",
+        "createComponent",
+        "updateComponent",
+        "deleteComponent",
+        "updateSettings",
+        "createRule",
+        "updateRule",
+        "deleteRule",
+        "syncEdge",
+        "addToEdgeBlocklist",
+        "removeFromEdgeBlocklist",
+        "addEdgeRanges",
+        "removeEdgeRanges",
+        "resetEdgeRanges",
+        "refreshEdgeRanges",
+        "uploadLogo",
+        "deleteLogo",
+        "createUser",
+        "updateUser",
+        "deleteUser",
+        "setUserPassword",
+        "resetUserTwoFactor",
+        "updateTwoFactorPolicy",
     }
 )
 COMPARED: Final = (
@@ -93,20 +121,38 @@ _BOOTSTRAP: Final = re.compile(
     r'<script type="application/json" id="shieldon-panel-config">(.*?)</script>', re.S
 )
 _REQUEST_PLACEHOLDER: Final = re.compile(r"<(capture|totp):([A-Za-z0-9_]+)>")
-# The built-in stages' descriptions that name the PHP package's commands and
-# Blade component (PORTING.md, "Stage descriptions naming Laravel"): the
-# cases record PHP's words, this port answers its own (PANEL.md, "Pending
-# upstream"). Each is held to the PHP words it replaces, so that a change
-# upstream fails here rather than passing unseen: by stage id, PHP's part
-# and this port's.
-PORT_DESCRIPTIONS: Final = {
-    "rule_list": ("with the API or shieldon:ban,", "with the API or the ban command,"),
-    "honeypot": (" (made by shieldon:honeypot generate)", ""),
-    "cookie": (
-        "Needs <x-shieldon::cookie-script /> in your layout",
-        "Needs the cookie script in your layout",
-    ),
+# The steps whose recorded answer is the PHP package's own slip, each with
+# what this port answers in its place (dotted paths into the body) and why;
+# PANEL.md lists them, to be fixed in the contract upstream.
+UPSTREAM_SLIPS: Final[dict[tuple[str, str, int], dict[str, object]]] = {
+    # The dashboard after captcha.driver was stored as "image": PHP's
+    # DashboardController reads the Settings singleton its app resolved on
+    # an earlier request of the same process, so the recording says "pow",
+    # the value before. The firewall runs "image" from the next request, and
+    # so does this port's dashboard.
+    ("updateSettings", "default", 1): {"status.captcha_driver": "image"},
 }
+
+
+BOUNDARY: Final = "shieldon-contract-boundary"
+
+
+def multipart(fields: dict[str, Any]) -> bytes:
+    """A ``multipart/form-data`` body of the step's files (``{"filename", "base64"}``)."""
+    parts = b""
+
+    for name, file in fields.items():
+        parts += (
+            (
+                f"--{BOUNDARY}\r\n"
+                f'Content-Disposition: form-data; name="{name}"; filename="{file["filename"]}"\r\n'
+                "Content-Type: application/octet-stream\r\n\r\n"
+            ).encode()
+            + base64.b64decode(file["base64"])
+            + b"\r\n"
+        )
+
+    return parts + f"--{BOUNDARY}--\r\n".encode()
 
 
 def cases() -> list[Path]:
@@ -172,6 +218,10 @@ class Client:
         if "body" in spec:
             headers["content-type"] = "application/json"
             body = json.dumps(self.filled(spec["body"])).encode("utf-8")
+
+        if "multipart" in spec:
+            headers["content-type"] = f"multipart/form-data; boundary={BOUNDARY}"
+            body = multipart(spec["multipart"])
 
         headers.update({name.lower(): value for name, value in spec.get("headers", {}).items()})
 
@@ -256,12 +306,13 @@ def replay(case: dict[str, Any], steps: int | None = None) -> Client:
     """Run ``case``'s steps (its first ``steps``) on a fresh panel; AssertionError on a miss."""
     client = start(case)
 
-    for step in case["steps"][:steps]:
+    for index, step in enumerate(case["steps"][:steps]):
         client.clock.advance(step.get("advance", 0))
+        expected = corrected(case, index, step["expected"])
 
         for _ in range(step.get("repeat", 1)):
             response = client.send(step["request"])
-            check(step["operationId"], response, step["expected"])
+            check(step["operationId"], response, expected)
 
         answer = json.loads(response.body) if response.body.startswith(b"{") else None
 
@@ -269,6 +320,28 @@ def replay(case: dict[str, Any], steps: int | None = None) -> Client:
             client.captured[name] = _dig(answer, path)
 
     return client
+
+
+def corrected(case: dict[str, Any], index: int, expected: dict[str, Any]) -> dict[str, Any]:
+    """The step's expected answer, with this port's in place of a PHP slip (``UPSTREAM_SLIPS``)."""
+    slips = UPSTREAM_SLIPS.get((case["operationId"], case["variant"], index))
+
+    if slips is None:
+        return expected
+
+    body = json.loads(json.dumps(expected["body"]))
+
+    for path, value in slips.items():
+        *parents, last = path.split(".")
+        target = body
+
+        for part in parents:
+            target = target[part]
+
+        assert last in target, f"{case['operationId']}: {path} is not in the recorded body"
+        target[last] = value
+
+    return {**expected, "body": body}
 
 
 def check(operation: str, response: PanelResponse, expected: dict[str, Any]) -> None:
@@ -302,24 +375,46 @@ def check(operation: str, response: PanelResponse, expected: dict[str, Any]) -> 
 
     if "body" in expected:
         actual_body = json.loads(response.body)
-        wanted = port_words(expected["body"]) if "stages" in expected["body"] else expected["body"]
+        wanted = (
+            own_descriptions(expected["body"])
+            if answers_pipeline(operation, response.status)
+            else expected["body"]
+        )
         assert matches(actual_body, wanted), (operation, actual_body)
 
     if expected.get("empty"):
         assert response.body == b"", operation
 
+    if "bytes" in expected:
+        assert len(response.body) == expected["bytes"]["length"], operation
+        assert hashlib.sha256(response.body).hexdigest() == expected["bytes"]["sha256"], operation
 
-def port_words(body: dict[str, Any]) -> dict[str, Any]:
-    """``getPipeline``'s recorded body with this port's words in ``PORT_DESCRIPTIONS``."""
-    stages = []
 
-    for stage in body["stages"]:
-        if stage["id"] in PORT_DESCRIPTIONS:
-            php, port = PORT_DESCRIPTIONS[stage["id"]]
-            assert php in stage["description"], f"{stage['id']}: the PHP words changed"
-            stages.append({**stage, "description": stage["description"].replace(php, port)})
-        else:
-            stages.append(stage)
+def answers_pipeline(operation: str, status: int) -> bool:
+    """Whether ``openapi.json`` gives the operation a ``Pipeline`` body for that status."""
+    for item in OPENAPI["paths"].values():
+        for spec in item.values():
+            if isinstance(spec, dict) and spec.get("operationId") == operation:
+                answer = spec["responses"].get(str(status), {})
+                schema = answer.get("content", {}).get("application/json", {}).get("schema", {})
+
+                return bool(schema.get("$ref") == "#/components/schemas/Pipeline")
+
+    return False
+
+
+def own_descriptions(body: dict[str, Any]) -> dict[str, Any]:
+    """A ``Pipeline`` body with each built-in or app stage's description as any string.
+
+    ``PipelineStage.description`` is ``x-shieldon-ecosystem``: the cases
+    record the PHP package's words as the reference, a component's (source
+    "panel") compares as recorded, and the others are this port's own
+    (contract README, "What is compared").
+    """
+    stages = [
+        stage if stage.get("source") == "panel" else {**stage, "description": "<any:string>"}
+        for stage in body["stages"]
+    ]
 
     return {**body, "stages": stages}
 

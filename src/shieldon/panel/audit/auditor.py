@@ -41,6 +41,7 @@ class Auditor:
         actor: AuditActor,
         target: str | None = None,
         *,
+        before: dict[str, object] | None = None,
         after: dict[str, object] | None = None,
     ) -> None:
         record = AuditRecord(
@@ -50,6 +51,7 @@ class Auditor:
             ip=call.request.client_ip or None,
             user_agent=call.request.header("user-agent"),
             at=Timestamp.of(self._clock.now()),
+            before=before,
             after=after,
         )
 

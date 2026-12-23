@@ -7,6 +7,7 @@ from urllib.parse import parse_qsl
 from wsgiref.types import StartResponse, WSGIEnvironment
 
 from shieldon.http._uri import native_bytes
+from shieldon.http.visitor_factory import VisitorFactory
 from shieldon.panel.options import PanelOptions
 from shieldon.panel.panel import Panel
 from shieldon.panel.request import PanelRequest
@@ -68,7 +69,7 @@ class WsgiPanel:
             query=query,
             headers=headers,
             body=_body(environ),
-            client_ip=self._panel.options.visitors.client_ip_from(
+            client_ip=VisitorFactory.of(self._panel.options.visitors).client_ip_from(
                 str(environ.get("REMOTE_ADDR", "")), headers
             ),
         )

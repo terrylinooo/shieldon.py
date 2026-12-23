@@ -415,7 +415,9 @@ def test_only_secrets_provides_randomness(name: str, tree: ast.Module) -> None:
 
 @pytest.mark.parametrize(("name", "tree"), list(modules()))
 def test_only_the_middleware_uses_the_middleware(name: str, tree: ast.Module) -> None:
-    if not in_middleware_package(name):
+    # The configuration assembles the middleware's Guard from the settings
+    # in force (Setup.guard()), as Laravel's service provider does.
+    if not in_middleware_package(name) and not in_package(name, "config"):
         assert middleware_imports(tree) == [], f"{name} imports {MIDDLEWARE}"
 
 

@@ -3,7 +3,7 @@
 import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Any, Final, final
+from typing import Any, Final, cast, final
 from urllib.parse import parse_qsl
 
 from shieldon import _php
@@ -24,6 +24,8 @@ type FormOptionsFactory = Callable[[Visitor, bool], FormOptions]
 type SessionId = Callable[[Mapping[str, Any]], str | None]
 # What the adapters take: one Guard, or a function that gives the one in force.
 type GuardSource = Guard | Callable[[], Guard]
+# A CAPTCHA, or a function that gives the one in force (None: none).
+type CaptchaSource = CaptchaInterface | Callable[[], CaptchaInterface | None]
 
 _MAX_FIELDS: Final = 100
 # Laravel's ReturnPath: a path from the root, not "//" or "/\", with no backslash,
@@ -80,6 +82,10 @@ class Guard:
     Every page goes out with ``Cache-Control: no-store``, so no cache keeps
     one for other visitors. ``form_options`` gives the CAPTCHA its language,
     texts and CSP nonce per visitor; ``pages`` draws the pages.
+
+    ``captcha`` may be a function that returns the CAPTCHA in force (None
+    for none), called on each request that may need it: ``Setup.guard()``
+    gives one that follows the ``captcha.driver`` the panel stores.
     """
 
     # Where the challenge form posts to by default (Laravel's shieldon/challenge route).
@@ -93,13 +99,13 @@ class Guard:
     # Where the adapters put the verdict: the WSGI environ, the ASGI scope's "state".
     VERDICT: Final = "shieldon.verdict"
 
-    __slots__ = ("_challenge_path", "_challenger", "_firewall", "_form_options", "_pages")
+    __slots__ = ("_captcha", "_challenge_path", "_firewall", "_form_options", "_pages", "_resolve")
 
     def __init__(
         self,
         firewall: Firewall,
         *,
-        captcha: CaptchaInterface | None = None,
+        captcha: CaptchaSource | None = None,
         resolve: ResolveChallenge | None = None,
         form_options: FormOptionsFactory | None = None,
         pages: Pages | None = None,
@@ -127,7 +133,8 @@ class Guard:
             raise ValueError(msg)
 
         self._firewall = firewall
-        self._challenger = None if captcha is None or resolve is None else (captcha, resolve)
+        self._captcha = _captcha_source(captcha)
+        self._resolve = resolve
         self._form_options = form_options or _default_options
         self._pages: Pages = pages or DefaultPages()
         self._challenge_path = challenge_path
@@ -148,9 +155,9 @@ class Guard:
         inspected as any other.
         """
         return (
-            self._challenger is not None
-            and method.upper() == "POST"
+            method.upper() == "POST"
             and path == self._challenge_path
+            and self._challenger() is not None
         )
 
     @staticmethod
@@ -190,8 +197,10 @@ class Guard:
             msg = "An allowed visitor goes on to the application: there is no answer to send."
             raise ValueError(msg)
 
-        if verdict.action is Action.CHALLENGE and self._challenger is not None:
-            captcha, _ = self._challenger
+        challenger = self._challenger() if verdict.action is Action.CHALLENGE else None
+
+        if challenger is not None:
+            captcha, _ = challenger
             return self._challenge_page(captcha, visitor, verdict, _return_path(target), base)
 
         return self._blocked(verdict)
@@ -203,11 +212,13 @@ class Guard:
         ``respond()``. Raises ValueError without a CAPTCHA: there is no
         form to answer then (``is_challenge_form()`` is false).
         """
-        if self._challenger is None:
+        challenger = self._challenger()
+
+        if challenger is None:
             msg = "There is no challenge form without a CAPTCHA."
             raise ValueError(msg)
 
-        captcha, resolve = self._challenger
+        captcha, resolve = challenger
         return_to = _return_path(form.get(self.RETURN_FIELD))
 
         if resolve(visitor, captcha, form) is ChallengeOutcome.FAILED:
@@ -215,6 +226,15 @@ class Guard:
 
         # Passed, or denied: back to the page, where the firewall shows the blocked page.
         return GuardResponse(303, (("Location", _location(return_to)), *_NO_STORE), b"")
+
+    def _challenger(self) -> tuple[CaptchaInterface, ResolveChallenge] | None:
+        """The CAPTCHA in force and what checks its answers, or None without one."""
+        captcha = self._captcha()
+
+        if captcha is None or self._resolve is None:
+            return None
+
+        return captcha, self._resolve
 
     def _challenge_page(
         self,
@@ -245,6 +265,16 @@ class Guard:
 
 
 _NO_STORE: Final = (("Cache-Control", "no-store"),)
+
+
+def _captcha_source(captcha: CaptchaSource | None) -> Callable[[], CaptchaInterface | None]:
+    """``captcha`` as a function: a CAPTCHA has a ``form()``, a function gives one."""
+    if captcha is None or hasattr(captcha, "form"):
+        fixed = cast(CaptchaInterface | None, captcha)
+
+        return lambda: fixed
+
+    return captcha
 
 
 def _html(status: int, page: str, verdict: Verdict | None) -> GuardResponse:

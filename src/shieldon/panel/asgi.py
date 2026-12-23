@@ -5,6 +5,7 @@ from collections.abc import Awaitable, Callable, MutableMapping
 from typing import Any, final
 from urllib.parse import parse_qsl
 
+from shieldon.http.visitor_factory import VisitorFactory
 from shieldon.panel.options import PanelOptions
 from shieldon.panel.panel import Panel
 from shieldon.panel.request import PanelRequest
@@ -92,7 +93,9 @@ class AsgiPanel:
             query=query,
             headers=headers,
             body=await _body(receive),
-            client_ip=self._panel.options.visitors.client_ip_from(remote, headers),
+            client_ip=VisitorFactory.of(self._panel.options.visitors).client_ip_from(
+                remote, headers
+            ),
         )
 
 

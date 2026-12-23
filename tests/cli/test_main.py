@@ -2,6 +2,7 @@
 
 import io
 import sqlite3
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -10,7 +11,10 @@ from tests.fakes.scripted_connection import ScriptedConnection
 
 from shieldon.cli.admin import Console
 from shieldon.cli.main import main, run
-from shieldon.config import DatabaseConfig, ShieldonConfig
+from shieldon.config import DatabaseConfig, ShieldonConfig, build
+from shieldon.enums.action import Action
+from shieldon.enums.reason import Reason
+from shieldon.logs.log_entry import LogEntry
 
 PASSWORD = "a long enough password"  # noqa: S105 -- a sample
 
@@ -283,3 +287,60 @@ def test_says_when_the_connection_cannot_be_used() -> None:
 def test_uses_the_terminal_by_default(capsys: pytest.CaptureFixture[str]) -> None:
     assert run(["migrate"], ShieldonConfig()) == 0
     assert "no table to create" in capsys.readouterr().out
+
+
+# The scheduled jobs: prune and edge-sync, on the settings the panel stored.
+
+
+def test_prune_deletes_the_logs_older_than_the_stored_retention(tmp_path: Path) -> None:
+    database = str(tmp_path / "shieldon.sqlite")
+    setup = build(ShieldonConfig(database=DatabaseConfig(path=database)))
+    setup.migrate()
+    setup.settings.put({"logs.retention_days": 1})
+
+    for days in (0, 2):
+        setup.logs.append(
+            LogEntry(
+                ip="192.0.2.1",
+                action=Action.DENY,
+                reason=Reason.MANUAL_BAN,
+                occurred_at=datetime.now(UTC) - timedelta(days=days, minutes=1),
+                detail=None,
+                method="GET",
+                path="/",
+                user_agent="",
+                id=None,
+            )
+        )
+    setup.close()
+    streams = Streams()
+
+    assert main(["prune", "--database", database], console=streams.console, env={}) == 0
+    assert streams.stdout.getvalue() == "Deleted 0 expired rules and 1 old log entries.\n"
+
+
+def test_edge_sync_says_when_no_edge_firewall_is_switched_on(tmp_path: Path) -> None:
+    database = str(tmp_path / "shieldon.sqlite")
+    streams = Streams()
+
+    assert main(["edge-sync", "--database", database], console=streams.console, env={}) == 1
+    assert "does not exist" in streams.stderr.getvalue()
+
+    assert main(["migrate", "--database", database], console=streams.console, env={}) == 0
+    streams = Streams()
+
+    assert main(["edge-sync", "--database", database], console=streams.console, env={}) == 0
+    assert streams.stdout.getvalue().startswith("No edge firewall is switched on")
+
+
+def test_edge_sync_runs_dry_and_fails_when_a_provider_fails() -> None:
+    config = ShieldonConfig(database=DatabaseConfig(driver="sqlite", path=":memory:"))
+    drivers = {"edge": {"drivers": ["cloudflare"]}}
+    streams = Streams()
+
+    status = run(
+        ["edge-sync", "--dry-run"], config, console=streams.console, static_settings=drivers
+    )
+
+    assert status == 1
+    assert streams.stdout.getvalue().startswith("Dry run: nothing is changed.\nFAIL cloudflare")

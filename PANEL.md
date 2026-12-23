@@ -14,14 +14,15 @@ This is a preview, built in stages:
 | P1b | Signing in and out (`getSession`, `login`, `verifyTwoFactor`, `logout`), sudo mode (`confirmPassword`), the account (`getAccount`, `changePassword`, `beginTwoFactor`, `confirmTwoFactor`, `regenerateRecoveryCodes`, `disableTwoFactor`); the CSRF check, the sign-in throttle, the routes' rate limits; the Login and Account screenshots | done |
 | P2a | The read-only pages: the dashboard (`getDashboard`, with `getEdge`), the rules (`listRules`, `getRule`), the firewall log (`listLogs`), the audit log (`listAudit`, kept in `panel_audit`), the users (`listUsers`), the settings (`getSettings`), the system page (`getSystem`, `runNetworkChecks`); the frontend's words about PHP on these pages; the Dashboard, Rules, Logs, Audit, Users, Settings and System screenshots | done |
 | P2b | The Edge firewalls and Rule components pages, read only: an edge provider's test (`testEdgeProvider`), its blocklist (`getEdgeBlocklist`), the edge networks' ranges (`listEdgeRanges`, `getEdgeRanges`, `checkEdgeRange`), the pipeline (`getPipeline`, `checkPipeline`, `trialPipeline`), the probes (`getProbes`, `testProbe`); the components built in the panel kept in Core's `components` table; the frontend's words about PHP on these pages; the Edge, EdgeBlocklist, EdgeRanges and Components screenshots | done |
-| later | Changing rules, settings, users, edge ranges and components, logo upload, the REST API and the MCP server | |
+| P3 | Every change the pages make: the rules (`createRule`, `updateRule`, `deleteRule`), the settings (`updateSettings`, "Use config value" included) and the logo (`uploadLogo`, `deleteLogo`), the users and the two-factor policy (`createUser`, `updateUser`, `deleteUser`, `setUserPassword`, `resetUserTwoFactor`, `updateTwoFactorPolicy`), the edge (`syncEdge`, `addToEdgeBlocklist`, `removeFromEdgeBlocklist`, `addEdgeRanges`, `removeEdgeRanges`, `resetEdgeRanges`, `refreshEdgeRanges`), the pipeline and the components (`arrangePipeline`, `resetPipeline`, `createComponent`, `updateComponent`, `deleteComponent`); each through Core's actions on the firewall's own stores, so the next request of the middleware applies it | done |
+| later | The REST API and its keys and docs, the approvals, the MCP server | |
 
 ## What is where
 
 | Path | What it is |
 | --- | --- |
 | `resources/panel/` | The frontend (React 19, TypeScript, Tailwind 4, Vite), copied from the PHP repository's `resources/panel` at `UPSTREAM`, with its tests, configuration and lock file. This port maintains its copy; the differences are listed below. |
-| `resources/panel/UPSTREAM`, `contracts/panel/UPSTREAM` | The PHP commit both were copied from (`0d0cfba`, full hash), one line. |
+| `resources/panel/UPSTREAM`, `contracts/panel/UPSTREAM` | The PHP commit both were copied from (`f5b4092`, full hash; the contract at 1.3.0), one line. |
 | `contracts/panel/` | The panel contract, copied verbatim (`openapi.json`, `README.md`, `seed.json`, `cases/`, `screenshots/`...). Never edited here: a change to it is made in the PHP repository first. |
 | `scripts/panel-screenshots.mjs`, `scripts/panel-screenshots.test.mjs` | The contract's screenshot harness and its tests, copied verbatim. |
 | `resources/panel-fixtures/rest-openapi.json` | The PHP repository's `docs/3.x/openapi.json` at `UPSTREAM`, which one frontend test reads (see below). |
@@ -84,57 +85,79 @@ PHP, Laravel and their commands where this port has its own:
   their constants, and its honeypot Vite plugin), not the panel. The
   CAPTCHA scripts this port ships (`src/shieldon/captcha/scripts`) are
   byte for byte the PHP ones.
-- This port's words over the copied dictionaries, on the pages served:
+- This port's words over the copied dictionaries:
   `resources/panel/src/i18n/port/<locale>.ts` (one module per locale, all
-  15) holds the messages that name `php artisan`, `.env`,
-  `config/shieldon.php` or Laravel, reworded for this port (`shieldon
-  migrate`, `ShieldonConfig` and its `SHIELDON_*` variables, the
-  settings given in code (`static_settings`, where an edge credential
-  and the other settings' static layer come from), `panel.logo_url`, the Python runtime and the server interface, the
-  stores kept in the process); `src/i18n/index.tsx` merges each over its
-  locale (`{ ...en, ...enPort }`), so every other message stays
-  upstream's. The keys: `edge.unreadable`, `secret.hintConfig`,
-  `logo.configured`, `system.intro`, `system.healthIntro`,
+  15) holds every key the contract README's "The frontend's own words"
+  lists (contract 1.3.0), reworded for this port; `src/i18n/index.tsx`
+  merges each over its locale (`{ ...en, ...enPort }`), so every other
+  message stays upstream's and the copied locale files are unedited (the
+  contract allows editing their values in place; a module per locale
+  keeps `panel-diff.sh` readable). The words used: `shieldon migrate`;
+  the settings given in code, `static_settings`, for
+  `config/shieldon.php` and `.env` (an edge credential, the settings'
+  static layer, the scanner probes, `rules.header.deny`); on the Rule
+  components page, the stages given to `build(stages=...)` for
+  `config/shieldon.php`'s default order and switches (as the System
+  page's "Rule components on" row says; `pipeline.order` is read from the
+  store only, while `pipeline.enabled` and `pipeline.disabled` may also
+  come from `static_settings`), and "Back to the configuration" returns
+  to that order; `panel.logo_url`; `ShieldonConfig`, its
+  `SHIELDON_*` variables and `database.driver` / `counters.driver`; the
+  Python runtime and the server interface (ASGI, WSGI) for PHP and
+  Laravel; `build(trusted_edge=...)` and the `Setup.visitors()` the
+  middleware is given for Laravel's TrustProxies and the trusted-proxy
+  preset; downloading Azure's weekly list and adding its ranges on the
+  page for `php artisan shieldon:edge-ranges azure --file`; the
+  scheduled `shieldon edge-sync` for `shieldon:edge-sync`; `BanIp` and `AllowIp`,
+  `TrapGenerator` and `TrapFile`, `CookieFilter.script()` and the
+  middleware's `session_id` reader for `shieldon:ban`, `shieldon:honeypot
+  generate`, the Blade component and Laravel's session middleware; the
+  app's own store for a class bound in Laravel's container; a restart
+  for Laravel's configuration and route caches. The REST API and the MCP
+  server, which this port does not serve yet, are "not available in this
+  port yet" (`mcp.status.not_routed`, `mcp.disabledHint`,
+  `mcp.notInstalledHint`, `mcp.notRoutedHint`, `mcp.install`,
+  `system.hint.restNotRouted`, `system.state.not_routed`,
+  `system.state.auth_mode.gate`, `system.row.mcp_package`,
+  `apiDocs.status.not_routed`, `apiDocs.disabledHint`,
+  `apiDocs.notRoutedHint`, `apiDocs.mcp.noSchemas`). The keys reworded:
+  `edge.unreadable`, `edgePage.intro`, `edgePage.proxyNone`,
+  `edgePage.proxyHint`, `blocklist.keepBanNote`,
+  `ranges.manualList`, `secret.hintConfig`, `settings.intro`,
+  `components.how.config`, `components.stored`, `components.fromConfig`,
+  `components.resetConfirm`, `components.resetDone`, `probes.intro`,
+  `stage.rule_list.description`, `stage.honeypot.description`,
+  `stage.header.description`, `stage.cookie.description`,
+  `stage.multi_session.description`, `logo.configured`,
+  `help.edge.sync_on_change`, `help.edge.providers.google.credentials`,
+  the thirteen REST API and MCP keys above, `system.intro`,
+  `system.configCached`, `system.routesCached`, `system.healthIntro`,
   `system.healthNetworkIntro`, `system.envVar`, `system.storageIntro`,
-  `system.storage.settings.what`, `system.storage.status.per_request`,
-  `system.storage.hint.per_request`, `system.row.php`,
-  `system.row.laravel` and `system.row.app_key`; on the Edge firewalls
-  and Rule components pages (stage P2b), where `config/shieldon.php`
-  becomes `static_settings` and `php artisan shieldon:edge-ranges azure
-  --file` becomes `EdgeRanges.write()`: `blocklist.keepBanNote`,
-  `ranges.manualList`, `components.how.config`, `components.fromConfig`,
-  `components.resetConfirm`, `components.resetDone`, `probes.intro` and
-  `help.edge.providers.google.credentials`. The tests that assert
-  those texts say this port's (`test/edge.test.tsx`,
-  `test/edgepage.test.tsx`, `test/logo.test.tsx`, `test/system.test.tsx`,
-  `test/components.test.tsx`).
-  **Pending upstream:** the intro of the Settings page (`settings.intro`,
-  "replaces the one in config/shieldon.php") is left as upstream's, so
-  this one served page still names a PHP file. The Settings screenshot is
-  compared pixel for pixel, the contract's allow-list (only the PHP
-  repository changes it) has no region for it, and the contract README's
-  "The frontend's own words" does not list the key. The PHP repository is
-  asked to add `settings.intro` to that list and a region for the intro
-  to `Settings.png` in `allowlist.json`; once it has, the 15
-  `port/<locale>.ts` modules get this port's wording of it. The same
-  holds, for the same reason, for the words of stage P2b's pages that
-  show in their screenshots, compared pixel for pixel with no region
-  over them: on the Edge firewalls page its intro (`edgePage.intro`,
-  "config/shieldon.php and .env"), the trusted-proxy rows
-  (`edgePage.proxyNone`, "Laravel's TrustProxies", and the line under it
-  naming `config/shieldon.php` and `SHIELDON_TRUSTED_PROXY_PRESET`) and
-  `help.edge.sync_on_change` ("shieldon:edge-sync"); on the edge ranges
-  page its intro ("Kept in the database every server reads": this port
-  reads the shipped or refreshed files, see below); on the Rule
-  components page `components.stored` ("Saved here over
-  config/shieldon.php") and the built-in stages' descriptions
-  (`stage.rule_list.description` "shieldon:ban",
-  `stage.honeypot.description` "php artisan shieldon:honeypot generate",
-  `stage.header.description` "config/shieldon.php",
-  `stage.cookie.description` "<x-shieldon::cookie-script />"). The PHP
-  repository is asked to list them in "The frontend's own words" too. The
-  messages of the pages not served yet (API keys, approvals, the MCP
-  server) are a later stage's.
+  `system.storage.custom`, `system.storage.settings.what`,
+  `system.storage.hint.per_request`, `system.storage.hint.undefined`,
+  `system.row.php`, `system.row.laravel`,
+  `apiDocs.mcp.limit.never_block`; and, outside the list,
+  `system.storage.status.per_request` and `system.row.app_key`. Five keys
+  of the list keep upstream's words, which name nothing this port lacks:
+  `help.edge.skip_trusted_bots` (`TrustedBotRule` is this port's class
+  of the same name), `ranges.intro` (the ranges are in the database every
+  server reads, `SqlEdgeRanges`, as PHP's), `system.row.environment`, `system.row.config_cached`
+  and `system.row.routes_cached` (plain labels of rows this port never
+  sends). The Edge firewalls page's "trusted-proxy preset" words
+  (`ranges.cardIntro`, `ranges.summaryIntro`, `ranges.preset`,
+  `ranges.active`, `ranges.notActive`), which the contract does not list,
+  stay as upstream: the edge given to `build(trusted_edge=...)` is this
+  port's preset, and the page marks it in use. The tests that assert those texts say this port's
+  (`test/apidocs.test.tsx`, `test/apikeys.test.tsx`,
+  `test/components.test.tsx`, `test/edge.test.tsx`,
+  `test/edgepage.test.tsx`, `test/logo.test.tsx`, `test/system.test.tsx`).
+  The three such texts the components write themselves stay as upstream
+  wrote them, as the contract says: `php artisan shieldon:admin create`
+  on the login page before the first Owner exists (this port's command
+  is `shieldon admin create`, see below), `composer require laravel/mcp`
+  under `mcp.install` (only for an MCP status this port never answers),
+  and `config/shieldon.php` in `system.variablesIntro` (this port always
+  answers `SystemInfo.config_file`, so the page names its own).
 
 - Kept as upstream wrote them, though they do not hold here:
   `resources/panel/package.json`'s `description` and
@@ -145,7 +168,7 @@ PHP, Laravel and their commands where this port has its own:
 
 `scripts/panel-diff.sh` lists exactly these as "differs on purpose" and
 fails on any other difference. The files edited in a few lines
-(`vite.config.ts`, `src/i18n/index.tsx` and the five tests above) are
+(`vite.config.ts`, `src/i18n/index.tsx` and the seven tests above) are
 listed with the number of lines their edit changes: the script shows
 their diff against `UPSTREAM` and fails when the count is another, so an
 unintended edit in them is caught too. It also fails on a file of
@@ -193,9 +216,10 @@ The server's own choices, where the contract leaves them to a port:
   10,000 entries (`InMemoryAuditLog(limit=...)`) and forgets the oldest
   past them, so failed sign-ins from many addresses cannot grow the
   process's memory without end.
-- `getEdge`'s `trusted_proxy` is always null: this port has no trusted
-  proxy preset, the `VisitorFactory` the site gives decides the client's
-  address. The rules' `edge` status leaves the verified crawlers out of
+- `getEdge`'s `trusted_proxy`, `listEdgeRanges`' `preset` and each
+  edge's `active` name the edge given to `build(trusted_edge=...)` (the
+  counterpart of `shieldon.trusted_proxies.preset`); null and false when
+  the site gives a `VisitorFactory` of its own. The rules' `edge` status leaves the verified crawlers out of
   the exclusions (the panel looks no crawler up), as the PHP panel does
   when no lookup is cached.
 - The pipeline the dashboard, the System page and the Rule components
@@ -233,16 +257,18 @@ The server's own choices, where the contract leaves them to a port:
   stored settings in its cache for `settings.cache_ttl`, refreshed on
   every change).
 - `getPipeline` answers each built-in stage's description as Core words
-  it (`StageDescription`), which differs from PHP's in three, where PHP
-  names its commands and Blade component (PORTING.md): `rule_list` ("the
-  ban command" for "shieldon:ban"), `honeypot` (without "(made by
-  shieldon:honeypot generate)") and `cookie` ("the cookie script" for
-  "<x-shieldon::cookie-script />"). The case replay holds these three to
-  PHP's words and this port's (`PORT_DESCRIPTIONS` in
-  `tests/fakes/panel_cases.py`), so a change upstream fails there.
-  **Pending upstream:** the contract is asked to mark the stages'
-  descriptions `x-shieldon-ecosystem`. The page itself shows the
-  frontend's own descriptions, so the screenshot is not affected.
+  it (`StageDescription`), which differs from PHP's in four, where PHP
+  names its commands, its Blade component and Laravel's session
+  middleware (PORTING.md): `rule_list` ("on the Rules page or in code
+  (BanIp, AllowIp)"), `honeypot` ("made by TrapGenerator and written by
+  TrapFile"), `cookie` ("Needs CookieFilter.script()") and
+  `multi_session` ("Needs the session_id reader given to Shieldon's
+  middleware"). The contract marks `PipelineStage.description`
+  `x-shieldon-ecosystem` (1.3.0): the case replay compares the
+  description of a built-in or an app stage as any string and a
+  component's as recorded (`own_descriptions` in
+  `tests/fakes/panel_cases.py`). The page itself shows the frontend's
+  own descriptions (above).
 - `trialPipeline` builds the stages checked in memory as the firewall
   builds them (`RunningPipeline.build()`: Shieldon's own from the
   settings in force, an app's stage by its factory, `build(factories=...)`,
@@ -259,13 +285,60 @@ The server's own choices, where the contract leaves them to a port:
   a failure is a 200 with `ok` false and a message that never quotes a
   credential.
 - The edge networks' ranges (`listEdgeRanges`, `getEdgeRanges`,
-  `checkEdgeRange`) are read from `PanelOptions.edge_ranges`
-  (`ShippedEdgeRanges`: the files `EdgeRanges.write()` refreshed into a
-  directory, or those Shieldon ships). PHP also keeps a copy in the
-  database, which its panel edits; this port has no such copy yet, so
-  `preset` is null and `active` false, as `getEdge`'s `trusted_proxy`.
-- `getEdgeBlocklist`'s `sync_queued` is always false: this port queues
-  no sync, one runs when the site runs it.
+  `checkEdgeRange`) are read from `PanelOptions.edge_ranges`, the source
+  the firewall reads too: `build()` gives `SqlEdgeRanges` on a database
+  (one row per edge in `panel_files`, `edge-ranges.<edge>`, as PHP's
+  `EdgeRangesStore` keeps them in its files table) and
+  `InMemoryEdgeRanges` on the `memory` driver; `ShippedEdgeRanges(directory)`
+  (`build(edge_ranges=...)`) keeps them in files instead, read again
+  when a file changes. The page's edits (`addEdgeRanges`,
+  `removeEdgeRanges`, `resetEdgeRanges`, `refreshEdgeRanges`) are in force
+  on the next request: behind `build(trusted_edge=...)`,
+  `Setup.visitors()` (`EdgeVisitors`) reads the edge's ranges on each
+  request and builds a new `VisitorFactory.for_edge()` only when they
+  changed. `SqlEdgeRanges` keeps what it read for a minute
+  (`MEMORY_SECONDS`), so another server takes an edit within a minute, as
+  PHP's store; a row that cannot be read or used falls back to the
+  shipped ranges with the problem. Without a directory,
+  `ShippedEdgeRanges` has nowhere to keep an edit, and it answers 502
+  saying so.
+- A change that the edge should see (`edge.sync_on_change` on and a
+  driver on: a rule pushed, a ban lifted, the allow list or the `edge.*`
+  settings changed) runs the sync in the same request, where PHP queues
+  a job; a sync that fails is logged and the change kept. A permanent
+  ban or an escalation the firewall makes on a visitor's request
+  (`Setup.firewall()`) starts the same sync in a thread of its own, one
+  waiting at a time, so the visitor never waits for the providers
+  (PHP's `QueueEdgeSync` hears the firewall's events too). Every sync,
+  the panel's, the firewall's and the scheduled `shieldon edge-sync`
+  (`Setup.sync_edge()`), is `EdgeSyncs` on the settings in force: the
+  drivers, the credentials the panel sealed (opened with
+  `panel.secret_key`), `edge.dry_run`, `edge.max_entries`,
+  `edge.never_block`, and the crawlers `TrustedBotRule` verified kept off
+  when `edge.skip_trusted_bots` is on and its stage runs.
+- Every setting the Settings page stores is read where it applies, on
+  the next request or run, with nothing restarted (PHP's service
+  provider reads them per request the same way): the stages' own when
+  the pipeline is rebuilt (`RunningPipeline`); `bans.temporary_seconds`
+  (None: no temporary ban) and `ipv6_prefix` by `Setup.firewall()` on
+  each blocked request; `captcha.driver` by `Setup.guard()`, among the
+  CAPTCHAs given to `build(captchas=...)` (the Settings page offers and
+  accepts only those; none given, none); `pages.show_reason` and
+  `pages.contact_url` by the `DefaultPages` of `Setup.guard()`;
+  `logs.retention_days` by `Setup.prune()` and `shieldon prune`;
+  `notifications.events` by `Setup.ban_alerts()`; the `edge.*` settings
+  by every sync. `tests/middleware/test_settings_in_force.py` changes
+  each through the panel's API and checks it on the next request, and
+  fails when a setting is added that nothing there covers.
+  `getEdgeBlocklist`'s `sync_queued` is always false: nothing is queued.
+- The changes of the pipeline (`arrangePipeline`, `resetPipeline`, the
+  components) are made one at a time in a process (a lock), with the
+  version check PHP makes (409 `stale` for a page that read an older
+  pipeline); two processes may still interleave between the check and
+  the write, where PHP holds a database lock.
+- The last Owner cannot be demoted or deleted; PHP holds the Owners'
+  rows locked meanwhile, this port checks and then writes, so two Owners
+  removing each other at the same moment can both pass.
 - The System page (`getSystem`) reports this port's runtime: Shieldon's
   and Python's versions, the server interface (ASGI, WSGI), the panel's
   path, secret key and idle sign-out; the features in force; the
@@ -287,10 +360,19 @@ The server's own choices, where the contract leaves them to a port:
   password (sudo mode) moves the session to a new id too.
 - Only a JSON body is read (`Content-Type` `application/json` or
   `+json`); the frontend sends nothing else.
-- The logo store is `NoLogoStore` (no logo) until uploading arrives:
-  `GET /logo` answers 404, and the shell's `LogoState` is Shieldon's own
-  logo, or `PanelOptions.logo_url`. A `LogoStore` of your own (`get()`)
-  serves one meanwhile, with the contract's headers.
+- The uploaded logo (`uploadLogo`, a `multipart/form-data` body with the
+  file under `logo`) is kept by `PanelOptions.logo`:
+  `InMemoryLogoStore` by default, `SqlLogoStore(db)` (the `panel.logo`
+  row of `panel_files`, which `build()` gives on a SQL database) for
+  every process. Its bytes are checked as they are uploaded and again as
+  they are read (`Logo.from_bytes()`).
+- One case's answer differs from PHP's on purpose:
+  `updateSettings`'s step 2 (`getDashboard` right after the change)
+  shows the CAPTCHA driver saved, where PHP's recording shows the one
+  before (its settings are cached for the rest of the request). The
+  replay corrects that one field (`UPSTREAM_SLIPS` in
+  `tests/fakes/panel_cases.py`), to be dropped when the contract is
+  recorded again.
 
 ## Mounting the panel
 
@@ -350,10 +432,13 @@ shift the others:
 | `accounts` | (required) | The `AccountStore`: `SqlAccountStore(db)` (on `sqlite3.connect(path)`, the file store), `InMemoryAccountStore()` for tests. |
 | `sessions` | `InMemorySessionStore()` | The `SessionStore`; `SqlSessionStore(db)` in production and whenever several processes serve the panel, or `CacheSessionStore(cache)` on a cache they share. The in-memory store keeps at most 10,000 sessions (`InMemorySessionStore(limit=...)`): past that it forgets the guest session written longest ago (a signed-in one only when no guest is left), and it drops expired sessions at most once a minute. Every page a guest opens starts a session, so put the firewall or a rate limit in front of a public panel. |
 | `limits` | `InMemoryLimitStore()` | The counters of the sign-in throttle and of the routes' rate limits; `SqlLimitStore(db)` whenever several processes serve the panel, or each counts only its own share. Each hit is one atomic upsert; ended windows are deleted at most once a minute (`prune(now)`, which a scheduled job may also call). |
-| `two_factor_policy` | `InMemoryTwoFactorPolicyStore()` | The roles that must use two-factor authentication (none by default); `SqlTwoFactorPolicyStore(db)` keeps them. An account of such a role without it signs in to the `two_factor_setup` state and may only set it up. Owners change it from the Users page, a later stage; until then `put()` on the store. |
+| `two_factor_policy` | `InMemoryTwoFactorPolicyStore()` | The roles that must use two-factor authentication (none by default); `SqlTwoFactorPolicyStore(db)` keeps them. An account of such a role without it signs in to the `two_factor_setup` state and may only set it up. Owners change it from the Users page (`updateTwoFactorPolicy`). |
 | `audit` | `InMemoryAuditLog()` | The audit log (`AuditLog`: `record(AuditRecord)`, `query(AuditQuery)`, `count()`, `prune(before)`): every sign-in, sudo confirmation, failed password or code, sign-out and change to an account's own password or second factor, never a secret; the Audit page reads it back. `SqlAuditLog(db)` keeps it in `panel_audit` (`PanelSchema`); `NoAudit()` keeps nothing. The in-memory log keeps the last 10,000 entries (`InMemoryAuditLog(limit=...)`). A store that fails to write is logged (`shieldon.panel`), never fails the request. |
 | `rules`, `logs`, `settings`, `edge_state`, `components` | in memory | The firewall's stores the pages read: the same `RuleRepository`, `LogRepository`, `SettingsRepository`, `EdgeStateRepository` and `ComponentRepository` the middleware writes (`SqlRuleRepository(db)` and the rest). A panel in memory shows nothing the firewall did. |
-| `edge_ranges` | `ShippedEdgeRanges()` | Where the edge networks' published ranges are read (`EdgeRangesSource`): `ShippedEdgeRanges(directory)` prefers the files refreshed there. |
+| `edge_ranges` | `ShippedEdgeRanges()` | Where the edge networks' published ranges are read and the page's edits kept (`EdgeRangesSource`); `build()` gives `SqlEdgeRanges(db, clock)` on a database and `InMemoryEdgeRanges()` on `memory`. `ShippedEdgeRanges(directory)` keeps them in files there. |
+| `trusted_edge` | None | The edge the client's address is read behind (`build(trusted_edge=...)`), which the Edge firewalls page names. |
+| `captcha_drivers` | None (all six) | The CAPTCHA drivers the site gives (`build(captchas=...)`): the only ones `captcha.driver` may name. |
+| `events` | None | The site's event dispatcher, told of every change the panel makes, after the edge sync. |
 | `routes` | `None` | The app's own routes (`AppRoutes`), which the probes stage lets through; the probe tester says which one answers a path. |
 | `static_settings` | `{}` | The firewall's configuration (the settings' static layer), over the panel's `DEFAULT_SETTINGS`; what is stored in `settings` goes over both. |
 | `schema` | `SettingsSchema.defaults()` | The settings' schema, with the panel's `approval_requested` alert event added. |
@@ -362,7 +447,7 @@ shift the others:
 | `edge_http` | `UrllibEdgeHttp()` | The HTTP client of the edge firewalls, called only by the System page's network checks and the Edge firewalls page's provider test. |
 | `secret_box` | `PanelSecretBox(secret_key)` | Opens the edge credentials stored sealed in `settings`. |
 | `system` | `SystemFacts()` | What the System page says of the configuration (its drivers and variables); `build()` fills it. |
-| `logo` | `NoLogoStore()` | The uploaded logo's `LogoStore`. |
+| `logo` | `InMemoryLogoStore()` | The uploaded logo's `LogoStore`; `SqlLogoStore(db)` keeps it for every process (`build()` gives it on a SQL database). |
 | `logo_url` | `None` | The logo to show when none was uploaded: an http(s) URL, or a path from the site's root. Anything else is ignored. |
 | `path` | `/shieldon` | The panel's path: `/` and segments of letters, digits, `.`, `_`, `~`, `-`; never empty. |
 | `session_minutes` | `30` | Minutes without a request after which a sign-in ends. |
@@ -440,8 +525,8 @@ no row has, 405 with `Allow` for a method none of its rows takes) and runs
 the row's guard before its handler. `tests/panel/test_routes.py` holds the
 table to `contracts/panel/openapi.json` both ways: every row is an
 operation with the same fields, and every operation outside `/api` has a
-row, and every operation of `/api/auth` and `/api/account` too, and the
-read-only pages' (stages P2a and P2b). Every row
+row, and every operation but the REST API's keys and docs and the
+approvals, which come with the REST API. Every row
 goes through the same guards, in this order (Laravel's middleware order
 in the PHP package): the CSRF token for every method but GET and HEAD
 (419), `auth` (a guest gets 401 or the redirect; on a `signed_in` route an
@@ -620,7 +705,7 @@ values:
 `tests/panel/` and `tests/cli/` cover the server at 100%, with every store
 contract run on the in-memory and SQL stores (and the cache store, for sessions). `tests/panel/test_contract_cases.py`
 replays, as the contract README's "Replaying the cases" says, every case
-whose steps all call an operation served so far: 193 of them, the screen
+whose steps all call an operation served so far: 350 of them, the screen
 cases of the Login, Account, Dashboard, Rules, Logs, Audit, Users,
 Settings, System, Edge firewalls, edge blocklist, edge ranges and Rule
 components pages included. Each runs on a fresh panel loaded
@@ -655,12 +740,25 @@ unchanged state builds nothing; `getPipeline` and the dashboard list the
 stages the firewall ran; and a pipeline built in code runs as given
 while the System page warns.
 
-Five cases of these operations also call a later stage's, and the test
+A few cases of these operations also call the REST API's, and the test
 lists them with what they need (`LATER`); it fails when another case of a
-served operation is not replayed, so no case of this stage is ever
-skipped. They are replayed up to their first later step
-(`confirmPassword` needs `createUser`, the API keys, API docs and
-approvals screen cases their pages' API; `disableTwoFactor--required` starts with `updateTwoFactorPolicy`).
+served operation is not replayed, so no case is ever skipped. They are
+replayed up to their first later step (`deleteUser--keys` lists the API
+keys after, the API keys, API docs and approvals screen cases need their
+pages' API).
+
+`tests/middleware/test_panel_writes_in_force.py` makes the changes the
+way the pages do, over HTTP to the panel `build()` gives (signed in with
+the password, the session cookie and the CSRF token), and sends a
+visitor's request through the WSGI and ASGI middleware of
+`Setup.firewall()` after each: `user_agent` switched off on the Rule
+components page lets `AhrefsBot` through, and the pipeline's reset
+blocks it again; the bot list emptied on the Settings page lets it
+through, and "Use config value" (`forget`) blocks it again; a ban made
+on the Rules page blocks the address, changed to an allow lets it
+through, deleted puts it back to the stages; a component made in the
+panel decides once switched on and no more once deleted; a change
+without the CSRF token is refused and changes nothing.
 
 ## Screenshots
 

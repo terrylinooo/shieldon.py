@@ -11,12 +11,14 @@ from shieldon.contracts.clock import Clock
 from shieldon.contracts.component_repository import ComponentRepository
 from shieldon.contracts.edge_http import EdgeHttp
 from shieldon.contracts.edge_state_repository import EdgeStateRepository
+from shieldon.contracts.event_dispatcher import EventDispatcherInterface
 from shieldon.contracts.log_repository import LogRepository
 from shieldon.contracts.rule_repository import RuleRepository
 from shieldon.contracts.secret_box import SecretBox
 from shieldon.contracts.settings_repository import SettingsRepository
 from shieldon.enums.panel_locale import PanelLocale
-from shieldon.http.visitor_factory import VisitorFactory
+from shieldon.enums.trusted_edge import TrustedEdge
+from shieldon.http.visitor_factory import VisitorFactory, VisitorSource
 from shieldon.inspection.stage import Stage
 from shieldon.panel.accounts.account_store import AccountStore
 from shieldon.panel.audit.in_memory_audit_log import InMemoryAuditLog
@@ -27,8 +29,8 @@ from shieldon.panel.auth.two_factor_policy_store import TwoFactorPolicyStore
 from shieldon.panel.firewall.edge_ranges_source import EdgeRangesSource, ShippedEdgeRanges
 from shieldon.panel.limits.in_memory_limit_store import InMemoryLimitStore
 from shieldon.panel.limits.limit_store import LimitStore
+from shieldon.panel.logo.in_memory_logo_store import InMemoryLogoStore
 from shieldon.panel.logo.logo_store import LogoStore
-from shieldon.panel.logo.no_logo_store import NoLogoStore
 from shieldon.panel.sessions.in_memory_session_store import InMemorySessionStore
 from shieldon.panel.sessions.session_store import SessionStore
 from shieldon.panel.system.system_facts import SystemFacts
@@ -64,7 +66,12 @@ class PanelOptions:
       reads; in memory when not given, which only suits the tests: give
       the firewall's own.
     - ``edge_ranges``: where the edge networks' published ranges are read
-      (``ShippedEdgeRanges``: a refreshed file, or those Shieldon ships).
+      and the Edge firewalls page's edits kept: the source the firewall's
+      ``Setup.visitors()`` reads (``build()`` gives ``SqlEdgeRanges`` on a
+      database; ``ShippedEdgeRanges``, the shipped ones, keeps no edit).
+    - ``trusted_edge``: the edge the client's address is read behind
+      (``build(trusted_edge=...)``), which the Edge firewalls page shows;
+      None when the site gives a ``VisitorFactory`` of its own.
     - ``routes``: the app's own routes (``AppRoutes``), which the probes
       stage lets through; the probe tester says which one answers a path.
     - ``static_settings``: the firewall's configuration, layered over
@@ -88,8 +95,10 @@ class PanelOptions:
       (``PanelSecretBox`` on ``secret_key`` by default).
     - ``system``: what the System page says of the install, which the
       configuration fills in (``SystemFacts``).
-    - ``logo``: the uploaded logo's store; ``logo_url`` the logo to show
-      when none was uploaded (an http(s) URL or a path from the root).
+    - ``logo``: the uploaded logo's store (``InMemoryLogoStore``;
+      ``SqlLogoStore`` keeps it for every process); ``logo_url`` the logo
+      to show when none was uploaded (an http(s) URL or a path from the
+      root).
     - ``path``: where the panel is, ``/shieldon`` by default: the ASGI and
       WSGI apps answer under it, wherever they are mounted.
     - ``session_minutes``: minutes without a request after which a
@@ -98,7 +107,14 @@ class PanelOptions:
       False only for plain-HTTP development).
     - ``cookie_name``: the session cookie's name.
     - ``visitors``: reads the client's address, trusted proxies included,
-      as the firewall does (give the middleware's ``VisitorFactory``).
+      as the firewall does (give the middleware's ``VisitorFactory``, or
+      the function ``Setup.visitors()`` gives).
+    - ``captcha_drivers``: the CAPTCHA drivers the site gives
+      (``build(captchas=...)``), the only ones the Settings page offers
+      and accepts for ``captcha.driver``; None for the six this port
+      builds, as PHP offers them.
+    - ``events``: the site's event dispatcher, told of every change the
+      panel makes (a ban, an allow, the settings), after the edge sync.
     - ``app_name``: the site's name, the alt text of a custom logo.
     - ``locale``: the language the shell starts in, until the frontend
       takes the one picked.
@@ -126,12 +142,15 @@ class PanelOptions:
     edge_http: EdgeHttp | None = None
     secret_box: SecretBox | None = field(default=None, repr=False)
     system: SystemFacts = field(default_factory=SystemFacts)
-    logo: LogoStore = field(default_factory=NoLogoStore)
+    logo: LogoStore = field(default_factory=InMemoryLogoStore)
     path: str = "/shieldon"
     session_minutes: int = 30
     secure_cookie: bool = True
     cookie_name: str = "shieldon_session"
-    visitors: VisitorFactory = field(default_factory=VisitorFactory)
+    visitors: VisitorSource = field(default_factory=VisitorFactory)
+    trusted_edge: TrustedEdge | None = None
+    captcha_drivers: tuple[str, ...] | None = None
+    events: EventDispatcherInterface | None = None
     app_name: str = "Shieldon"
     locale: PanelLocale = PanelLocale.ENGLISH
     logo_url: str | None = None

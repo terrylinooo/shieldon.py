@@ -13,7 +13,10 @@ from shieldon.panel.api.auth_api import AuthApi
 from shieldon.panel.api.components_api import ComponentsApi
 from shieldon.panel.api.edge_api import EdgeApi
 from shieldon.panel.api.firewall_api import FirewallApi
+from shieldon.panel.api.logo_api import LogoApi
 from shieldon.panel.api.panel_api import PanelApi
+from shieldon.panel.api.rules_api import RulesApi
+from shieldon.panel.api.users_api import UsersApi
 from shieldon.panel.api.validation import Invalid
 from shieldon.panel.assets import PanelAssets
 from shieldon.panel.audit.auditor import Auditor
@@ -26,7 +29,9 @@ from shieldon.panel.call import PanelCall
 from shieldon.panel.firewall.edge_blocklist_view import EdgeBlocklistView
 from shieldon.panel.firewall.edge_setup import EdgeSetup
 from shieldon.panel.firewall.edge_status import EdgeStatus
+from shieldon.panel.firewall.edge_syncs import EdgeSyncs
 from shieldon.panel.firewall.panel_firewall import PanelFirewall
+from shieldon.panel.firewall.settings_check import CAPTCHA_DRIVERS
 from shieldon.panel.limits.rate_limiter import RateLimiter
 from shieldon.panel.logo.panel_logo import PanelLogo
 from shieldon.panel.options import PanelOptions
@@ -154,17 +159,28 @@ class Panel:
             options.path,
             options.session_minutes,
         )
+        syncs = EdgeSyncs.of(firewall, clock, options.events)
         pages = FirewallApi(firewall, clock)
-        panel = PanelApi(firewall, self._accounts, policy, options.audit, report)
+        rules = RulesApi(firewall, clock, auditor, syncs)
+        panel = PanelApi(
+            firewall, self._accounts, policy, options.audit, report, self._auth, auditor, syncs
+        )
         edges = EdgeApi(
             firewall,
             EdgeBlocklistView(firewall.edge_status, firewall.edge_state, firewall.rules, clock),
+            clock,
+            auditor,
+            syncs,
         )
-        pipeline = ComponentsApi(firewall, clock)
+        pipeline = ComponentsApi(firewall, clock, self._auth, auditor)
+        logo = LogoApi(options.logo, self._logo, clock, auditor)
+        users = UsersApi(self._accounts, self._two_factor, policy, clock, auditor)
         # The handlers the routes name.
         self._handlers: Mapping[str, _Handler] = {
             "shell": self._shell,
             "logo": self._show_logo,
+            "upload_logo": logo.upload,
+            "delete_logo": logo.delete,
             "session": auth.session,
             "login": auth.login,
             "verify_two_factor": auth.verify_two_factor,
@@ -180,22 +196,44 @@ class Panel:
             "edge": pages.edge,
             "rules": pages.rules,
             "rule": pages.rule,
+            "create_rule": rules.create,
+            "update_rule": rules.update,
+            "delete_rule": rules.delete,
             "logs": pages.logs,
             "audit": panel.audit,
             "users": panel.users,
+            "create_user": users.create,
+            "update_user": users.update,
+            "delete_user": users.delete,
+            "set_user_password": users.set_password,
+            "reset_user_two_factor": users.reset_two_factor,
+            "update_two_factor_policy": users.update_policy,
             "settings": panel.settings,
+            "update_settings": panel.update_settings,
             "system": panel.system,
             "network_checks": panel.network_checks,
             "test_edge_provider": edges.test_provider,
+            "sync_edge": edges.sync,
+            "add_to_edge_blocklist": edges.add_to_blocklist,
+            "remove_from_edge_blocklist": edges.remove_from_blocklist,
             "edge_blocklist": edges.blocklist,
             "edge_ranges_list": edges.ranges,
             "edge_ranges": edges.edge_ranges,
             "check_edge_range": edges.check_range,
+            "add_edge_ranges": edges.add_ranges,
+            "remove_edge_ranges": edges.remove_ranges,
+            "reset_edge_ranges": edges.reset_ranges,
+            "refresh_edge_ranges": edges.refresh_ranges,
             "pipeline": pipeline.pipeline,
             "check_pipeline": pipeline.check,
             "trial_pipeline": pipeline.trial,
             "probes": pipeline.probes,
             "test_probe": pipeline.test_probe,
+            "arrange_pipeline": pipeline.arrange,
+            "reset_pipeline": pipeline.reset,
+            "create_component": pipeline.create,
+            "update_component": pipeline.update,
+            "delete_component": pipeline.delete,
         }
         unknown = sorted({route.handler for route in ROUTES} - self._handlers.keys())
 
@@ -349,19 +387,10 @@ class Panel:
         missing = next((need for need in route.permissions() if not actor.can(need)), None)
 
         if missing is not None:
-            return PanelResponse.json(
-                403,
-                {
-                    "message": "You do not have permission to do this.",
-                    "reason": "forbidden",
-                    "permission": missing,
-                },
-            )
+            return answers.forbidden(missing)
 
         if route.sudo and not self._auth.confirmed(call.session):
-            return PanelResponse.json(
-                423, {"message": "Confirm your password to continue.", "reason": "confirm"}
-            )
+            return answers.confirm()
 
         return None
 
@@ -528,7 +557,12 @@ def _firewall(options: PanelOptions) -> PanelFirewall:
         components=pipeline.catalog.components,
         catalog=pipeline.catalog,
         pipeline=pipeline,
+        secret_box=box,
         runs_firewall=options.pipeline is not None,
+        trusted_edge=options.trusted_edge,
+        captcha_drivers=(
+            CAPTCHA_DRIVERS if options.captcha_drivers is None else options.captcha_drivers
+        ),
     )
 
 

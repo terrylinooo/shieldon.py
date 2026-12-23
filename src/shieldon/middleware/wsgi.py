@@ -7,7 +7,7 @@ from urllib.parse import quote
 from wsgiref.types import StartResponse, WSGIApplication, WSGIEnvironment
 
 from shieldon.http._uri import PATH_SAFE, QUERY_SAFE, native_bytes
-from shieldon.http.visitor_factory import VisitorFactory
+from shieldon.http.visitor_factory import VisitorFactory, VisitorSource
 from shieldon.middleware.guard import Guard, GuardSource, SessionId
 
 
@@ -28,7 +28,9 @@ class WsgiMiddleware:
     wrapped twice) is not inspected again.
 
     ``visitors`` builds the Visitor from the environ: give it your trusted
-    proxies (or ``VisitorFactory.for_edge()``), or the client IP is
+    proxies (or ``VisitorFactory.for_edge()``), or a function returning
+    the one in force (``Setup.visitors()``, which follows the edge ranges
+    the panel edits), or the client IP is
     REMOTE_ADDR. ``session_id`` reads the visitor's session id from the
     environ, for the session filters. A request without a client address
     (REMOTE_ADDR) raises ValueError, as the PHP front controller does: the
@@ -42,12 +44,12 @@ class WsgiMiddleware:
         self,
         app: WSGIApplication,
         guard: GuardSource,
-        visitors: VisitorFactory | None = None,
+        visitors: VisitorSource | None = None,
         session_id: SessionId | None = None,
     ) -> None:
         self._app = app
         self._guard = guard
-        self._visitors = visitors or VisitorFactory()
+        self._visitors: VisitorSource = visitors or VisitorFactory()
         self._session_id = session_id
 
     def __call__(self, environ: WSGIEnvironment, start_response: StartResponse) -> Iterable[bytes]:
@@ -56,7 +58,7 @@ class WsgiMiddleware:
 
         guard = Guard.of(self._guard)
         session = None if self._session_id is None else self._session_id(environ)
-        visitor = self._visitors.from_wsgi_environ(environ, session)
+        visitor = VisitorFactory.of(self._visitors).from_wsgi_environ(environ, session)
         method = str(environ.get("REQUEST_METHOD", "GET"))
         base = _encoded_path(str(environ.get("SCRIPT_NAME", "")))
 

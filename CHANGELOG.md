@@ -88,11 +88,21 @@ the behaviour of Shieldon 3.x Core.
   `migrate`; `Setup.components`), and the dashboard, the System page and
   the Rule components page show them in the pipeline. `PanelOptions`
   takes `components`, `edge_ranges` (`ShippedEdgeRanges`) and `routes`;
-  `build()` takes `routes`. The frontend's words about
-  PHP on these pages are this port's where no screenshot shows them, in
-  all 15 languages (PANEL.md lists those still pending upstream). 193 of
-  the contract's cases are replayed, and the Edge, EdgeBlocklist,
+  `build()` takes `routes`. 193 of
+  the contract's cases were replayed then, and the Edge, EdgeBlocklist,
   EdgeRanges and Components screenshots match the baselines.
+- The panel follows the contract at 1.3.0 (PHP commit `f5b4092`): every
+  word of the frontend's about the PHP package that the contract lists
+  (its commands, `config/shieldon.php`, `.env`, Laravel, its
+  TrustProxies, cached routes and session middleware, `laravel/mcp`, a
+  Blade component) is this port's, in all 15 languages: `static_settings`,
+  the stages given to `build(stages=...)` (the Rule components page's
+  default order), `ShieldonConfig` and its `SHIELDON_*` variables,
+  `VisitorFactory`, `EdgeRanges.write()`, `SyncEdge`, `BanIp`, `TrapGenerator`,
+  `CookieFilter.script()`; the REST API and the MCP server are "not
+  available in this port yet". `getPipeline`'s built-in stage
+  descriptions are this port's own (`PipelineStage.description` is
+  `x-shieldon-ecosystem`), and the case replay compares them as such.
 - The pipeline the panel stores is the one the firewall runs, as in the
   PHP package. `Setup.firewall()` (with no pipeline) runs
   `Setup.pipeline`, a `RunningPipeline`: the stages given to
@@ -132,6 +142,33 @@ the behaviour of Shieldon 3.x Core.
   stages in force can be built. `Setup.resolve_challenge()` resets the
   counts of the pipeline the last `Setup.firewall()` call runs.
   `SqlComponentRepository.only()` reads the rows asked for alone.
+- The admin panel's changes (stage P3): every control the pages show now
+  changes the firewall. `POST /api/rules`, `PUT` and `DELETE
+  /api/rules/{ip}` (`BanIp`, `AllowIp`, `UnbanIp`, `RevokeAllow`,
+  `ResetCounters`); `PUT /api/settings` (`UpdateSettings`, with "Use
+  config value" as `forget`, each value checked by the schema and the
+  edge and probe settings by building them; the edge credentials only
+  with `edge_credentials:update` and sudo mode); `POST` and `DELETE
+  /api/logo` (a `multipart/form-data` upload checked by `Logo`; new
+  `InMemoryLogoStore`, the default, and `SqlLogoStore` in `panel_files`,
+  which `build()` gives on a SQL database; `NoLogoStore` is gone); `POST
+  /api/users`, `PUT` and `DELETE /api/users/{id}`, its `password` and
+  `two-factor`, `PUT /api/users/two-factor-policy` (Owners only, in sudo
+  mode, never the last Owner; `Accounts.update()` and `delete()`,
+  `AccountStore.delete()`); `POST /api/edge/sync`, the edge blocklist's
+  `POST` and `remove`, the edge ranges' `POST`, `DELETE`, `reset` and
+  `refresh` (written by `ShippedEdgeRanges(directory)`, which
+  `build(edge_ranges=...)` takes; `EdgeRanges.write()` and `export()`
+  take the day of an edit; new `InMemoryEdgeRanges`); `PUT` and `DELETE
+  /api/components/pipeline` (`ArrangePipeline`, with PHP's version check,
+  its sudo mode for a change that opens the firewall up, and its refused
+  orders) and `POST`, `PUT`, `DELETE /api/components{/id}`. Each has the
+  contract's permission, sudo mode, CSRF check, rate limit and audit
+  record, and a change the edge should see runs a sync in the request
+  when `edge.sync_on_change` is on. 350 of the contract's cases are
+  replayed, and real requests through the WSGI and ASGI middleware show
+  each change in force on the next request
+  (`tests/middleware/test_panel_writes_in_force.py`).
 - Choosing the storage by configuration (`shieldon.config`), as the PHP
   package's `config/shieldon.php` does: `ShieldonConfig` (from a mapping,
   JSON, a file or the environment: `SHIELDON_DB_DRIVER`, `SHIELDON_DB_PATH`,
@@ -168,6 +205,44 @@ the behaviour of Shieldon 3.x Core.
 - `Database.table()` and `Database.name()` take the set of tables to
   name (`among`, `Database.TABLES` by default), so a caller with tables
   of its own (the panel) names them without Core listing them.
+
+- Every setting the panel's Settings page stores is in force on the next
+  request or run: `Setup.firewall()` reads `bans.temporary_seconds`
+  (None: no temporary ban) and `ipv6_prefix` on each blocked request
+  (`Firewall` takes a function for its bans); `Setup.guard()` builds the
+  middleware's `Guard` with the CAPTCHA `captcha.driver` names among
+  `build(captchas=...)` (`Guard(captcha=...)` takes a function) and
+  `DefaultPages` reading `pages.show_reason` and `pages.contact_url`
+  (`PageOptions`; the contact link is new); `Setup.prune()` and the
+  `shieldon prune` command keep `logs.retention_days`;
+  `Setup.ban_alerts()` alerts for the events `notifications.events`
+  names (`SendBanAlerts` takes a function for its kinds);
+  `Setup.sync_edge()` and the `shieldon edge-sync` command push the bans
+  with the edge settings and credentials the panel stored. A permanent
+  ban or escalation the firewall makes starts an edge sync in the
+  background when `edge.sync_on_change` is on. `build(events=...)` is
+  told of the firewall's and the panel's events.
+- `build(trusted_edge=..., edge_proxies=..., trust_unix_socket=...)` and
+  `Setup.visitors()`: the client's address read behind an edge network,
+  from its ranges as the panel's Edge firewalls page keeps them, in force
+  on the next request (`EdgeVisitors`; the middleware and the panel take
+  a `VisitorFactory` or a function returning one). The ranges are kept
+  in the database (`SqlEdgeRanges`, in `panel_files`), which every server
+  reads within a minute; `getEdge`'s `trusted_proxy`, `listEdgeRanges`'
+  `preset` and `active` name that edge.
+
+### Changed
+
+- `Setup.firewall()` no longer takes `ban_seconds`, and
+  `Setup.temporary_bans()` returns None when `bans.temporary_seconds` is
+  None: the length comes from the settings in force.
+- The Settings page offers and accepts only the CAPTCHA drivers given to
+  `build(captchas=...)`.
+- The descriptions of the stored rules, honeypot, JavaScript cookie and
+  sessions-per-client stages name this port's own API (`BanIp`,
+  `AllowIp`, `TrapGenerator`, `TrapFile`, `CookieFilter.script()`, the
+  middleware's `session_id` reader) where they named a ban command, the
+  trap file's maker, "the cookie script" and a session middleware.
 
 ## [1.0.0] - Unreleased
 
