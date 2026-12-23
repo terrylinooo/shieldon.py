@@ -67,7 +67,7 @@ class SqlAccountStore:
                     account.name,
                     account.password,
                     account.role.value,
-                    json.dumps(account.permissions.to_list()),
+                    _json(account.permissions.to_list()),
                     now,
                     now,
                 ),
@@ -85,7 +85,7 @@ class SqlAccountStore:
         self._db.run(
             f"UPDATE {self._table()} SET name = ?, role = ?, permissions = ?, updated_at = ? "
             "WHERE id = ?",
-            (name, role.value, json.dumps(permissions.to_list()), now, account_id),
+            (name, role.value, _json(permissions.to_list()), now, account_id),
         )
 
     def password(self, account_id: int) -> str | None:
@@ -149,17 +149,30 @@ class SqlAccountStore:
         table = self._table()
         sql = f"UPDATE {table} SET two_factor_recovery_codes = ? WHERE id = ? AND "
 
-        if before:
-            changed = self._db.run(
-                sql + "two_factor_recovery_codes = ?",
-                (_codes(after), account_id, _codes(before)),
-            )
-        else:
-            changed = self._db.run(
-                sql + "two_factor_recovery_codes IS NULL", (_codes(after), account_id)
+        def swap() -> bool:
+            # The stored hashes are compared as a list, not as text: another
+            # port writes the same list in its own JSON spacing. The update
+            # still requires the text read here, so a code used meanwhile
+            # (by another request or server) makes it change nothing.
+            stored = self._db.value(
+                f"SELECT two_factor_recovery_codes FROM {table} WHERE id = ?", (account_id,)
             )
 
-        return changed == 1
+            if _strings(stored) != before:
+                return False
+
+            if isinstance(stored, str):
+                changed = self._db.run(
+                    sql + "two_factor_recovery_codes = ?", (_codes(after), account_id, stored)
+                )
+            else:
+                changed = self._db.run(
+                    sql + "two_factor_recovery_codes IS NULL", (_codes(after), account_id)
+                )
+
+            return changed == 1
+
+        return self._db.atomically(swap)
 
     def record_login(self, account_id: int, now: int, ip: str | None) -> None:
         self._db.run(
@@ -197,7 +210,12 @@ def _account(row: dict[str, object]) -> Account:
 
 def _codes(codes: tuple[str, ...]) -> str | None:
     """The recovery codes' hashes as stored: a JSON list, or NULL for none."""
-    return json.dumps(list(codes)) if codes else None
+    return _json(list(codes)) if codes else None
+
+
+def _json(value: list[str]) -> str:
+    """Compact JSON, as the TypeScript and Go ports write it."""
+    return json.dumps(value, separators=(",", ":"))
 
 
 def _nullable_int(value: object) -> int | None:

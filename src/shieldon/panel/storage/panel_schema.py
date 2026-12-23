@@ -49,6 +49,7 @@ class PanelSchema:
         dialect = self._db.dialect
         bigint = "INTEGER" if dialect is Dialect.SQLITE else "BIGINT"
         binary = ' COLLATE "C"' if dialect is Dialect.POSTGRE_SQL else ""
+        ascii = " CHARACTER SET ascii COLLATE ascii_bin" if dialect is Dialect.MY_SQL else ""
         identity = {
             Dialect.MY_SQL: "id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY",
             Dialect.POSTGRE_SQL: "id BIGSERIAL PRIMARY KEY",
@@ -78,12 +79,20 @@ class PanelSchema:
             ),
             *self._table(
                 "panel_sessions",
+                # The columns of the TypeScript and Go ports' table of the
+                # same name, so a database the ports share holds one table
+                # each can create; the sessions themselves are not shared.
                 [
-                    f"id CHAR(64){binary} NOT NULL PRIMARY KEY",
-                    "payload TEXT NOT NULL",
+                    f"id CHAR(64){ascii} NOT NULL PRIMARY KEY",
+                    f"account_id {bigint} NULL",
+                    "data TEXT NOT NULL",
+                    f"last_seen_at {bigint} NOT NULL",
                     f"expires_at {bigint} NOT NULL",
                 ],
-                [("_expires_at_index", ("expires_at",), False)],
+                [
+                    ("_account_id_index", ("account_id",), False),
+                    ("_expires_at_index", ("expires_at",), False),
+                ],
             ),
             *self._table(
                 "panel_limits",

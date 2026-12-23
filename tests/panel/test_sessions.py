@@ -292,3 +292,20 @@ def test_renews_the_id_and_forgets_the_old_one() -> None:
     sessions.end(new_id)
 
     assert sessions.read(new_id) is None
+
+
+def test_keeps_a_sql_session_in_the_columns_the_other_ports_use() -> None:
+    connection: sqlite3.Connection = connect()
+    db = Database(connection, random_prefix())
+    PanelSchema(db).create()
+    SqlSessionStore(db).write("k" * 64, SIGNED, 150)
+    SqlSessionStore(db).write("g" * 64, PanelSession("token", 300), 150)
+    table = db.table("panel_sessions", ("panel_sessions",))
+
+    rows = db.rows(f"SELECT id, account_id, last_seen_at, expires_at FROM {table} ORDER BY id")
+
+    assert [tuple(row.values()) for row in rows] == [
+        ("g" * 64, None, 150, 300),
+        ("k" * 64, 1, 150, 200),
+    ]
+    connection.close()

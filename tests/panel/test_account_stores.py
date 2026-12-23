@@ -1,13 +1,14 @@
 """Every AccountStore keeps accounts alike: in memory and in SQL."""
 
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 
 import pytest
 from tests.fakes.databases import connect, random_prefix
 from tests.fakes.panels import FAST_HASHER, seed_accounts
 
 from shieldon.access.permissions import Permissions
+from shieldon.contracts.sql_connection import SqlValue
 from shieldon.enums.dialect import Dialect
 from shieldon.enums.role import Role
 from shieldon.panel.accounts.account_store import AccountStore
@@ -271,3 +272,47 @@ def test_keeps_apart_from_the_php_accounts_in_a_shared_database(
         ("phpadmin", php_hash)
     ]
     assert db.value(f"SELECT COUNT(*) FROM {db.table('rules')}") == 0
+
+
+@pytest.mark.parametrize("stored", ['["a","b"]', '["a", "b"]', '[ "a" ,"b" ]'])
+def test_swaps_recovery_codes_another_port_wrote_in_its_own_json(
+    connection: sqlite3.Connection, stored: str
+) -> None:
+    db = Database(connection, random_prefix())
+    PanelSchema(db).create()
+    store = SqlAccountStore(db)
+    account_id = store.insert(new("ada"), 1)
+    store.set_two_factor(account_id, TwoFactorRecord("sealed", 1, ("x",)), 1)
+    table = db.table("panel_users", PANEL_TABLES)
+    db.run(f"UPDATE {table} SET two_factor_recovery_codes = ? WHERE id = ?", (stored, account_id))
+
+    assert store.swap_recovery(account_id, ("a", "b"), ("b",))
+    assert (
+        db.value(f"SELECT two_factor_recovery_codes FROM {table} WHERE id = ?", (account_id,))
+        == '["b"]'
+    )
+
+
+def test_swaps_no_recovery_codes_that_changed_between_its_read_and_its_write(
+    connection: sqlite3.Connection, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    db = Database(connection, random_prefix())
+    PanelSchema(db).create()
+    store = SqlAccountStore(db)
+    account_id = store.insert(new("ada"), 1)
+    store.set_two_factor(account_id, TwoFactorRecord("sealed", 1, ("a", "b")), 1)
+    table = db.table("panel_users", PANEL_TABLES)
+    read = Database.value
+
+    def used_meanwhile(self: Database, sql: str, params: Sequence[SqlValue | bool] = ()) -> object:
+        stored = read(self, sql, params)
+        monkeypatch.setattr(Database, "value", read)
+        db.run(
+            f"UPDATE {table} SET two_factor_recovery_codes = ? WHERE id = ?", ('["b"]', account_id)
+        )
+        return stored
+
+    monkeypatch.setattr(Database, "value", used_meanwhile)
+
+    assert not store.swap_recovery(account_id, ("a", "b"), ("a",))
+    assert store.two_factor(account_id).recovery == ("b",)
