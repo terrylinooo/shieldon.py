@@ -4,7 +4,9 @@ import pytest
 from tests.fakes.panels import SECRET_KEY
 
 from shieldon.enums.panel_locale import PanelLocale
+from shieldon.panel import stores
 from shieldon.panel.accounts.in_memory_account_store import InMemoryAccountStore
+from shieldon.panel.limits.sql_limit_store import SqlLimitStore
 from shieldon.panel.options import PanelOptions
 from shieldon.panel.sessions.in_memory_session_store import InMemorySessionStore
 
@@ -55,3 +57,8 @@ def test_refuses_a_bad_cookie_name_or_minutes() -> None:
     for minutes in [0, -5, True]:
         with pytest.raises(ValueError, match=r"^session_minutes must be 1 or more"):
             options(session_minutes=minutes)
+
+
+def test_every_store_has_one_import_path() -> None:
+    assert stores.SqlLimitStore is SqlLimitStore
+    assert all(hasattr(stores, name) for name in stores.__all__)

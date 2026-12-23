@@ -72,6 +72,11 @@ class Sessions:
         self._store.delete(self._key(session_id))
 
     @staticmethod
+    def new_csrf_token(session: PanelSession) -> PanelSession:
+        """``session`` with a new CSRF token (on signing out)."""
+        return replace(session, csrf_token=_new_token())
+
+    @staticmethod
     def new_token() -> str:
         """A new CSRF token: 30 random bytes, 40 URL-safe characters."""
         return _new_token()

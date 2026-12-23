@@ -8,7 +8,7 @@ from shieldon.storage.sql.database import Database
 # The tables, without the Database's prefix. "panel_users", not "users":
 # the PHP package's Laravel migration makes "shieldon_users", and a Python
 # app and a PHP app may share one database.
-PANEL_TABLES: Final = ("panel_users", "panel_sessions")
+PANEL_TABLES: Final = ("panel_users", "panel_sessions", "panel_limits", "panel_files")
 
 # An index: its name's suffix, its columns, whether it is unique.
 type _Index = tuple[str, tuple[str, ...], bool]
@@ -18,8 +18,11 @@ type _Index = tuple[str, tuple[str, ...], bool]
 class PanelSchema:
     """Creates and drops the tables of the admin panel's SQL stores.
 
-    ``panel_users`` holds the accounts (``SqlAccountStore``) and
-    ``panel_sessions`` the sessions (``SqlSessionStore``), with the
+    ``panel_users`` holds the accounts (``SqlAccountStore``),
+    ``panel_sessions`` the sessions (``SqlSessionStore``), ``panel_limits``
+    the rate limits' counters (``SqlLimitStore``) and ``panel_files`` the
+    panel's own records by name, the two-factor policy
+    (``SqlTwoFactorPolicyStore``) for now, with the
     ``Database``'s prefix: ``shieldon_panel_users`` by default. They are
     this port's own, and named apart from the PHP package's
     ``shieldon_users`` (a Laravel migration's), so in a database the two
@@ -81,6 +84,25 @@ class PanelSchema:
                     f"expires_at {bigint} NOT NULL",
                 ],
                 [("_expires_at_index", ("expires_at",), False)],
+            ),
+            *self._table(
+                "panel_limits",
+                [
+                    f"id CHAR(64){binary} NOT NULL PRIMARY KEY",
+                    f"hits {bigint} NOT NULL",
+                    f"reset_at {bigint} NOT NULL",
+                ],
+                [("_reset_at_index", ("reset_at",), False)],
+            ),
+            *self._table(
+                "panel_files",
+                [
+                    f"name VARCHAR(64){binary} NOT NULL PRIMARY KEY",
+                    "type VARCHAR(100) NOT NULL",
+                    "content TEXT NOT NULL",
+                    f"updated_at {bigint} NOT NULL",
+                ],
+                [],
             ),
         ]
 

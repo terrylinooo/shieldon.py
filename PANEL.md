@@ -10,7 +10,7 @@ This is a preview, built in stages:
 | Stage | What it serves | Status |
 | --- | --- | --- |
 | P1a | The frontend copied, built and bundled; the HTML shell of every page (`getLoginPage`, `getShellHome`, `getShellPage`), the built files, the logo (`getLogo`); accounts, passwords, sessions; the `shieldon admin` command | done |
-| P1b | Signing in and out, two-factor authentication and recovery codes, sudo mode, the CSRF check, the sign-in throttle, the account's own screens | next |
+| P1b | Signing in and out (`getSession`, `login`, `verifyTwoFactor`, `logout`), sudo mode (`confirmPassword`), the account (`getAccount`, `changePassword`, `beginTwoFactor`, `confirmTwoFactor`, `regenerateRecoveryCodes`, `disableTwoFactor`); the CSRF check, the sign-in throttle, the routes' rate limits; the Login and Account screenshots | done |
 | later | The other screens' API, logo upload, the REST API and the MCP server, the frontend's words about PHP | |
 
 ## What is where
@@ -23,7 +23,8 @@ This is a preview, built in stages:
 | `scripts/panel-screenshots.mjs`, `scripts/panel-screenshots.test.mjs` | The contract's screenshot harness and its tests, copied verbatim. |
 | `resources/panel-fixtures/rest-openapi.json` | The PHP repository's `docs/3.x/openapi.json` at `UPSTREAM`, which one frontend test reads (see below). |
 | `src/shieldon/panel/static/` | The build (`npm run build`), committed and shipped in the wheel and the sdist: nobody installing the package needs Node. |
-| `src/shieldon/panel/` | The server: `Panel`, `AsgiPanel`, `WsgiPanel`, `PanelOptions`, the accounts, sessions and logo. |
+| `src/shieldon/panel/` | The server: `Panel`, `AsgiPanel`, `WsgiPanel`, `PanelOptions`, the routes, the accounts, sessions, sign-in (`auth/`), rate limits (`limits/`), the audit hook (`audit/`), the API's handlers (`api/`) and the logo. |
+| `scripts/panel_dev_server.py`, `scripts/panel-screenshots.sh` | Development only: the panel on the contract's seed, and the harness run against it (see "Screenshots"). |
 | `src/shieldon/cli/` | The `shieldon` command and its `admin` task. |
 
 ## Building and the gates
@@ -109,6 +110,16 @@ The server's own choices, where the contract leaves them to a port:
 - The frontend's words that name PHP or Laravel (the contract README's
   "The frontend's own words") are unchanged; none is on the login or
   account pages. A later stage settles them.
+- The CSRF token is read from the `X-CSRF-TOKEN` header only (Laravel
+  also takes a form's `_token` field and the `X-XSRF-TOKEN` cookie, which
+  the frontend never sends). A request that does not expect JSON gets an
+  HTML 419 page.
+- A right password for an account with two-factor authentication on signs
+  the session out of any account it was signed in as, while the code is
+  awaited (PHP keeps the earlier sign-in meanwhile); confirming the
+  password (sudo mode) moves the session to a new id too.
+- Only a JSON body is read (`Content-Type` `application/json` or
+  `+json`); the frontend sends nothing else.
 - The logo store is `NoLogoStore` (no logo) until uploading arrives:
   `GET /logo` answers 404, and the shell's `LogoState` is Shieldon's own
   logo, or `PanelOptions.logo_url`. A `LogoStore` of your own (`get()`)
@@ -120,18 +131,17 @@ The server's own choices, where the contract leaves them to a port:
 import sqlite3
 
 from shieldon.panel import AsgiPanel, PanelOptions, WsgiPanel
-from shieldon.panel.accounts.sql_account_store import SqlAccountStore
-from shieldon.panel.sessions.sql_session_store import SqlSessionStore
-from shieldon.panel.storage.panel_schema import PanelSchema
+from shieldon.panel.stores import PanelSchema, SqlAccountStore, SqlLimitStore, SqlSessionStore
 from shieldon.storage.sql.database import Database
 
 db = Database(sqlite3.connect("/var/lib/myapp/panel.sqlite", check_same_thread=False))
-PanelSchema(db).create()  # the panel_users and panel_sessions tables; safe on every start
+PanelSchema(db).create()  # the panel's tables; safe on every start
 
 options = PanelOptions(
     secret_key="...",  # 32 characters or more, from your secrets, never in code
     accounts=SqlAccountStore(db),
     sessions=SqlSessionStore(db),
+    limits=SqlLimitStore(db),
 )
 
 asgi = AsgiPanel(options)  # Starlette / FastAPI: app.mount("/shieldon", asgi)
@@ -142,7 +152,8 @@ Either app finds the panel's path in the request's whole path
 (`root_path` and `path` in ASGI, `SCRIPT_NAME` and `PATH_INFO` in WSGI),
 so it works mounted at that path or served alone, and answers 404 outside
 it. `Panel.handle(PanelRequest)` answers a plain request for any other
-server. The ASGI app runs each request in a worker thread, as the
+server. Every store `PanelOptions` takes, and `PanelSchema`, can be
+imported from `shieldon.panel.stores`. The ASGI app runs each request in a worker thread, as the
 middleware does; it answers the lifespan protocol and refuses WebSockets.
 
 `PanelOptions` takes keyword arguments only, so options added later never
@@ -150,9 +161,12 @@ shift the others:
 
 | Option | Default | What it is |
 | --- | --- | --- |
-| `secret_key` | (required) | At least 32 characters. The sessions are kept under the HMAC-SHA256 of their ids with it, so the session store's contents let no one in; changing it ends every session. Later stages seal the TOTP secrets with it. |
+| `secret_key` | (required) | At least 32 characters. The sessions are kept under the HMAC-SHA256 of their ids with it, so the session store's contents let no one in, and the TOTP secrets are sealed with it (`PanelSecretBox`). Changing it ends every session, and every account's second factor must then be set up again. |
 | `accounts` | (required) | The `AccountStore`: `SqlAccountStore(db)` (on `sqlite3.connect(path)`, the file store), `InMemoryAccountStore()` for tests. |
 | `sessions` | `InMemorySessionStore()` | The `SessionStore`; `SqlSessionStore(db)` in production and whenever several processes serve the panel. The in-memory store keeps at most 10,000 sessions (`InMemorySessionStore(limit=...)`): past that it forgets the guest session written longest ago (a signed-in one only when no guest is left), and it drops expired sessions at most once a minute. Every page a guest opens starts a session, so put the firewall or a rate limit in front of a public panel. |
+| `limits` | `InMemoryLimitStore()` | The counters of the sign-in throttle and of the routes' rate limits; `SqlLimitStore(db)` whenever several processes serve the panel, or each counts only its own share. Each hit is one atomic upsert; ended windows are deleted at most once a minute (`prune(now)`, which a scheduled job may also call). |
+| `two_factor_policy` | `InMemoryTwoFactorPolicyStore()` | The roles that must use two-factor authentication (none by default); `SqlTwoFactorPolicyStore(db)` keeps them. An account of such a role without it signs in to the `two_factor_setup` state and may only set it up. Owners change it from the Users page, a later stage; until then `put()` on the store. |
+| `audit` | `NoAudit()` | Where the audit events go (`PanelAudit.record(AuditRecord)`): every sign-in, sudo confirmation, failed password or code, sign-out and change to an account's own password or second factor, never a secret. The audit log that keeps and shows them is stage P3; until then `PanelAudit` is a preview interface, which may gain a way to read the records back. |
 | `logo` | `NoLogoStore()` | The uploaded logo's `LogoStore`. |
 | `logo_url` | `None` | The logo to show when none was uploaded: an http(s) URL, or a path from the site's root. Anything else is ignored. |
 | `path` | `/shieldon` | The panel's path: `/` and segments of letters, digits, `.`, `_`, `~`, `-`; never empty. |
@@ -176,9 +190,17 @@ no row has, 405 with `Allow` for a method none of its rows takes) and runs
 the row's guard before its handler. `tests/panel/test_routes.py` holds the
 table to `contracts/panel/openapi.json` both ways: every row is an
 operation with the same fields, and every operation outside `/api` has a
-row (P1b adds the API's). A row that needs a guard the dispatcher does not
-have yet (CSRF, a permission, sudo mode, a rate limit, the `setup` state)
-is refused when it is made, so none is ever served unguarded.
+row, and every operation of `/api/auth` and `/api/account` too. Every row
+goes through the same guards, in this order (Laravel's middleware order
+in the PHP package): the CSRF token for every method but GET and HEAD
+(419), `auth` (a guest gets 401 or the redirect; on a `signed_in` route an
+account that must set up two-factor authentication first gets 403
+`two_factor_setup` on a JSON request), each `permission` (403 `forbidden`
+naming the one missing), `sudo` (423 `confirm`), then the `throttle`: by
+client address, the operations of one `bucket` counted together, every
+request counted, `X-RateLimit-Limit` and `X-RateLimit-Remaining` on each
+answer and 429 `Too Many Attempts.` past the limit. A later stage adds an
+operation as a row and a handler; the guards come with the row.
 
 The accounts' SQL table is `panel_users` (`shieldon_panel_users` with the
 default prefix), not `users`: the PHP package's Laravel migration makes
@@ -222,8 +244,9 @@ signed in, the account, its password's fingerprint and the times of the
 last request and the last confirmation. A session lives two hours after its
 last request (Laravel's default, which the PHP package uses); a sign-in
 ends after `session_minutes` without a request, when the password changes
-and when the account is gone. `Sessions.renew()` moves a session to a new
-id (signing in, sudo mode, signing out: stage P1b).
+and when the account is gone. The session moves to a new id on signing in
+(the password step too), confirming the password (sudo mode), changing
+one's password and signing out, which also gives a new CSRF token.
 
 A guest asking for a page or the logo is sent to `{panel path}/login`
 (302), or gets 401 `{"message": "Unauthenticated.", "reason":
@@ -232,6 +255,41 @@ A guest asking for a page or the logo is sent to `{panel path}/login`
 `X-Frame-Options: DENY` and `Content-Security-Policy: frame-ancestors
 'none'`; the shell `Cache-Control: no-store, private` and `X-Robots-Tag:
 noindex, nofollow`.
+
+## Signing in
+
+As the contract's "Signing in" says, and as the PHP panel does it:
+
+- `POST /api/auth/login` checks the password (a username that does not
+  exist costs the same hash check, and gets the same answer); with
+  two-factor authentication on, the session is `two_factor` for 5
+  minutes, until `POST /api/auth/two-factor` takes the app's code or a
+  recovery code. Signing in records the time and the client address
+  (`last_login_at`, `last_login_ip`).
+- TOTP is RFC 6238 (SHA-1, 30 seconds, 6 digits, the step before and
+  after accepted, each step used once), with a 160-bit secret in base32,
+  `shieldon.auth.totp` from Core. Its otpauth URI names the issuer
+  `Shieldon`, or `Shieldon (<app_name>)` when `app_name` is another, as
+  PHP names it after the Laravel app. Recovery codes are ten, `xxxxx-xxxxx`
+  from an alphabet without look-alikes, single use, kept as SHA-256 hashes
+  (`shieldon.auth.recovery_codes`); they are shown once.
+- The TOTP secret is sealed with `PanelSecretBox`: the standard library
+  has no cipher, so it is encrypt-then-MAC on HMAC-SHA256 alone (two keys
+  derived from `secret_key`, a random 16-byte nonce, HMAC-SHA256 in
+  counter mode as the key stream, an HMAC-SHA256 tag checked in constant
+  time first). A secret sealed with another key reads as no second factor.
+- Sudo mode: signing in, or `POST /api/auth/confirm` with the password or
+  a code, holds for 15 minutes.
+- The sign-in throttle is the contract's table (`LoginThrottle`): wrong
+  passwords 5 a minute by username and address and 20 by address; wrong
+  codes (and passwords at `confirm` and `PUT /api/account/password`) 5 a
+  minute by account and address and 15 in 15 minutes by account; 429 with
+  `reason` `throttled`, `retry_after` and `Retry-After`. The counters are
+  kept under the SHA-256 of their keys, never an address or a username in
+  clear.
+- Validation errors are Laravel's 422: the first message, "(and N more
+  errors)", and the messages by input (`username`, `password`, `code`,
+  `current_password`, `two_factor`).
 
 ## The `shieldon admin` command
 
@@ -291,11 +349,46 @@ values:
 
 `tests/panel/` and `tests/cli/` cover the server at 100%, with every store
 contract run on the in-memory and SQL stores. `tests/panel/test_contract_cases.py`
-replays the contract's cases whose steps this stage serves (11 of them:
-`getLoginPage`, `getShellHome`, `getShellPage`, `getLogo`, guests and
-signed-in actors) with the contract's header and body comparison rules;
-the actor's session is set up as the sign-in leaves it, until stage P1b
-brings the sign-in itself and the cases that call the API.
+replays, as the contract README's "Replaying the cases" says, every case
+whose steps all call an operation served so far: 76 of them, the Login
+and Account page cases (`getLoginPage--screen-login`,
+`getShellPage--screen-account`) included. Each runs on a fresh panel
+loaded from `seed.json` (the accounts, their hashed passwords, sealed
+secrets and hashed recovery codes, and `two_factor_policy`), the clock
+frozen at its `now` and moved only by `advance`; the actor signs in
+through the API (password, then the TOTP code at the clock's time; 20
+minutes earlier for `sudo` false); requests carry the latest CSRF token
+and fill `<capture:...>` and `<totp:...>`; answers are compared by the
+README's header rules (`content-security-policy` as the sorted set of
+every such header's policies) and placeholders, and checked against
+`openapi.json` (a documented status, a body that fits its schema, with
+the README's subset of JSON Schema: `tests/fakes/json_schema.py`).
+
+Eighteen cases of these operations also call a later stage's, and the
+test lists them with what they need (`LATER`); it fails when another case
+of a served operation is not replayed. They are replayed up to their
+first later step (`confirmPassword` needs `createUser`, `logout`
+`getDashboard`, `verifyTwoFactor--recovery-code` `listAudit`, the other
+pages' screen cases their pages' API; `disableTwoFactor--required` starts
+with `updateTwoFactorPolicy`).
+
+## Screenshots
+
+```bash
+scripts/panel-screenshots.sh     # Login, Login--mobile and Account, against contracts/panel/screenshots
+```
+
+starts `scripts/panel_dev_server.py` (the WSGI panel on `127.0.0.1`, the
+seed loaded as the case replay loads it, the clock frozen at its `now`,
+CSRF on), runs `scripts/panel-screenshots.mjs --base-url` against it and
+compares with the committed baselines: 0 differing pixels in the
+Chromium `browser.json` names (159.0.8154.112), no allow-list entry
+needed. In another Chromium build add `--fuzzy`, or compare with the
+harness's mock taken in the same browser (see the contract README). The
+harness checks the sign-in from the newest entry of `GET /api/audit`, a
+stage P3 operation: until then the development server answers that one
+request itself, from the panel's audit records (`PanelOptions.audit`).
+Each later stage adds its pages (`PAGES=Login,Account,...`).
 
 ## Updating from the PHP repository
 

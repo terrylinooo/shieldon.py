@@ -4,6 +4,7 @@ import json
 from dataclasses import dataclass, field
 from typing import Self, TypeGuard, final
 
+from shieldon.panel.sessions.challenge import Challenge
 from shieldon.panel.sessions.sign_in import SignIn
 
 
@@ -14,15 +15,17 @@ class PanelSession:
 
     The cookie holds only an opaque random id; this is what the store
     keeps for it: the CSRF token, when the session ends if no request
-    comes (``expires_at``, a Unix timestamp) and, once signed in, who.
+    comes (``expires_at``, a Unix timestamp), once signed in, who, and
+    between a right password and its code, the ``challenge``.
     """
 
     csrf_token: str = field(repr=False)
     expires_at: int
     sign_in: SignIn | None = None
+    challenge: Challenge | None = None
 
     def to_json(self) -> str:
-        sign_in = self.sign_in
+        sign_in, challenge = self.sign_in, self.challenge
 
         return json.dumps(
             {
@@ -35,6 +38,13 @@ class PanelSession:
                     "fingerprint": sign_in.fingerprint,
                     "seen": sign_in.seen,
                     "confirmed": sign_in.confirmed,
+                },
+                "challenge": None
+                if challenge is None
+                else {
+                    "account_id": challenge.account_id,
+                    "fingerprint": challenge.fingerprint,
+                    "at": challenge.at,
                 },
             },
             separators=(",", ":"),
@@ -54,7 +64,12 @@ class PanelSession:
         csrf_token, expires_at = data.get("csrf_token"), data.get("expires_at")
 
         if isinstance(csrf_token, str) and _is_int(expires_at):
-            return cls(csrf_token, expires_at, _sign_in(data.get("sign_in")))
+            return cls(
+                csrf_token,
+                expires_at,
+                _sign_in(data.get("sign_in")),
+                _challenge(data.get("challenge")),
+            )
 
         return None
 
@@ -73,6 +88,18 @@ def _sign_in(value: object) -> SignIn | None:
         and isinstance(fingerprint, str)
     ):
         return SignIn(account_id, fingerprint, seen, confirmed)
+
+    return None
+
+
+def _challenge(value: object) -> Challenge | None:
+    if not isinstance(value, dict):
+        return None
+
+    account_id, fingerprint, at = value.get("account_id"), value.get("fingerprint"), value.get("at")
+
+    if _is_int(account_id) and _is_int(at) and isinstance(fingerprint, str):
+        return Challenge(account_id, fingerprint, at)
 
     return None
 

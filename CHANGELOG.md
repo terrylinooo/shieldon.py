@@ -29,6 +29,26 @@ the behaviour of Shieldon 3.x Core.
   frontend's gates and checks the bundled build; `scripts/check_dist.py`
   checks that the wheel and the sdist ship it; `scripts/panel-diff.sh`
   shows what changed upstream. See `PANEL.md`.
+- The admin panel's sign-in and Account page (stage P1b): `GET
+  /api/auth/session`, `POST /api/auth/login`, `/two-factor`, `/logout`
+  and `/confirm` (sudo mode, 15 minutes), `GET /api/account`, `PUT
+  /api/account/password` and the two-factor setup, recovery codes and
+  turning it off, answered as the contract says (statuses, `reason`s, the
+  CSRF check's 419, the sign-in throttle and the routes' rate limits with
+  their headers). TOTP secrets are sealed with the panel's secret key
+  (`PanelSecretBox`, encrypt-then-MAC on HMAC-SHA256), recovery codes kept
+  as hashes; session ids are renewed on signing in, out and confirming.
+  New stores: `InMemoryLimitStore` and `SqlLimitStore` (the counters),
+  `InMemoryTwoFactorPolicyStore` and `SqlTwoFactorPolicyStore` (the roles
+  that must use two-factor authentication), in the `panel_limits` and
+  `panel_files` tables; `PanelOptions.audit` takes the audit events
+  (`PanelAudit`) until the audit log arrives; every store, by one path, in
+  `shieldon.panel.stores`. The API's answers are `Cache-Control:
+  no-store, private`, and a JSON body PHP's `json_decode()` refuses (a
+  lone surrogate, nested deeper than 512) is empty input. The contract's 76 cases of
+  these operations are replayed and checked against `openapi.json`, and
+  the Login and Account screenshots match the baselines
+  (`scripts/panel-screenshots.sh`).
 - `Database.table()` and `Database.name()` take the set of tables to
   name (`among`, `Database.TABLES` by default), so a caller with tables
   of its own (the panel) names them without Core listing them.

@@ -32,14 +32,16 @@ class PanelRoute:
     """One contract operation: how it is matched, who may call it, which handler answers.
 
     The fields after ``handler`` are the operation's ``x-shieldon-*``
-    fields, as ``contracts/panel/openapi.json`` gives them;
-    ``tests/panel/test_routes.py`` holds the two to each other. ``path`` is
-    the contract's path, under the panel's; each ``{name}`` in it matches
-    ``parameters[name]`` (a pattern), or one segment when not given.
+    fields, as ``contracts/panel/openapi.json`` gives them (a list of
+    permissions, all needed, is a tuple); ``tests/panel/test_routes.py``
+    holds the two to each other. ``path`` is the contract's path, under
+    the panel's; each ``{name}`` in it matches ``parameters[name]`` (a
+    pattern), or one segment when not given.
 
-    A route that needs what the dispatcher does not enforce yet (CSRF,
-    a permission, sudo mode, a rate limit, the ``setup`` state) is refused
-    when it is made, so no route is ever served without its guard.
+    ``Panel`` guards every route alike before its handler, in this order:
+    the CSRF token (every method but GET and HEAD), ``auth``, each
+    ``permission``, ``sudo`` mode, then the ``throttle``. A later stage
+    adds an operation as one more row and its handler.
     """
 
     method: str
@@ -47,7 +49,7 @@ class PanelRoute:
     operation_id: str
     handler: str
     auth: RouteAuth
-    permission: str | None = None
+    permission: str | tuple[str, ...] | None = None
     sudo: bool = False
     state_changing: bool = False
     throttle: Throttle | None = None
@@ -55,23 +57,14 @@ class PanelRoute:
     pattern: re.Pattern[str] = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
-        unguarded = [
-            name
-            for name, needed in (
-                ("CSRF (state-changing)", self.state_changing),
-                ("a permission", self.permission is not None),
-                ("sudo mode", self.sudo),
-                ("a rate limit", self.throttle is not None),
-                ("the setup state", self.auth == "setup"),
-            )
-            if needed
-        ]
-
-        if unguarded:
-            msg = f"{self.operation_id} needs {', '.join(unguarded)}, which no guard enforces yet."
-            raise ValueError(msg)
-
         object.__setattr__(self, "pattern", _compile(self.path, self.parameters))
+
+    def permissions(self) -> tuple[str, ...]:
+        """The permissions needed, all of them."""
+        if self.permission is None:
+            return ()
+
+        return (self.permission,) if isinstance(self.permission, str) else self.permission
 
     def match(self, path: str) -> dict[str, str] | None:
         """The path's parameters when ``path`` (under the panel's) is this route's."""
@@ -96,23 +89,87 @@ def _compile(path: str, parameters: dict[str, re.Pattern[str]]) -> re.Pattern[st
     return re.compile("".join(parts))
 
 
-# Stage P1a's operations. Each later one is a row here, with its handler.
+def _route(
+    method: str,
+    path: str,
+    operation_id: str,
+    handler: str,
+    auth: RouteAuth,
+    *,
+    permission: str | tuple[str, ...] | None = None,
+    sudo: bool = False,
+    state_changing: bool | None = None,
+    throttle: Throttle | None = None,
+    parameters: dict[str, re.Pattern[str]] | None = None,
+) -> PanelRoute:
+    """A row. ``state_changing``, when not given, is whether the method is not GET.
+
+    Give it for the contract's operations that are a POST but change
+    nothing (a test or a check that is run, not saved).
+    """
+    return PanelRoute(
+        method=method,
+        path=path,
+        operation_id=operation_id,
+        handler=handler,
+        auth=auth,
+        permission=permission,
+        sudo=sudo,
+        state_changing=method != "GET" if state_changing is None else state_changing,
+        throttle=throttle,
+        parameters=parameters or {},
+    )
+
+
+# The operations served so far, by stage: P1a the pages and the logo, P1b
+# signing in and the account. Each later one is a row here, with its handler.
 ROUTES: Final = (
-    PanelRoute(
-        method="GET", path="/login", operation_id="getLoginPage", handler="shell", auth="guest"
+    _route("GET", "/login", "getLoginPage", "shell", "guest"),
+    _route("GET", "/api/auth/session", "getSession", "session", "guest"),
+    _route("POST", "/api/auth/login", "login", "login", "guest"),
+    _route("POST", "/api/auth/two-factor", "verifyTwoFactor", "verify_two_factor", "guest"),
+    _route("POST", "/api/auth/logout", "logout", "logout", "guest"),
+    _route(
+        "POST",
+        "/api/auth/confirm",
+        "confirmPassword",
+        "confirm_password",
+        "setup",
+        throttle=Throttle(limit=20, minutes=1, bucket="confirm"),
     ),
-    PanelRoute(
-        method="GET", path="/logo", operation_id="getLogo", handler="logo", auth="signed_in"
+    _route("GET", "/api/account", "getAccount", "account", "setup"),
+    _route(
+        "POST", "/api/account/two-factor", "beginTwoFactor", "begin_two_factor", "setup", sudo=True
     ),
-    PanelRoute(
-        method="GET", path="/", operation_id="getShellHome", handler="shell", auth="signed_in"
+    _route(
+        "POST", "/api/account/two-factor/confirm", "confirmTwoFactor", "confirm_two_factor", "setup"
     ),
-    PanelRoute(
-        method="GET",
-        path="/{page}",
-        operation_id="getShellPage",
-        handler="shell",
-        auth="signed_in",
-        parameters={"page": PAGES},
+    _route(
+        "PUT",
+        "/api/account/password",
+        "changePassword",
+        "change_password",
+        "signed_in",
+        throttle=Throttle(limit=10, minutes=1, bucket="account"),
     ),
+    _route(
+        "POST",
+        "/api/account/two-factor/recovery-codes",
+        "regenerateRecoveryCodes",
+        "regenerate_recovery_codes",
+        "signed_in",
+        sudo=True,
+    ),
+    _route(
+        "DELETE",
+        "/api/account/two-factor",
+        "disableTwoFactor",
+        "disable_two_factor",
+        "signed_in",
+        sudo=True,
+    ),
+    _route("GET", "/logo", "getLogo", "logo", "signed_in"),
+    _route("GET", "/", "getShellHome", "shell", "signed_in"),
+    # The catch-all last, after every other route.
+    _route("GET", "/{page}", "getShellPage", "shell", "signed_in", parameters={"page": PAGES}),
 )

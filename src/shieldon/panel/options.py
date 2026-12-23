@@ -9,7 +9,12 @@ from shieldon.contracts.clock import Clock
 from shieldon.enums.panel_locale import PanelLocale
 from shieldon.http.visitor_factory import VisitorFactory
 from shieldon.panel.accounts.account_store import AccountStore
+from shieldon.panel.audit.panel_audit import NoAudit, PanelAudit
+from shieldon.panel.auth.in_memory_two_factor_policy_store import InMemoryTwoFactorPolicyStore
 from shieldon.panel.auth.password_hasher import PasswordHasher
+from shieldon.panel.auth.two_factor_policy_store import TwoFactorPolicyStore
+from shieldon.panel.limits.in_memory_limit_store import InMemoryLimitStore
+from shieldon.panel.limits.limit_store import LimitStore
 from shieldon.panel.logo.logo_store import LogoStore
 from shieldon.panel.logo.no_logo_store import NoLogoStore
 from shieldon.panel.sessions.in_memory_session_store import InMemorySessionStore
@@ -31,6 +36,12 @@ class PanelOptions:
       them; ``InMemoryAccountStore`` for tests).
     - ``sessions``: where the sessions are; in memory by default, which a
       server with several processes cannot share (``SqlSessionStore``).
+    - ``limits``: the rate limits' and the sign-in throttle's counters;
+      in memory by default (``SqlLimitStore`` for several processes).
+    - ``two_factor_policy``: the roles that must use two-factor
+      authentication; none by default (``SqlTwoFactorPolicyStore``).
+    - ``audit``: where the audit events go; nowhere by default, until the
+      audit log arrives (stage P3).
     - ``logo``: the uploaded logo's store; ``logo_url`` the logo to show
       when none was uploaded (an http(s) URL or a path from the root).
     - ``path``: where the panel is, ``/shieldon`` by default: the ASGI and
@@ -51,6 +62,9 @@ class PanelOptions:
     secret_key: str = field(repr=False)
     accounts: AccountStore
     sessions: SessionStore = field(default_factory=InMemorySessionStore)
+    limits: LimitStore = field(default_factory=InMemoryLimitStore)
+    two_factor_policy: TwoFactorPolicyStore = field(default_factory=InMemoryTwoFactorPolicyStore)
+    audit: PanelAudit = field(default_factory=NoAudit)
     logo: LogoStore = field(default_factory=NoLogoStore)
     path: str = "/shieldon"
     session_minutes: int = 30

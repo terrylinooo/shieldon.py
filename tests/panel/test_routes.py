@@ -1,14 +1,14 @@
 """The route table against the contract's operations (PHP: PanelContractTest)."""
 
 import json
-import re
 from typing import Any
 
 import pytest
+from tests.fakes.panel_cases import SERVED
 from tests.fakes.panels import CONTRACT, make_panel
 
 from shieldon.panel.request import PanelRequest
-from shieldon.panel.routes import PAGES, ROUTES, PanelRoute, Throttle
+from shieldon.panel.routes import PAGES, ROUTES, PanelRoute, Throttle, _route
 
 OPENAPI: dict[str, Any] = json.loads((CONTRACT / "openapi.json").read_text(encoding="utf-8"))
 METHODS = ("get", "put", "post", "delete", "patch")
@@ -34,23 +34,28 @@ def test_every_route_is_a_contract_operation_with_its_fields() -> None:
 
         assert (route.method, route.path) == (method, path)
         assert route.auth == operation["x-shieldon-auth"]
-        assert route.permission == operation["x-shieldon-permission"]
+        permission = operation["x-shieldon-permission"]
+        assert route.permission == (
+            tuple(permission) if isinstance(permission, list) else permission
+        )
         assert route.sudo is operation["x-shieldon-sudo"]
         assert route.state_changing is operation["x-shieldon-state-changing"]
         assert route.throttle == (None if throttle is None else Throttle(**throttle))
 
 
-def test_every_operation_outside_the_api_has_a_route() -> None:
+def test_every_operation_of_the_pages_signing_in_and_the_account_has_a_route() -> None:
     routed = {route.operation_id for route in ROUTES}
-    pages = {
+    served = {
         operation_id
         for operation_id, (_, path, _) in operations().items()
-        if not path.startswith("/api/")
+        if not path.startswith("/api/") or path.startswith(("/api/auth/", "/api/account"))
     }
 
-    # Stage P1a serves the pages and the logo; the API comes in P1b.
-    assert routed == pages == {"getLoginPage", "getLogo", "getShellHome", "getShellPage"}
+    # Stage P1a served the pages and the logo, P1b signing in and the account.
+    assert routed == served == SERVED
     assert len({(route.method, route.path) for route in ROUTES}) == len(ROUTES)
+    # The catch-all last, so that it never takes another route's path.
+    assert ROUTES[-1].operation_id == "getShellPage"
 
 
 def test_matches_each_path_parameter_as_the_contract_s_pattern_says() -> None:
@@ -76,28 +81,49 @@ def test_matches_a_segment_when_a_parameter_has_no_pattern() -> None:
     assert route.match("/api/users.7") is None
 
 
-@pytest.mark.parametrize(
-    ("changes", "needs"),
-    [
-        ({"state_changing": True}, "CSRF (state-changing)"),
-        ({"permission": "rules:write"}, "a permission"),
-        ({"sudo": True}, "sudo mode"),
-        ({"throttle": Throttle(limit=6, minutes=1, bucket="b")}, "a rate limit"),
-        ({"auth": "setup"}, "the setup state"),
-    ],
-)
-def test_refuses_a_route_whose_guard_is_not_there(changes: dict[str, Any], needs: str) -> None:
-    with pytest.raises(ValueError, match=rf"^x needs {re.escape(needs)}, which no guard"):
-        PanelRoute(
-            **{
-                "method": "POST",
-                "path": "/api/x",
-                "operation_id": "x",
-                "handler": "shell",
-                "auth": "signed_in",
-                **changes,
-            }
+def test_lists_the_permissions_a_route_needs() -> None:
+    def route(permission: str | tuple[str, ...] | None) -> PanelRoute:
+        return PanelRoute(
+            method="GET",
+            path="/x",
+            operation_id="x",
+            handler="shell",
+            auth="signed_in",
+            permission=permission,
         )
+
+    assert route(None).permissions() == ()
+    assert route("rules:view").permissions() == ("rules:view",)
+    assert route(("system:view", "edge:test")).permissions() == ("system:view", "edge:test")
+
+
+def test_a_row_takes_its_permission_and_whether_it_changes_state() -> None:
+    plain = _route("POST", "/api/x", "x", "session", "signed_in")
+    check = _route(
+        "POST",
+        "/api/x/test",
+        "testX",
+        "session",
+        "signed_in",
+        permission=("system:view", "edge:test"),
+        state_changing=False,
+    )
+
+    assert plain.state_changing
+    assert not _route("GET", "/api/x", "x", "session", "signed_in").state_changing
+    assert plain.permissions() == ()
+    assert check.permissions() == ("system:view", "edge:test")
+    assert not check.state_changing
+
+
+def test_a_route_naming_a_handler_the_panel_lacks_fails_at_construction(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    typo = _route("GET", "/api/x", "x", "sesion", "guest")
+    monkeypatch.setattr("shieldon.panel.panel.ROUTES", (typo, *ROUTES))
+
+    with pytest.raises(RuntimeError, match="handlers the panel does not have: sesion"):
+        make_panel()
 
 
 def test_names_every_method_of_a_path_when_refusing_another(
@@ -121,4 +147,5 @@ def test_names_every_method_of_a_path_when_refusing_another(
 
     deleted = panel.handle(PanelRequest(method="DELETE", path="/shieldon/login"))
 
-    assert deleted.status == 200
+    # Routed, and refused for want of a CSRF token.
+    assert deleted.status == 419

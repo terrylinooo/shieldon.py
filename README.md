@@ -202,10 +202,13 @@ framework.
 
 The Shieldon admin panel (the PHP package's React frontend, built and
 bundled in the wheel, so no Node is needed) runs as an ASGI or WSGI app of
-its own under `/shieldon`. This preview serves only the panel's HTML shell,
-its built files and the account store: signing in and the panel's API
-(`/api/...`) arrive in the next stage (P1b), so the login page cannot sign
-anyone in yet. See
+its own under `/shieldon`. This preview signs in (a password, then a TOTP
+code or a recovery code when two-factor authentication is on), keeps the
+session server-side behind an opaque cookie with a CSRF token, asks for the
+password again before sensitive changes (sudo mode), throttles password
+and code guessing, and serves the Account page: the password, two-factor
+authentication and recovery codes. The other pages' API (rules, logs, edge
+firewalls, settings, users...) arrives in later stages. See
 [PANEL.md](https://github.com/terrylinooo/shieldon.py/blob/main/PANEL.md) for
 the stages.
 
@@ -224,9 +227,13 @@ Then mount the panel beside your app:
 import sqlite3
 
 from shieldon.panel import AsgiPanel, PanelOptions
-from shieldon.panel.accounts.sql_account_store import SqlAccountStore
-from shieldon.panel.sessions.sql_session_store import SqlSessionStore
-from shieldon.panel.storage.panel_schema import PanelSchema
+from shieldon.panel.stores import (
+    PanelSchema,
+    SqlAccountStore,
+    SqlLimitStore,
+    SqlSessionStore,
+    SqlTwoFactorPolicyStore,
+)
 from shieldon.storage.sql.database import Database
 
 from myapp import settings  # your settings
@@ -239,6 +246,8 @@ panel = AsgiPanel(
         secret_key=settings.SHIELDON_PANEL_KEY,  # 32 characters or more, kept secret
         accounts=SqlAccountStore(panel_db),
         sessions=SqlSessionStore(panel_db),
+        limits=SqlLimitStore(panel_db),
+        two_factor_policy=SqlTwoFactorPolicyStore(panel_db),
     )
 )
 # Starlette / FastAPI: app.mount("/shieldon", panel)

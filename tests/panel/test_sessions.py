@@ -8,6 +8,7 @@ import pytest
 from tests.fakes.databases import connect, random_prefix
 
 from shieldon.clock.frozen_clock import FrozenClock
+from shieldon.panel.sessions.challenge import Challenge
 from shieldon.panel.sessions.in_memory_session_store import InMemorySessionStore
 from shieldon.panel.sessions.panel_session import PanelSession
 from shieldon.panel.sessions.session_store import SessionStore
@@ -127,6 +128,8 @@ def test_turns_a_session_into_json_and_back() -> None:
     assert PanelSession.from_json(SIGNED.to_json()) == SIGNED
     guest = PanelSession("t", 5)
     assert PanelSession.from_json(guest.to_json()) == guest
+    challenged = PanelSession("t", 5, None, Challenge(1, "f" * 64, 4))
+    assert PanelSession.from_json(challenged.to_json()) == challenged
     assert "token" not in repr(SIGNED)
 
 
@@ -160,6 +163,30 @@ def test_drops_a_sign_in_it_cannot_read(sign_in: str) -> None:
     )
 
     assert session == PanelSession("t", 9)
+
+
+@pytest.mark.parametrize(
+    "challenge",
+    [
+        "[]",
+        '{"account_id": "1", "fingerprint": "f", "at": 1}',
+        '{"account_id": 1, "fingerprint": 2, "at": 1}',
+        '{"account_id": 1, "fingerprint": "f"}',
+    ],
+)
+def test_drops_a_challenge_it_cannot_read(challenge: str) -> None:
+    session = PanelSession.from_json(
+        f'{{"csrf_token": "t", "expires_at": 9, "challenge": {challenge}}}'
+    )
+
+    assert session == PanelSession("t", 9)
+
+
+def test_gives_a_session_a_new_csrf_token() -> None:
+    renewed = Sessions.new_csrf_token(SIGNED)
+
+    assert renewed.csrf_token != SIGNED.csrf_token
+    assert renewed.sign_in == SIGNED.sign_in
 
 
 def test_starts_a_session_with_random_ids_and_tokens() -> None:

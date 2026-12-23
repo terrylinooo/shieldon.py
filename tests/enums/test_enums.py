@@ -12,6 +12,8 @@ from shieldon.enums.access_action import AccessAction
 from shieldon.enums.access_resource import AccessResource
 from shieldon.enums.action import Action
 from shieldon.enums.alert_kind import AlertKind
+from shieldon.enums.audit_actor_type import AuditActorType
+from shieldon.enums.audit_event import AuditEvent
 from shieldon.enums.aws_waf_scope import AwsWafScope
 from shieldon.enums.azure_match_variable import AzureMatchVariable
 from shieldon.enums.azure_waf_policy_type import AzureWafPolicyType
@@ -37,6 +39,7 @@ from shieldon.enums.stage_kind import StageKind
 from shieldon.enums.stage_source import StageSource
 from shieldon.enums.trial_outcome import TrialOutcome
 from shieldon.enums.trusted_edge import TrustedEdge
+from shieldon.enums.two_factor_method import TwoFactorMethod
 from shieldon.events.ban_escalated import BanEscalated
 from shieldon.events.ip_banned import IpBanned
 from shieldon.inspection.visitor import Visitor
@@ -218,6 +221,23 @@ PHP_VALUES: dict[type[StrEnum], list[str]] = {
     StageSource: ["builtin", "app", "panel"],
     TrialOutcome: ["off", "skipped", "passed", "decided", "not_reached"],
     TrustedEdge: ["cloudflare", "aws", "google", "azure"],
+    # The panel's audit log: Shieldon\Laravel\Enums\AuditEvent, AuditActorType.
+    AuditEvent: [
+        "session.login", "session.login_failed", "session.two_factor_failed", "session.confirm",
+        "session.confirm_failed", "session.logout", "account.password",
+        "account.two_factor_enabled", "account.two_factor_setup_failed",
+        "account.two_factor_disabled", "account.recovery_codes", "users.create", "users.update",
+        "users.password", "users.two_factor_reset", "users.delete", "users.two_factor_policy",
+        "api_keys.create", "api_keys.delete", "api_keys.refused", "approvals.request",
+        "approvals.approve", "approvals.reject", "approvals.approve_failed", "rules.create",
+        "rules.update", "rules.delete", "rules.ban_refused", "components.create",
+        "components.update", "components.delete", "components.arrange", "components.reset",
+        "settings.update", "settings.logo_update", "settings.logo_delete",
+        "edge_credentials.update", "edge.sync", "edge.blocklist_add", "edge.blocklist_remove",
+        "edge.ranges_add", "edge.ranges_remove", "edge.ranges_reset", "edge.ranges_refresh",
+    ],
+    AuditActorType: ["account", "app_user", "api_key", "console", "guest"],
+    TwoFactorMethod: ["totp", "recovery_code"],
 }  # fmt: skip
 
 
@@ -229,7 +249,7 @@ def test_keeps_the_php_values_in_the_php_order(enum: type[StrEnum]) -> None:
 def test_covers_every_enum_of_the_package() -> None:
     names = {path.stem for path in ENUMS.glob("*.py")} - {"__init__"}
 
-    assert len(PHP_VALUES) == len(names) == 29
+    assert len(PHP_VALUES) == len(names) == 32
 
 
 def test_keeps_the_php_values_so_stored_data_reads_back() -> None:
@@ -237,3 +257,8 @@ def test_keeps_the_php_values_so_stored_data_reads_back() -> None:
     assert Dialect("pgsql") is Dialect.POSTGRE_SQL
     assert AlertKind("ban_escalated") is AlertKind.BAN_ESCALATED
     assert f"{Reason.SCAN_PROBE}" == "scan_probe"
+
+
+def test_names_the_resource_of_an_audit_event() -> None:
+    assert AuditEvent.LOGIN.resource() == "session"
+    assert AuditEvent.CREDENTIALS_UPDATED.resource() == "edge_credentials"

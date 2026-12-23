@@ -1,22 +1,34 @@
 """The admin panel: its pages, its logo and its built files, for any server."""
 
+import hmac
 from collections.abc import Callable, Mapping
 from typing import Final, final
 
 from shieldon.panel.accounts.accounts import Accounts
+from shieldon.panel.api import answers
+from shieldon.panel.api.account_api import AccountApi
+from shieldon.panel.api.auth_api import AuthApi
+from shieldon.panel.api.validation import Invalid
 from shieldon.panel.assets import PanelAssets
-from shieldon.panel.auth.panel_actor import PanelActor
+from shieldon.panel.audit.auditor import Auditor
+from shieldon.panel.auth.login_throttle import LoginThrottle
 from shieldon.panel.auth.panel_auth import PanelAuth
+from shieldon.panel.auth.panel_secret_box import PanelSecretBox
+from shieldon.panel.auth.two_factor import TwoFactor
+from shieldon.panel.auth.two_factor_policy import TwoFactorPolicy
+from shieldon.panel.call import PanelCall
+from shieldon.panel.limits.rate_limiter import RateLimiter
 from shieldon.panel.logo.panel_logo import PanelLogo
 from shieldon.panel.options import PanelOptions
 from shieldon.panel.request import PanelRequest
 from shieldon.panel.response import PanelResponse
-from shieldon.panel.routes import ROUTES, PanelRoute
-from shieldon.panel.sessions.panel_session import PanelSession
+from shieldon.panel.routes import ROUTES, PanelRoute, Throttle
 from shieldon.panel.sessions.sessions import Sessions
 from shieldon.panel.shell import Shell, ShellBootstrap
 
 _READ: Final = frozenset({"GET", "HEAD"})
+# The methods that need no CSRF token (Laravel's VerifyCsrfToken).
+_SAFE: Final = frozenset({"GET", "HEAD", "OPTIONS"})
 # Served logos run nothing: an SVG opened at its address directly is
 # sandboxed and may load nothing, and nosniff keeps any logo from being read
 # as another type.
@@ -25,13 +37,17 @@ _NOT_FOUND_PAGE: Final = (
     '<!DOCTYPE html>\n<html lang="en">\n<head><meta charset="utf-8"><title>Not Found</title>'
     "</head>\n<body><h1>404 Not Found</h1></body>\n</html>\n"
 )
+_EXPIRED_PAGE: Final = (
+    '<!DOCTYPE html>\n<html lang="en">\n<head><meta charset="utf-8"><title>Page Expired</title>'
+    "</head>\n<body><h1>419 Page Expired</h1></body>\n</html>\n"
+)
 _NOT_ALLOWED_PAGE: Final = (
     '<!DOCTYPE html>\n<html lang="en">\n<head><meta charset="utf-8">'
     "<title>Method Not Allowed</title></head>\n<body><h1>405 Method Not Allowed</h1></body>\n"
     "</html>\n"
 )
 
-type _Signed = Callable[[PanelRequest, PanelSession, PanelActor | None], PanelResponse]
+type _Handler = Callable[[PanelCall], PanelResponse]
 
 
 @final
@@ -50,29 +66,74 @@ class Panel:
       401 JSON on a request that expects JSON;
     - ``GET /logo``: the uploaded logo, for someone signed in (404 when
       there is none);
+    - ``/api/auth/...`` and ``/api/account...``: signing in and out, sudo
+      mode, and the account's own password and second factor (JSON);
     - ``GET /static/...``: the built frontend, for anyone.
 
     ``HEAD`` is answered as ``GET``. Every answer carries
     ``X-Frame-Options: DENY`` and ``Content-Security-Policy:
-    frame-ancestors 'none'``: the panel is never framed. The pages and the
-    logo open a session (a cookie with an opaque id; see ``Sessions``).
+    frame-ancestors 'none'``: the panel is never framed. Every route opens
+    a session (a cookie with an opaque id; see ``Sessions``), and every
+    method but GET and HEAD needs the session's CSRF token in
+    ``X-CSRF-TOKEN``.
     """
 
-    __slots__ = ("_accounts", "_assets", "_auth", "_handlers", "_logo", "_options", "_sessions")
+    __slots__ = (
+        "_accounts",
+        "_assets",
+        "_auth",
+        "_handlers",
+        "_limiter",
+        "_logo",
+        "_options",
+        "_sessions",
+        "_two_factor",
+    )
 
     # The largest body taken (a logo of 256 KB, multipart, fits); the ASGI
     # and WSGI apps read no more than one byte past it.
     MAX_BODY: Final = 1_048_576
 
     def __init__(self, options: PanelOptions, assets: PanelAssets | None = None) -> None:
+        clock = options.clock
         self._options = options
         self._assets = assets or PanelAssets()
-        self._accounts = Accounts(options.accounts, options.hasher, options.clock)
-        self._sessions = Sessions(options.sessions, options.secret_key, options.clock)
-        self._auth = PanelAuth(self._accounts, options.clock, options.session_minutes)
+        self._accounts = Accounts(options.accounts, options.hasher, clock)
+        self._sessions = Sessions(options.sessions, options.secret_key, clock)
+        policy = TwoFactorPolicy(options.two_factor_policy)
+        self._auth = PanelAuth(self._accounts, policy, clock, options.session_minutes)
+        self._two_factor = TwoFactor(
+            options.accounts, PanelSecretBox(options.secret_key), clock, _issuer(options.app_name)
+        )
+        self._limiter = RateLimiter(options.limits, clock)
         self._logo = PanelLogo(options.logo, options.path, options.logo_url)
+        throttle = LoginThrottle(self._limiter)
+        auditor = Auditor(options.audit, clock)
+        auth = AuthApi(self._accounts, self._auth, self._two_factor, throttle, auditor)
+        account = AccountApi(
+            self._accounts, self._auth, self._two_factor, policy, throttle, auditor
+        )
         # The handlers the routes name.
-        self._handlers: Mapping[str, _Signed] = {"shell": self._shell, "logo": self._show_logo}
+        self._handlers: Mapping[str, _Handler] = {
+            "shell": self._shell,
+            "logo": self._show_logo,
+            "session": auth.session,
+            "login": auth.login,
+            "verify_two_factor": auth.verify_two_factor,
+            "logout": auth.logout,
+            "confirm_password": auth.confirm_password,
+            "account": account.show,
+            "change_password": account.change_password,
+            "begin_two_factor": account.begin_two_factor,
+            "confirm_two_factor": account.confirm_two_factor,
+            "regenerate_recovery_codes": account.regenerate_recovery_codes,
+            "disable_two_factor": account.disable_two_factor,
+        }
+        unknown = sorted({route.handler for route in ROUTES} - self._handlers.keys())
+
+        if unknown:
+            msg = f"Routes name handlers the panel does not have: {', '.join(unknown)}."
+            raise RuntimeError(msg)
 
     @property
     def options(self) -> PanelOptions:
@@ -89,6 +150,10 @@ class Panel:
     @property
     def auth(self) -> PanelAuth:
         return self._auth
+
+    @property
+    def two_factor(self) -> TwoFactor:
+        return self._two_factor
 
     def handle(self, request: PanelRequest) -> PanelResponse:
         return self._route(request).with_headers(
@@ -121,34 +186,26 @@ class Panel:
         404 when no route has the path; 405 when none of those that have it
         takes the method (HEAD is answered as GET), as the router answers.
         """
-        routes = [route for route in ROUTES if route.match(path) is not None]
+        routes = [(route, found) for route in ROUTES if (found := route.match(path)) is not None]
 
         if not routes:
             return _not_found(request)
 
         method = "GET" if request.method == "HEAD" else request.method
 
-        for route in routes:
+        for route, params in routes:
             if route.method == method:
-                return self._guarded(route, request)
+                return self._with_session(route, request, params)
 
-        return _not_allowed(request, [route.method for route in routes])
+        return _not_allowed(request, [route.method for route, _ in routes])
 
-    def _guarded(self, route: PanelRoute, request: PanelRequest) -> PanelResponse:
-        """The route's handler, behind what ``x-shieldon-auth`` asks.
+    def _with_session(
+        self, route: PanelRoute, request: PanelRequest, params: dict[str, str]
+    ) -> PanelResponse:
+        """Answer with the request's session, opening one if it has none, and keep it.
 
-        ``PanelRoute`` refuses a route that needs any other guard, until the
-        guard is here.
+        A handler that set ``renew`` has the session kept under a new id.
         """
-        handler = self._handlers[route.handler]
-
-        if route.auth == "guest":
-            return self._with_session(request, handler)
-
-        return self._signed_in(request, handler)
-
-    def _with_session(self, request: PanelRequest, answer: _Signed) -> PanelResponse:
-        """Answer with the request's session, opening one if it has none, and keep it."""
         session_id = request.cookie(self._options.cookie_name)
         session = self._sessions.read(session_id)
 
@@ -156,33 +213,127 @@ class Panel:
             session_id, session = self._sessions.start()
 
         actor, session = self._auth.actor(session)
-        response = answer(request, session, actor)
-        self._sessions.save(session_id, session)
+        call = PanelCall(request, session, actor, params)
+        response = self._guarded(route, call)
+
+        if route.path.startswith("/api/") and response.header("cache-control") is None:
+            # The API's answers carry the account's secrets (a TOTP secret,
+            # recovery codes): no cache keeps them.
+            response = response.with_headers(("Cache-Control", "no-store, private"))
+
+        if call.renew:
+            session_id = self._sessions.renew(session_id, call.session)
+        else:
+            self._sessions.save(session_id, call.session)
 
         return response.with_headers(("Set-Cookie", self._cookie(session_id)))
 
-    def _signed_in(self, request: PanelRequest, answer: _Signed) -> PanelResponse:
-        """Answer someone signed in; a guest goes to the login page, or gets 401 JSON."""
+    def _guarded(self, route: PanelRoute, call: PanelCall) -> PanelResponse:
+        """The route's handler behind its guards, in order (see ``PanelRoute``)."""
+        request = call.request
 
-        def guarded(
-            request: PanelRequest, session: PanelSession, actor: PanelActor | None
-        ) -> PanelResponse:
-            if actor is not None:
-                return answer(request, session, actor)
-
+        if request.method not in _SAFE and not _same(
+            request.header("x-csrf-token") or "", call.session.csrf_token
+        ):
             if request.expects_json():
-                return PanelResponse.json(
-                    401, {"message": "Unauthenticated.", "reason": "unauthenticated"}
-                )
+                return PanelResponse.json(419, {"message": "CSRF token mismatch."})
 
-            return PanelResponse.redirect(f"{self._options.path}/login")
+            return PanelResponse.html(419, _EXPIRED_PAGE)
 
-        return self._with_session(request, guarded)
+        refused = self._refused(route, call)
 
-    def _shell(
-        self, request: PanelRequest, session: PanelSession, actor: PanelActor | None
-    ) -> PanelResponse:
-        options = self._options
+        if refused is not None:
+            return refused
+
+        if route.throttle is not None:
+            return self._throttled(route.throttle, route, call)
+
+        return self._answer(route, call)
+
+    def _refused(self, route: PanelRoute, call: PanelCall) -> PanelResponse | None:
+        """Who may not call the route: a guest, setup first, a permission, sudo mode."""
+        if route.auth == "guest":
+            return None
+
+        actor = call.actor
+
+        if actor is None:
+            return self._guest(call.request)
+
+        if (
+            route.auth == "signed_in"
+            and actor.must_set_up_two_factor
+            and call.request.expects_json()
+        ):
+            return PanelResponse.json(
+                403,
+                {
+                    "message": "Set up two-factor authentication first.",
+                    "reason": "two_factor_setup",
+                },
+            )
+
+        missing = next((need for need in route.permissions() if not actor.can(need)), None)
+
+        if missing is not None:
+            return PanelResponse.json(
+                403,
+                {
+                    "message": "You do not have permission to do this.",
+                    "reason": "forbidden",
+                    "permission": missing,
+                },
+            )
+
+        if route.sudo and not self._auth.confirmed(call.session):
+            return PanelResponse.json(
+                423, {"message": "Confirm your password to continue.", "reason": "confirm"}
+            )
+
+        return None
+
+    def _guest(self, request: PanelRequest) -> PanelResponse:
+        """A guest where someone signed in is needed: the login page, or 401 JSON."""
+        if request.expects_json():
+            return PanelResponse.json(
+                401, {"message": "Unauthenticated.", "reason": "unauthenticated"}
+            )
+
+        return PanelResponse.redirect(f"{self._options.path}/login")
+
+    def _throttled(self, throttle: Throttle, route: PanelRoute, call: PanelCall) -> PanelResponse:
+        """The route's rate limit, by client address, the bucket's routes counted together.
+
+        Every request counts, those the handler then refuses included, and
+        every answer says the limit and what is left of it.
+        """
+        key = f"panel-route:{throttle.bucket}:{call.ip}"
+        limit = str(throttle.limit)
+
+        if self._limiter.too_many(key, throttle.limit):
+            wait = max(1, self._limiter.available_in(key))
+
+            return PanelResponse.json(429, {"message": "Too Many Attempts."}).with_headers(
+                ("Retry-After", str(wait)),
+                ("X-RateLimit-Limit", limit),
+                ("X-RateLimit-Remaining", "0"),
+            )
+
+        hits = self._limiter.hit(key, throttle.minutes * 60)
+
+        return self._answer(route, call).with_headers(
+            ("X-RateLimit-Limit", limit),
+            ("X-RateLimit-Remaining", str(max(0, throttle.limit - hits))),
+        )
+
+    def _answer(self, route: PanelRoute, call: PanelCall) -> PanelResponse:
+        try:
+            return self._handlers[route.handler](call)
+        except Invalid as error:
+            return answers.invalid(error.errors)
+
+    def _shell(self, call: PanelCall) -> PanelResponse:
+        options, session, actor = self._options, call.session, call.actor
         bootstrap: ShellBootstrap = {
             "basePath": options.path,
             "apiPath": f"{options.path}/api",
@@ -205,10 +356,9 @@ class Panel:
             ("X-Robots-Tag", "noindex, nofollow"),
         )
 
-    def _show_logo(
-        self, request: PanelRequest, session: PanelSession, actor: PanelActor | None
-    ) -> PanelResponse:
+    def _show_logo(self, call: PanelCall) -> PanelResponse:
         """The uploaded logo, cached for good when the URL names its current version."""
+        request = call.request
         logo = self._options.logo.get()
 
         if logo is None:
@@ -256,6 +406,17 @@ class Panel:
             f"{options.cookie_name}={session_id}; Path={options.path}; "
             f"Max-Age={Sessions.LIFETIME}; HttpOnly; SameSite=Lax{secure}"
         )
+
+
+def _issuer(app_name: str) -> str:
+    """The TOTP issuer authenticator apps show: Shieldon, and the site's name (as PHP)."""
+    name = app_name.strip()
+
+    return "Shieldon" if name in {"", "Shieldon"} else f"Shieldon ({name})"
+
+
+def _same(given: str, token: str) -> bool:
+    return hmac.compare_digest(given.encode("utf-8", "surrogateescape"), token.encode())
 
 
 def _not_found(request: PanelRequest) -> PanelResponse:
