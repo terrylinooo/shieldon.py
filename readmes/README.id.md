@@ -162,6 +162,11 @@ guard = Guard(
 app = AsgiMiddleware(app, guard)
 ```
 
+Alur inspeksi ini tetap di dalam kode. Agar panel admin dapat mengubah urutan
+tahapan, menyalakan dan mematikannya, serta menambahkan komponen saat
+aplikasi berjalan, bangun firewall dari sebuah konfigurasi sebagai gantinya
+("Memilih penyimpanan" di bawah).
+
 Untuk aplikasi WSGI (Flask, handler WSGI milik Django, Pyramid, Bottle, Falcon,
 ...), bungkus dengan `WsgiMiddleware` sebagai pengganti baris terakhir di atas:
 
@@ -198,6 +203,355 @@ counters.prune()
 [Middleware dan framework](https://terrylinooo.github.io/shieldon.py/id/guide/middleware.html) memuat resep untuk setiap
 framework.
 
+## Memilih penyimpanan
+
+Alih-alih membuat setiap penyimpanan di dalam kode, Anda dapat memilih tempat
+semuanya disimpan dalam sebuah konfigurasi, seperti yang dilakukan
+`config/shieldon.php` milik paket PHP, lalu membiarkan
+`shieldon.config.build()` membuat penyimpanan, bagian-bagian firewall, dan
+opsi panel admin dari konfigurasi tersebut. Membuat setiap penyimpanan
+sendiri (seperti pada mulai cepat) tetap berfungsi, untuk apa pun yang tidak
+dicakup oleh konfigurasi.
+
+| Kunci | Nilai | Keterangan |
+| --- | --- | --- |
+| `database.driver` | `memory`, `sqlite`, `mysql`, `pgsql` | Tempat aturan, log, pengaturan, status edge, serta akun, kebijakan autentikasi dua faktor, batas laju, dan (secara default) sesi panel disimpan. `memory` menyimpan semuanya di dalam proses: hanya untuk pengujian dan demo, tidak ada yang bertahan setelah restart. Tanpa driver: `sqlite` jika `path` diatur, selain itu `memory`. |
+| `database.path` | sebuah file | File SQLite, dibuka dengan `sqlite3` dari pustaka standar; dibuat jika belum ada, hanya dapat dibaca oleh pemiliknya. |
+| `database.connection` | koneksi Anda | Koneksi DB-API 2.0, atau fungsi tanpa argumen yang membukanya; wajib untuk `mysql` dan `pgsql`. `build()` memanggil fungsi tersebut satu kali dan mempertahankan satu koneksi itu selama `Setup` hidup: koneksi tidak pernah dibuka ulang (misalnya setelah `wait_timeout` MySQL), jadi penyambungan ulang dan pooling menjadi urusan aplikasi Anda. Koneksi tetap milik Anda: Shieldon tidak pernah menutupnya, dan koneksi yang dibuka oleh fungsi tersebut tersedia sebagai `setup.database.connection`. |
+| `database.prefix` | `shieldon_` | Prefiks tabel. |
+| `counters.driver` | `database`, `cache`, `memory` | Tempat penghitung filter dan CAPTCHA disimpan; `database` secara default (`memory` dengan basis data `memory`). `database` berarti di mana pun `database.driver` menyimpan data, jadi di dalam proses dengan `memory`. |
+| `counters.cache` | cache Anda | Sebuah `Cache` (`shieldon.contracts.cache`) untuk driver `cache`, seperti adapter Redis. |
+| `panel.sessions.driver`, `panel.sessions.cache` | seperti `counters` | Tempat sesi panel admin disimpan. |
+| `panel.secret_key`, `panel.path`, `panel.session_minutes`, `panel.secure_cookie`, `panel.cookie_name`, `panel.app_name`, `panel.locale`, `panel.logo_url` | | Opsi panel (`PanelOptions`, lihat [PANEL.md](https://github.com/terrylinooo/shieldon.py/blob/main/PANEL.md)). Tanpa kunci rahasia, panel tidak disajikan, dan perintah `shieldon` tetap berfungsi. |
+
+`ShieldonConfig.from_mapping()`, `from_json()`, `from_file()`, dan
+`from_env()` membaca konfigurasi, dan variabel lingkungan `SHIELDON_DB_DRIVER`,
+`SHIELDON_DB_PATH`, `SHIELDON_DB_PREFIX`, `SHIELDON_COUNTERS_DRIVER`,
+`SHIELDON_PANEL_SESSIONS_DRIVER`, `SHIELDON_PANEL_PATH`,
+`SHIELDON_PANEL_SECRET_KEY`, dan `SHIELDON_PANEL_SESSION_MINUTES` mengisi
+apa yang tidak diatur olehnya: kunci yang diatur konfigurasi mengalahkan
+lingkungan, dan lingkungan mengalahkan nilai default. Namun, lingkungan tidak
+pernah menggambarkan separuh dari basis data lain: jika konfigurasi memberikan
+`database.path`, `SHIELDON_DB_DRIVER` tidak digunakan, dan jika konfigurasi
+memberikan `database.connection` atau driver selain `sqlite`,
+`SHIELDON_DB_PATH` juga tidak digunakan. `from_mapping()` dan `from_file()`
+membaca lingkungan proses secara default; kode yang membangun seluruh
+konfigurasinya sendiri (termasuk pengujian) meneruskan `env={}` agar tidak
+ada variabel `SHIELDON_*` liar yang ikut masuk. Kesalahan berupa
+`ConfigError` yang menyebutkan kuncinya, beserta variabel asal sebuah nilai,
+seperti
+`database.connection is required for driver mysql ... (database.driver from SHIELDON_DB_DRIVER)`.
+Tidak ada yang bersifat global: `build()` mengembalikan sebuah `Setup` yang
+memuat semuanya, untuk dipasang oleh aplikasi Anda.
+
+Driver yang cocok bergantung pada berapa banyak proses dan server yang
+berbagi firewall:
+
+| Lokasi | Basis data | Penghitung | Sesi panel |
+| --- | --- | --- | --- |
+| Satu proses (pengujian, demo) | `memory` | `memory` | `memory` |
+| Beberapa proses di satu server (`gunicorn -w 4`) | `sqlite`, `mysql`, `pgsql` | `database` | `database` |
+| Beberapa server | `mysql`, `pgsql` | `database`, atau `cache` pada Redis bersama | `database`, atau `cache` pada Redis bersama |
+
+`memory` berlaku per proses: di bawah `gunicorn -w 4` setiap worker memiliki
+pemblokiran, penghitung, dan sesi panelnya sendiri, sehingga pengunjung yang
+diblokir oleh satu worker tetap dibiarkan masuk oleh worker berikutnya.
+`sqlite` adalah file di satu host: proses-proses di host itu berbagi file
+tersebut, server lain tidak bisa. Penghitung `database` bersifat atomik (satu
+pernyataan SQL per hitungan). Penghitung `cache` membaca dan menulis dalam
+dua langkah, seperti milik paket PHP, sehingga dua permintaan pada saat yang
+sama dapat kehilangan satu hitungan: filter kemudian terpicu sedikit lebih
+lambat. Pilih penghitung ini karena beban yang diambilnya dari basis data,
+bukan karena ketepatannya.
+
+Sebuah file SQLite:
+
+```python
+from shieldon.config import ShieldonConfig, build
+from shieldon.middleware import AsgiMiddleware
+
+from myapp import app, settings  # your ASGI application and its settings
+
+shieldon = build(
+    ShieldonConfig.from_mapping(
+        {
+            "database": {"driver": "sqlite", "path": "/var/lib/myapp/shieldon.sqlite"},
+            "panel": {"secret_key": settings.SHIELDON_PANEL_KEY},
+        }
+    )
+)
+shieldon.migrate()  # creates the tables that are missing; safe on every start
+
+app = AsgiMiddleware(app, shieldon.guard(), visitors=shieldon.visitors())
+panel = shieldon.asgi_panel()  # Starlette / FastAPI: app.mount("/shieldon", panel)
+```
+
+`shieldon.guard()` adalah `Guard` milik middleware pada `shieldon.firewall()`,
+yang membaca pada setiap permintaan apa yang disimpan halaman Pengaturan
+panel: berapa lama pengunjung yang ditantang tetap diblokir
+(`bans.temporary_seconds`), CAPTCHA yang dipakai (`captcha.driver`, di antara
+yang Anda berikan ke `build(captchas={"image": ImageCaptcha(...), "pow": ...})`),
+dan apakah halaman blokir menampilkan alasan serta tautan kontak (`pages.*`).
+Di balik Cloudflare, CloudFront, load balancer Google, atau Azure Front Door,
+berikan `build(trusted_edge=TrustedEdge.CLOUDFLARE)`: `shieldon.visitors()`
+kemudian membaca alamat klien dari header edge, dengan memercayai rentang IP
+edge sebagaimana disimpan oleh halaman Firewall edge di panel (di dalam basis
+data, sehingga perubahan berlaku di setiap server dalam satu menit).
+Jadwalkan tugas-tugas yang membaca sisanya:
+
+```bash
+shieldon prune --config shieldon.json        # daily: expired rules, logs past logs.retention_days
+shieldon edge-sync --config shieldon.json    # every few minutes: the bans to the edge firewalls
+```
+
+(atau `shieldon.prune()` dan `shieldon.sync_edge()` dari tugas Anda
+sendiri). Pemblokiran permanen yang dibuat firewall juga memulai sinkronisasi
+edge di latar belakang saat `edge.sync_on_change` aktif, dan
+`shieldon.ban_alerts(channels)` mengirim peringatan untuk peristiwa yang
+disebutkan `notifications.events` (daftarkan `listeners()`-nya ke
+`EventDispatcher` yang Anda berikan ke `build(events=...)`).
+
+`shieldon.firewall()` menjalankan tahapan default paket PHP (aturan IP,
+aturan tersimpan, crawler tepercaya, honeypot, probe pemindai, aturan user
+agent dan header, filter frekuensi), masing-masing dibangun dari pengaturan
+yang berlaku, dengan urutan dan sakelar yang disimpan halaman Komponen aturan
+di panel, termasuk komponen yang dibuat di sana. Perubahan yang disimpan di
+panel berlaku pada permintaan berikutnya, di setiap proses dan server yang
+berbagi basis data, tanpa restart: firewall membaca pengaturan tersimpan
+pada setiap permintaan (satu kueri, tanpa cache; satu kueri lagi, hanya untuk
+baris-baris tersebut, selama ada komponen yang aktif) dan membangun ulang
+tahapannya hanya jika ada yang berubah.
+
+Pilih tahapan, dalam urutan default-nya, dengan `stages`: id salah satu
+tahapan bawaan Shieldon, yang dibangun Shieldon dari pengaturan
+(`"ip"`, `"rule_list"`, `"trusted_bots"`, `"honeypot"`, `"probes"`,
+`"user_agent"`, `"header"`, `"rdns"`, `"frequency"`, `"cookie"`,
+`"referer"`, `"multi_session"`, `"session_limit"`), kelas tahapan milik Anda
+sendiri, atau tahapan yang sudah dibangun. Tahapan Shieldon yang tidak Anda
+sertakan tetap tercantum di panel, dalam keadaan nonaktif. `factories`
+membangun tahapan berdasarkan id-nya, hanya ketika tahapan itu aktif, dari
+sebuah `StageContext` (pengaturan yang berlaku, tata letak, penyimpanan), dan
+dapat menggantikan cara salah satu tahapan bawaan Shieldon dibangun:
+
+```python
+from shieldon.config import build
+from shieldon.middleware import AsgiMiddleware, Guard
+from shieldon.pipeline.stage_context import StageContext
+
+from myapp.firewall import CountryRule  # a stage of your own (describe() gives "country")
+
+
+def country(context: StageContext) -> CountryRule:
+    return CountryRule(context.settings.strings("rules.ip.deny"))
+
+
+shieldon = build(
+    config,
+    stages=["ip", "rule_list", "trusted_bots", "user_agent", CountryRule, "frequency"],
+    factories={"country": country},
+)
+app = AsgiMiddleware(app, Guard(shieldon.firewall()))
+```
+
+`InspectionPipeline` yang Anda bangun sendiri tetap berfungsi
+(`shieldon.firewall(pipeline)`, atau `Firewall(pipeline)` seperti pada mulai
+cepat), untuk penggunaan tingkat lanjut: alur ini menjalankan tahapannya
+persis seperti yang diberikan, sehingga urutan dan sakelar yang disimpan di
+panel tidak berlaku baginya. Panel hanya dapat mengetahuinya dalam satu
+kasus: jika panggilan `shieldon.firewall(pipeline)` terakhir dilakukan di
+proses yang menyajikan panel, halaman Sistem menampilkan peringatan
+(panggilan `shieldon.firewall()` berikutnya menghapusnya). `Firewall(...)`
+yang Anda bangun sendiri, atau panggilan `shieldon.firewall(pipeline)` di
+proses atau worker lain, tidak dapat terlihat: halaman Sistem kemudian hanya
+menyatakan bahwa tahapan tersimpan dapat dibangun dan bahwa
+`shieldon.firewall()` menjalankannya, tanpa menampilkan peringatan.
+`shieldon.resolve_challenge()` mengatur ulang hitungan alur inspeksi yang
+dijalankan oleh panggilan `shieldon.firewall()` terakhir; berikan alur Anda
+(`resolve_challenge(pipeline)`) jika Anda membangun `Firewall` sendiri.
+
+Hal yang sama dari file JSON, atau hanya dari lingkungan:
+
+```python
+config = ShieldonConfig.from_file("/etc/myapp/shieldon.json")
+config = ShieldonConfig.from_env()  # SHIELDON_DB_PATH=/var/lib/myapp/shieldon.sqlite ...
+```
+
+MySQL (atau PostgreSQL dengan `"pgsql"`) pada koneksi aplikasi Anda;
+driver-nya Anda pilih sendiri (PyMySQL, mysqlclient, MySQL Connector,
+psycopg, psycopg2...), karena Shieldon tidak memiliki dependensi. JSON tidak
+dapat menyimpan koneksi, jadi berikan sebagai objek:
+
+```python
+import pymysql
+
+from shieldon.config import ShieldonConfig, build
+
+
+def connect() -> pymysql.Connection:
+    return pymysql.connect(
+        host="db.internal",
+        user="myapp",
+        password=settings.DB_PASSWORD,
+        database="myapp",
+        charset="utf8mb4",
+    )
+
+
+config = ShieldonConfig.from_file(
+    "/etc/myapp/shieldon.json",  # {"database": {"driver": "mysql"}, "panel": {...}}
+    objects={"database.connection": connect},
+)
+shieldon = build(config)
+```
+
+Penghitung dan sesi panel di Redis, sisanya di basis data: sebuah `Cache`
+hanya terdiri dari empat metode, sehingga adapter di atas redis-py cukup
+beberapa baris:
+
+```python
+import json
+
+import redis
+
+from shieldon.config import ShieldonConfig, build
+
+
+class RedisCache:
+    def __init__(self, client: redis.Redis) -> None:
+        self._client = client
+
+    def get(self, key: str, default: object = None) -> object:
+        value = self._client.get(key)
+        return default if value is None else json.loads(value)
+
+    def set(self, key: str, value: object, ttl: int | None = None) -> bool:
+        return bool(self._client.set(key, json.dumps(value), ex=ttl))
+
+    def delete(self, key: str) -> bool:
+        self._client.delete(key)
+        return True
+
+    def has(self, key: str) -> bool:
+        return bool(self._client.exists(key))
+
+
+cache = RedisCache(redis.Redis(host="cache.internal"))
+shieldon = build(
+    ShieldonConfig.from_mapping(
+        {
+            "database": {"driver": "mysql", "connection": connect},
+            "counters": {"driver": "cache", "cache": cache},
+            "panel": {
+                "secret_key": settings.SHIELDON_PANEL_KEY,
+                "sessions": {"driver": "cache", "cache": cache},
+            },
+        }
+    )
+)
+```
+
+Perintah `shieldon` membaca konfigurasi yang sama (`--config FILE`, atau
+variabel lingkungan): `shieldon migrate --config /etc/myapp/shieldon.json`
+membuat tabel, `shieldon admin create ada --config /etc/myapp/shieldon.json`
+membuat Owner pertama. Perintah ini tidak dapat membuka koneksi MySQL atau
+PostgreSQL Anda, jadi untuk basis data tersebut jalankan dari skrip Anda
+sendiri, dengan konfigurasi yang dibangun aplikasi Anda:
+
+```python
+# shieldon_admin.py: python shieldon_admin.py migrate, python shieldon_admin.py admin create ada
+import sys
+
+from shieldon.cli.main import run
+
+from myapp.shieldon import config  # the ShieldonConfig above, with its connection
+
+raise SystemExit(run(sys.argv[1:], config))
+```
+
+## Panel admin (pratinjau)
+
+Panel admin Shieldon (frontend React milik paket PHP, sudah di-build dan
+dibundel di dalam wheel, sehingga Node tidak diperlukan) berjalan sebagai
+aplikasi ASGI atau WSGI tersendiri di bawah `/shieldon`. Pratinjau ini
+menangani login (kata sandi, lalu kode TOTP atau kode pemulihan jika
+autentikasi dua faktor aktif), menyimpan sesi di sisi server di balik cookie
+buram dengan token CSRF, meminta kata sandi lagi sebelum perubahan sensitif
+(mode sudo), membatasi tebakan kata sandi dan kode, serta menyajikan halaman
+Akun: kata sandi, autentikasi dua faktor, dan kode pemulihan. Panel juga
+menyajikan halaman lainnya: dasbor, aturan, log firewall, log audit
+(disimpan di tabel `panel_audit` tersendiri), pengguna, pengaturan, dan
+halaman Sistem dengan pemeriksaan kesehatannya, serta halaman Firewall edge
+(pengujian dan daftar blokir setiap penyedia, rentang IP jaringan edge) dan
+halaman Komponen aturan (alur inspeksi, temuan atas urutannya, penguji
+permintaan, dan penguji probe). Firewall yang dibangun `shieldon.firewall()`
+menjalankan tahapan sebagaimana disimpan halaman Komponen aturan, sehingga
+apa yang ditampilkan dasbor dan halaman itu adalah apa yang dijalankan
+firewall; panel yang tidak diberi alur inspeksi
+(`PanelOptions(pipeline=...)`, yang diatur oleh `build()`) tidak dapat
+mengetahuinya, dan halaman Sistemnya menyatakan hal itu. Setiap perubahan
+yang dibuat halaman-halaman ini (aturan, pengaturan, logo, pengguna dan
+kebijakan autentikasi dua faktor, daftar blokir, rentang IP, dan sinkronisasi
+edge, alur inspeksi dan komponennya) melewati action Core yang sama pada
+penyimpanan firewall, sehingga berlaku pada permintaan berikutnya, di setiap
+proses yang berbagi penyimpanan tersebut. REST API dan server MCP belum ada
+di port ini. Halaman-halamannya membahas paket ini (pengaturannya,
+`ShieldonConfig`, kelas, dan perintahnya), bukan paket PHP asal salinannya.
+Lihat
+[PANEL.md](https://github.com/terrylinooo/shieldon.py/blob/main/PANEL.md)
+untuk tahap-tahap pengembangannya.
+
+Buat Owner pertama dari baris perintah (panel tidak memiliki halaman
+pendaftaran), di file SQLite yang menyimpan akun:
+
+```bash
+shieldon admin create ada --database /var/lib/myapp/panel.sqlite   # asks for the password twice
+shieldon admin password ada --database /var/lib/myapp/panel.sqlite # a new password; its sessions end
+shieldon admin list --database /var/lib/myapp/panel.sqlite         # or set SHIELDON_DB_PATH
+```
+
+Lalu pasang panel di samping aplikasi Anda; `shieldon.asgi_panel()` dari
+konfigurasi ("Memilih penyimpanan" di atas) juga memberinya aturan, log, dan
+pengaturan firewall untuk ditampilkan, serta menyimpan log audit di basis
+data:
+
+```python
+import sqlite3
+
+from shieldon.panel import AsgiPanel, PanelOptions
+from shieldon.panel.stores import (
+    PanelSchema,
+    SqlAccountStore,
+    SqlAuditLog,
+    SqlLimitStore,
+    SqlSessionStore,
+    SqlTwoFactorPolicyStore,
+)
+from shieldon.storage.sql.database import Database
+
+from myapp import settings  # your settings
+
+panel_db = Database(sqlite3.connect("/var/lib/myapp/panel.sqlite", check_same_thread=False))
+PanelSchema(panel_db).create()
+
+panel = AsgiPanel(
+    PanelOptions(
+        secret_key=settings.SHIELDON_PANEL_KEY,  # 32 characters or more, kept secret
+        accounts=SqlAccountStore(panel_db),
+        sessions=SqlSessionStore(panel_db),
+        limits=SqlLimitStore(panel_db),
+        two_factor_policy=SqlTwoFactorPolicyStore(panel_db),
+        audit=SqlAuditLog(panel_db),
+        # The firewall's stores, the pages show: rules=, logs=, settings=, edge_state=,
+        # and its pipeline (pipeline=setup.pipeline) so they show the stages it runs
+    )
+)
+# Starlette / FastAPI: app.mount("/shieldon", panel)
+```
+
+`WsgiPanel` sama untuk WSGI. [PANEL.md](https://github.com/terrylinooo/shieldon.py/blob/main/PANEL.md)
+mencantumkan setiap opsi, cara frontend disalin dari repositori PHP lalu
+di-build, dan apa saja yang berbeda.
+
 ## Dokumentasi
 
 Dokumentasi lengkap tersedia di
@@ -231,6 +585,7 @@ Dokumentasi lengkap tersedia di
 uv sync
 scripts/check.sh                  # every gate: format, lint, types, architecture, tests at 100% coverage
 UV_PYTHON=3.12 scripts/check.sh   # one entry of the CI matrix
+scripts/panel-check.sh            # the admin panel frontend's gates (Node 22), and its bundled build
 ```
 
 ## Juga tersedia untuk

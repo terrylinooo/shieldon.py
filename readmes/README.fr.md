@@ -171,6 +171,11 @@ guard = Guard(
 app = AsgiMiddleware(app, guard)
 ```
 
+Ce pipeline est figé dans le code. Pour que le panneau d'administration puisse
+réordonner les étapes, les activer ou les désactiver et ajouter des composants
+à l'exécution, construisez plutôt le pare-feu à partir d'une configuration
+(voir « Choisir le stockage » ci-dessous).
+
 Pour une application WSGI (Flask, le gestionnaire WSGI de Django, Pyramid,
 Bottle, Falcon, ...), enveloppez-la plutôt dans `WsgiMiddleware` à la place de
 la dernière ligne ci-dessus :
@@ -209,6 +214,360 @@ Le guide d'[Installation](https://terrylinooo.github.io/shieldon.py/fr/guide/ins
 en place, et [Middleware et frameworks](https://terrylinooo.github.io/shieldon.py/fr/guide/middleware.html) propose
 une recette pour chaque framework.
 
+## Choisir le stockage
+
+Au lieu de créer chaque stockage dans le code, vous pouvez indiquer dans une
+configuration où tout est conservé, comme le fait le `config/shieldon.php` du
+paquet PHP, et laisser `shieldon.config.build()` créer à partir d'elle les
+stockages, les éléments du pare-feu et les options du panneau
+d'administration. Créer chaque stockage vous-même (comme dans le démarrage
+rapide) reste possible, pour tout ce que la configuration ne couvre pas.
+
+| Clé | Valeurs | Rôle |
+| --- | --- | --- |
+| `database.driver` | `memory`, `sqlite`, `mysql`, `pgsql` | Là où se trouvent les règles, les journaux, les paramètres, l'état de la périphérie ainsi que les comptes du panneau, sa politique d'authentification à deux facteurs, ses limites de débit et (par défaut) ses sessions. `memory` garde tout dans le processus : réservé aux tests et aux démos, rien ne survit à un redémarrage. Sans pilote : `sqlite` si `path` est défini, `memory` sinon. |
+| `database.path` | un fichier | Le fichier SQLite, ouvert avec le module `sqlite3` de la bibliothèque standard ; créé s'il n'existe pas, lisible par son seul propriétaire. |
+| `database.connection` | votre connexion | Une connexion DB-API 2.0, ou une fonction sans argument qui en ouvre une ; obligatoire pour `mysql` et `pgsql`. `build()` appelle la fonction une seule fois et garde cette connexion pendant toute la durée de vie du `Setup` : il ne se reconnecte jamais (après un `wait_timeout` MySQL, par exemple), la reconnexion et le pooling relèvent donc de votre application. Elle vous appartient : Shieldon ne la ferme jamais, et celle qu'une fonction a ouverte est `setup.database.connection`. |
+| `database.prefix` | `shieldon_` | Le préfixe des tables. |
+| `counters.driver` | `database`, `cache`, `memory` | Là où se trouvent les compteurs des filtres et des CAPTCHA ; `database` par défaut (`memory` avec la base `memory`). `database` signifie là où `database.driver` conserve les données, donc dans le processus avec `memory`. |
+| `counters.cache` | votre cache | Un `Cache` (`shieldon.contracts.cache`) pour le pilote `cache`, par exemple un adaptateur Redis. |
+| `panel.sessions.driver`, `panel.sessions.cache` | comme `counters` | Là où se trouvent les sessions du panneau d'administration. |
+| `panel.secret_key`, `panel.path`, `panel.session_minutes`, `panel.secure_cookie`, `panel.cookie_name`, `panel.app_name`, `panel.locale`, `panel.logo_url` | | Les options du panneau (`PanelOptions`, voir [PANEL.md](https://github.com/terrylinooo/shieldon.py/blob/main/PANEL.md)). Sans clé secrète, le panneau n'est pas servi, et la commande `shieldon` fonctionne toujours. |
+
+`ShieldonConfig.from_mapping()`, `from_json()`, `from_file()` et
+`from_env()` la lisent, et les variables d'environnement `SHIELDON_DB_DRIVER`,
+`SHIELDON_DB_PATH`, `SHIELDON_DB_PREFIX`, `SHIELDON_COUNTERS_DRIVER`,
+`SHIELDON_PANEL_SESSIONS_DRIVER`, `SHIELDON_PANEL_PATH`,
+`SHIELDON_PANEL_SECRET_KEY` et `SHIELDON_PANEL_SESSION_MINUTES` complètent ce
+qu'elle omet : une clé définie par la configuration l'emporte sur
+l'environnement, et l'environnement sur les valeurs par défaut.
+L'environnement ne décrit toutefois jamais la moitié d'une autre base de
+données : quand la configuration fournit `database.path`, `SHIELDON_DB_DRIVER`
+n'est pas utilisée, et quand elle fournit `database.connection` ou un pilote
+autre que `sqlite`, `SHIELDON_DB_PATH` ne l'est pas. `from_mapping()` et
+`from_file()` lisent par défaut l'environnement du processus ; le code qui
+construit toute sa configuration (les tests notamment) passe `env={}` pour
+qu'aucune variable `SHIELDON_*` égarée ne s'y glisse. Une erreur se traduit
+par une `ConfigError` qui nomme la clé, et la variable d'où provient une
+valeur, par exemple `database.connection is required for driver mysql ...
+(database.driver from SHIELDON_DB_DRIVER)`. Rien n'est global : `build()`
+renvoie un `Setup` qui contient tout, que votre application monte.
+
+Le pilote qui convient dépend du nombre de processus et de serveurs qui
+partagent le pare-feu :
+
+| Où | Base de données | Compteurs | Sessions du panneau |
+| --- | --- | --- | --- |
+| Un seul processus (tests, démos) | `memory` | `memory` | `memory` |
+| Plusieurs processus sur un serveur (`gunicorn -w 4`) | `sqlite`, `mysql`, `pgsql` | `database` | `database` |
+| Plusieurs serveurs | `mysql`, `pgsql` | `database`, ou `cache` sur un Redis partagé | `database`, ou `cache` sur un Redis partagé |
+
+`memory` est propre à chaque processus : sous `gunicorn -w 4`, chaque worker a
+ses propres bannissements, compteurs et sessions du panneau, et un visiteur
+banni par l'un est laissé passer par le suivant. `sqlite` est un fichier sur
+un seul hôte : ses processus le partagent, les autres serveurs n'y ont pas
+accès. Les compteurs `database` sont atomiques (une instruction SQL par
+comptage). Les compteurs `cache` lisent puis écrivent en deux temps, comme
+ceux du paquet PHP, si bien que deux requêtes simultanées peuvent perdre un
+comptage : un filtre se déclenche alors un peu plus tard. Choisissez-les pour
+la charge qu'ils retirent à la base de données, pas pour leur exactitude.
+
+Un fichier SQLite :
+
+```python
+from shieldon.config import ShieldonConfig, build
+from shieldon.middleware import AsgiMiddleware
+
+from myapp import app, settings  # your ASGI application and its settings
+
+shieldon = build(
+    ShieldonConfig.from_mapping(
+        {
+            "database": {"driver": "sqlite", "path": "/var/lib/myapp/shieldon.sqlite"},
+            "panel": {"secret_key": settings.SHIELDON_PANEL_KEY},
+        }
+    )
+)
+shieldon.migrate()  # creates the tables that are missing; safe on every start
+
+app = AsgiMiddleware(app, shieldon.guard(), visitors=shieldon.visitors())
+panel = shieldon.asgi_panel()  # Starlette / FastAPI: app.mount("/shieldon", panel)
+```
+
+`shieldon.guard()` est le `Guard` du middleware sur `shieldon.firewall()`,
+avec ce que la page Paramètres du panneau enregistre, relu à chaque requête :
+la durée pendant laquelle un visiteur mis à l'épreuve reste banni
+(`bans.temporary_seconds`), le CAPTCHA (`captcha.driver`, parmi ceux que vous
+passez à `build(captchas={"image": ImageCaptcha(...), "pow": ...})`), et si la
+page de blocage affiche le motif et un lien de contact (`pages.*`). Derrière
+Cloudflare, CloudFront, le répartiteur de charge de Google ou Azure Front
+Door, passez `build(trusted_edge=TrustedEdge.CLOUDFLARE)` : `shieldon.visitors()`
+lit alors l'adresse du client dans l'en-tête de la périphérie, en faisant
+confiance aux plages de la périphérie telles que la page Pare-feux en
+périphérie du panneau les conserve (dans la base de données, de sorte qu'une
+modification s'applique à tous les serveurs en moins d'une minute).
+Planifiez les tâches qui lisent le reste :
+
+```bash
+shieldon prune --config shieldon.json        # daily: expired rules, logs past logs.retention_days
+shieldon edge-sync --config shieldon.json    # every few minutes: the bans to the edge firewalls
+```
+
+(ou `shieldon.prune()` et `shieldon.sync_edge()` depuis une tâche de votre
+cru). Un bannissement permanent prononcé par le pare-feu déclenche aussi une
+synchronisation de la périphérie en arrière-plan lorsque
+`edge.sync_on_change` est activé, et `shieldon.ban_alerts(channels)` envoie
+des alertes pour les événements que `notifications.events` nomme
+(enregistrez ses `listeners()` auprès de l'`EventDispatcher` que vous passez à
+`build(events=...)`).
+
+`shieldon.firewall()` exécute les étapes par défaut du paquet PHP (la règle
+IP, les règles enregistrées, les robots d'indexation de confiance, le pot de
+miel, les sondes de scanners, les règles d'agent utilisateur et d'en-têtes, le
+filtre de fréquence), chacune construite à partir des paramètres en vigueur,
+dans l'ordre et avec les activations que la page Composants de règles du
+panneau enregistre, y compris les composants qui y sont créés. Une
+modification enregistrée dans le panneau est en vigueur dès la requête
+suivante, dans chaque processus et sur chaque serveur qui partage la base de
+données, sans redémarrage : le pare-feu lit les paramètres enregistrés à
+chaque requête (une requête SQL, sans cache ; une de plus, pour ces seules
+lignes, tant qu'un composant est activé) et ne reconstruit ses étapes que
+lorsqu'elles ont changé.
+
+Choisissez les étapes, dans leur ordre par défaut, avec `stages` :
+l'identifiant de l'une des étapes de Shieldon, que Shieldon construit à partir
+des paramètres (`"ip"`, `"rule_list"`, `"trusted_bots"`, `"honeypot"`,
+`"probes"`, `"user_agent"`, `"header"`, `"rdns"`, `"frequency"`, `"cookie"`,
+`"referer"`, `"multi_session"`, `"session_limit"`), une classe d'étape à vous,
+ou une étape déjà construite. Les étapes de Shieldon que vous laissez de côté
+restent listées dans le panneau, désactivées. `factories` construit une étape
+d'après son identifiant, uniquement lorsqu'elle est activée, à partir d'un
+`StageContext` (les paramètres en vigueur, la disposition, les stockages), et
+peut remplacer la façon dont l'une des étapes de Shieldon est construite :
+
+```python
+from shieldon.config import build
+from shieldon.middleware import AsgiMiddleware, Guard
+from shieldon.pipeline.stage_context import StageContext
+
+from myapp.firewall import CountryRule  # a stage of your own (describe() gives "country")
+
+
+def country(context: StageContext) -> CountryRule:
+    return CountryRule(context.settings.strings("rules.ip.deny"))
+
+
+shieldon = build(
+    config,
+    stages=["ip", "rule_list", "trusted_bots", "user_agent", CountryRule, "frequency"],
+    factories={"country": country},
+)
+app = AsgiMiddleware(app, Guard(shieldon.firewall()))
+```
+
+Un `InspectionPipeline` construit à la main fonctionne toujours
+(`shieldon.firewall(pipeline)`, ou `Firewall(pipeline)` comme dans le
+démarrage rapide), pour un usage avancé : il exécute ses étapes telles
+qu'elles sont fournies, donc l'ordre et les activations enregistrés dans le
+panneau ne s'y appliquent pas. Le panneau ne peut le détecter que dans un
+cas : lorsque le dernier appel à `shieldon.firewall(pipeline)` a eu lieu dans
+le processus qui sert le panneau, sa page Système affiche un avertissement
+(un appel ultérieur à `shieldon.firewall()` l'efface). Un `Firewall(...)` que
+vous construisez vous-même, ou un appel à `shieldon.firewall(pipeline)` dans
+un autre processus ou un autre worker, reste invisible : la page Système dit
+alors seulement que les étapes enregistrées se construisent et que
+`shieldon.firewall()` les exécute, sans afficher d'avertissement.
+`shieldon.resolve_challenge()` remet à zéro les compteurs du pipeline
+qu'exécute le dernier appel à `shieldon.firewall()` ; passez-lui le vôtre
+(`resolve_challenge(pipeline)`) lorsque vous construisez le `Firewall`
+vous-même.
+
+La même chose depuis un fichier JSON, ou depuis l'environnement seul :
+
+```python
+config = ShieldonConfig.from_file("/etc/myapp/shieldon.json")
+config = ShieldonConfig.from_env()  # SHIELDON_DB_PATH=/var/lib/myapp/shieldon.sqlite ...
+```
+
+MySQL (ou PostgreSQL avec `"pgsql"`) sur la connexion de votre application ;
+le pilote est le vôtre (PyMySQL, mysqlclient, MySQL Connector, psycopg,
+psycopg2...), puisque Shieldon n'a aucune dépendance. Le JSON ne peut pas
+contenir une connexion, passez-la donc comme objet :
+
+```python
+import pymysql
+
+from shieldon.config import ShieldonConfig, build
+
+
+def connect() -> pymysql.Connection:
+    return pymysql.connect(
+        host="db.internal",
+        user="myapp",
+        password=settings.DB_PASSWORD,
+        database="myapp",
+        charset="utf8mb4",
+    )
+
+
+config = ShieldonConfig.from_file(
+    "/etc/myapp/shieldon.json",  # {"database": {"driver": "mysql"}, "panel": {...}}
+    objects={"database.connection": connect},
+)
+shieldon = build(config)
+```
+
+Les compteurs et les sessions du panneau dans Redis, le reste dans la base de
+données : un `Cache` se résume à quatre méthodes, si bien qu'un adaptateur
+au-dessus de redis-py tient en quelques lignes :
+
+```python
+import json
+
+import redis
+
+from shieldon.config import ShieldonConfig, build
+
+
+class RedisCache:
+    def __init__(self, client: redis.Redis) -> None:
+        self._client = client
+
+    def get(self, key: str, default: object = None) -> object:
+        value = self._client.get(key)
+        return default if value is None else json.loads(value)
+
+    def set(self, key: str, value: object, ttl: int | None = None) -> bool:
+        return bool(self._client.set(key, json.dumps(value), ex=ttl))
+
+    def delete(self, key: str) -> bool:
+        self._client.delete(key)
+        return True
+
+    def has(self, key: str) -> bool:
+        return bool(self._client.exists(key))
+
+
+cache = RedisCache(redis.Redis(host="cache.internal"))
+shieldon = build(
+    ShieldonConfig.from_mapping(
+        {
+            "database": {"driver": "mysql", "connection": connect},
+            "counters": {"driver": "cache", "cache": cache},
+            "panel": {
+                "secret_key": settings.SHIELDON_PANEL_KEY,
+                "sessions": {"driver": "cache", "cache": cache},
+            },
+        }
+    )
+)
+```
+
+La commande `shieldon` lit la même configuration (`--config FILE`, ou les
+variables d'environnement) : `shieldon migrate --config
+/etc/myapp/shieldon.json` crée les tables, `shieldon admin create ada
+--config /etc/myapp/shieldon.json` le premier Owner. Elle ne peut pas ouvrir
+votre connexion MySQL ou PostgreSQL ; dans ces cas, lancez-la depuis un
+script à vous, avec la configuration que construit votre application :
+
+```python
+# shieldon_admin.py: python shieldon_admin.py migrate, python shieldon_admin.py admin create ada
+import sys
+
+from shieldon.cli.main import run
+
+from myapp.shieldon import config  # the ShieldonConfig above, with its connection
+
+raise SystemExit(run(sys.argv[1:], config))
+```
+
+## Panneau d'administration (aperçu)
+
+Le panneau d'administration de Shieldon (le frontend React du paquet PHP,
+construit et embarqué dans le wheel, donc sans besoin de Node) s'exécute comme
+une application ASGI ou WSGI à part entière sous `/shieldon`. Cet aperçu gère
+la connexion (un mot de passe, puis un code TOTP ou un code de récupération
+lorsque l'authentification à deux facteurs est activée), conserve la session
+côté serveur derrière un cookie opaque avec un jeton CSRF, redemande le mot de
+passe avant les modifications sensibles (mode sudo), freine les tentatives de
+deviner les mots de passe et les codes, et sert la page Compte : le mot de
+passe, l'authentification à deux facteurs et les codes de récupération. Il
+sert aussi les autres pages : le tableau de bord, les règles, le journal du
+pare-feu, le journal d'audit (conservé dans sa propre table `panel_audit`),
+les utilisateurs, les paramètres et la page Système avec ses vérifications
+d'état, ainsi que les pages Pare-feux en périphérie (le test et la liste de
+blocage de chaque fournisseur, les plages des réseaux de périphérie) et la
+page Composants de règles (le pipeline, les constats sur son ordre, un testeur
+de requêtes et le testeur de sondes). Le pare-feu que construit
+`shieldon.firewall()` exécute les étapes telles que la page Composants de
+règles les enregistre, si bien que ce que montrent le tableau de bord et cette
+page correspond à ce qu'exécute le pare-feu ; un panneau sans pipeline
+(`PanelOptions(pipeline=...)`, que `build()` renseigne) ne peut pas le savoir,
+et sa page Système le signale. Chaque modification faite depuis les pages (les
+règles, les paramètres, le logo, les utilisateurs et la politique
+d'authentification à deux facteurs, la liste de blocage, les plages et la
+synchronisation de la périphérie, le pipeline et les composants) passe par les
+mêmes actions du Core sur les stockages du pare-feu ; elle est donc en vigueur
+dès la requête suivante, dans chaque processus qui partage le stockage.
+L'API REST et le serveur MCP ne font pas encore partie de ce portage. Ses
+pages parlent de ce paquet (ses paramètres, `ShieldonConfig`, ses classes et
+ses commandes), et non du paquet PHP dont il est copié. Consultez
+[PANEL.md](https://github.com/terrylinooo/shieldon.py/blob/main/PANEL.md) pour
+les étapes.
+
+Créez le premier Owner en ligne de commande (le panneau n'a pas de page
+d'inscription), dans le fichier SQLite qui conserve les comptes :
+
+```bash
+shieldon admin create ada --database /var/lib/myapp/panel.sqlite   # asks for the password twice
+shieldon admin password ada --database /var/lib/myapp/panel.sqlite # a new password; its sessions end
+shieldon admin list --database /var/lib/myapp/panel.sqlite         # or set SHIELDON_DB_PATH
+```
+
+Montez ensuite le panneau à côté de votre application ;
+`shieldon.asgi_panel()`, construit à partir de la configuration (voir
+« Choisir le stockage » ci-dessus), lui fournit aussi les règles, le journal
+et les paramètres du pare-feu à afficher, et conserve le journal d'audit dans
+la base de données :
+
+```python
+import sqlite3
+
+from shieldon.panel import AsgiPanel, PanelOptions
+from shieldon.panel.stores import (
+    PanelSchema,
+    SqlAccountStore,
+    SqlAuditLog,
+    SqlLimitStore,
+    SqlSessionStore,
+    SqlTwoFactorPolicyStore,
+)
+from shieldon.storage.sql.database import Database
+
+from myapp import settings  # your settings
+
+panel_db = Database(sqlite3.connect("/var/lib/myapp/panel.sqlite", check_same_thread=False))
+PanelSchema(panel_db).create()
+
+panel = AsgiPanel(
+    PanelOptions(
+        secret_key=settings.SHIELDON_PANEL_KEY,  # 32 characters or more, kept secret
+        accounts=SqlAccountStore(panel_db),
+        sessions=SqlSessionStore(panel_db),
+        limits=SqlLimitStore(panel_db),
+        two_factor_policy=SqlTwoFactorPolicyStore(panel_db),
+        audit=SqlAuditLog(panel_db),
+        # The firewall's stores, the pages show: rules=, logs=, settings=, edge_state=,
+        # and its pipeline (pipeline=setup.pipeline) so they show the stages it runs
+    )
+)
+# Starlette / FastAPI: app.mount("/shieldon", panel)
+```
+
+`WsgiPanel` est l'équivalent pour WSGI. [PANEL.md](https://github.com/terrylinooo/shieldon.py/blob/main/PANEL.md)
+liste toutes les options, explique comment le frontend est copié depuis le
+dépôt PHP puis construit, et ce qui diffère.
+
 ## Documentation
 
 La documentation complète est disponible sur
@@ -243,6 +602,7 @@ La documentation complète est disponible sur
 uv sync
 scripts/check.sh                  # every gate: format, lint, types, architecture, tests at 100% coverage
 UV_PYTHON=3.12 scripts/check.sh   # one entry of the CI matrix
+scripts/panel-check.sh            # the admin panel frontend's gates (Node 22), and its bundled build
 ```
 
 ## Également disponible pour

@@ -160,6 +160,10 @@ guard = Guard(
 app = AsgiMiddleware(app, guard)
 ```
 
+مسار الفحص هذا ثابت في الشيفرة. ولكي تتمكن لوحة الإدارة من إعادة ترتيب
+المراحل وتشغيلها وإيقافها وإضافة مكوّنات أثناء التشغيل، ابنِ جدار الحماية من
+إعدادات (Configuration) بدلًا من ذلك (انظر "اختيار التخزين" أدناه).
+
 أما لتطبيق WSGI (Flask ومعالج WSGI في Django و Pyramid و Bottle و Falcon،
 ...)، فغلّفه بـ `WsgiMiddleware` بدلًا من السطر الأخير أعلاه:
 
@@ -196,6 +200,326 @@ counters.prune()
 [البرمجية الوسيطة وأطر العمل](https://terrylinooo.github.io/shieldon.py/ar/guide/middleware.html) على وصفة لكل
 إطار عمل.
 
+## اختيار التخزين
+
+بدلًا من إنشاء كل مخزن في الشيفرة، يمكنك أن تختار مكان حفظ كل شيء في ملف
+إعدادات، كما يفعل `config/shieldon.php` في حزمة PHP، وتترك
+`shieldon.config.build()` ينشئ منه المخازن وأجزاء جدار الحماية وخيارات لوحة
+الإدارة. ولا يزال إنشاء كل مخزن بنفسك (كما في البدء السريع) يعمل، لكل ما لا
+تغطيه الإعدادات.
+
+| المفتاح | القيم | ما هو |
+| --- | --- | --- |
+| `database.driver` | `memory`، `sqlite`، `mysql`، `pgsql` | مكان حفظ القواعد والسجلات والإعدادات وحالة الحافة، وحسابات اللوحة وسياسة المصادقة الثنائية وحدود المعدّل و(افتراضيًا) الجلسات. يحتفظ `memory` بكل شيء داخل العملية: للاختبارات والعروض التوضيحية فقط، ولا يبقى شيء بعد إعادة التشغيل. دون تحديد مشغّل: `sqlite` عند ضبط `path`، و`memory` في غير ذلك. |
+| `database.path` | ملف | ملف SQLite، يُفتح عبر `sqlite3` من المكتبة القياسية؛ ويُنشأ عند غيابه بحيث لا يقرؤه إلا مالكه. |
+| `database.connection` | اتصالك | اتصال DB-API 2.0، أو دالة بلا وسائط تفتح اتصالًا؛ وهو مطلوب لـ `mysql` و`pgsql`. يستدعي `build()` الدالة مرة واحدة ويحتفظ بذلك الاتصال الواحد طوال عمر `Setup`: فهو لا يعيد الاتصال أبدًا (بعد `wait_timeout` في MySQL مثلًا)، لذا فإعادة الاتصال وتجميع الاتصالات (Pooling) من مسؤولية تطبيقك. ويبقى الاتصال ملكك: لا يغلقه Shieldon أبدًا، والاتصال الذي فتحته الدالة متاح في `setup.database.connection`. |
+| `database.prefix` | `shieldon_` | بادئة الجداول. |
+| `counters.driver` | `database`، `cache`، `memory` | مكان حفظ عدّادات المرشّحات واختبارات CAPTCHA؛ `database` افتراضيًا (و`memory` مع قاعدة البيانات `memory`). وتعني `database` المكان الذي يحفظ فيه `database.driver` البيانات أيًّا كان، أي داخل العملية مع `memory`. |
+| `counters.cache` | ذاكرتك المؤقتة | كائن `Cache` (`shieldon.contracts.cache`) للمشغّل `cache`، مثل محوّل لـ Redis. |
+| `panel.sessions.driver`، `panel.sessions.cache` | كما في `counters` | مكان حفظ جلسات لوحة الإدارة. |
+| `panel.secret_key`، `panel.path`، `panel.session_minutes`، `panel.secure_cookie`، `panel.cookie_name`، `panel.app_name`، `panel.locale`، `panel.logo_url` | | خيارات اللوحة (`PanelOptions`، راجع [PANEL.md](https://github.com/terrylinooo/shieldon.py/blob/main/PANEL.md)). دون مفتاح سري لا تُقدَّم اللوحة، ويظل الأمر `shieldon` يعمل. |
+
+تقرأ `ShieldonConfig.from_mapping()` و`from_json()` و`from_file()`
+و`from_env()` الإعدادات، وتملأ متغيرات البيئة `SHIELDON_DB_DRIVER`
+و`SHIELDON_DB_PATH` و`SHIELDON_DB_PREFIX` و`SHIELDON_COUNTERS_DRIVER`
+و`SHIELDON_PANEL_SESSIONS_DRIVER` و`SHIELDON_PANEL_PATH`
+و`SHIELDON_PANEL_SECRET_KEY` و`SHIELDON_PANEL_SESSION_MINUTES` ما تتركه
+الإعدادات: المفتاح الذي تضبطه الإعدادات يتقدّم على البيئة، والبيئة تتقدّم على
+القيم الافتراضية. لكن البيئة لا تصف أبدًا نصف قاعدة بيانات أخرى: فعندما تحدد
+الإعدادات `database.path` لا يُستخدم `SHIELDON_DB_DRIVER`، وعندما تحدد
+`database.connection` أو مشغّلًا غير `sqlite` لا يُستخدم `SHIELDON_DB_PATH`.
+تقرأ `from_mapping()` و`from_file()` بيئة العملية افتراضيًا؛ أما الشيفرة التي
+تبني إعداداتها كاملة (ومنها الاختبارات) فتمرّر `env={}` حتى لا يتسلل أي متغير
+`SHIELDON_*` شارد. والخطأ يكون `ConfigError` يسمّي المفتاح، والمتغير الذي جاءت
+منه القيمة، مثل
+`database.connection is required for driver mysql ... (database.driver from SHIELDON_DB_DRIVER)`.
+لا شيء عام (Global): يُعيد `build()` كائن `Setup` يضم كل شيء، ليركّبه تطبيقك.
+
+يعتمد المشغّل المناسب على عدد العمليات والخوادم التي تتشارك جدار الحماية:
+
+| أين | قاعدة البيانات | العدّادات | جلسات اللوحة |
+| --- | --- | --- | --- |
+| عملية واحدة (اختبارات، عروض توضيحية) | `memory` | `memory` | `memory` |
+| عدة عمليات على خادم واحد (`gunicorn -w 4`) | `sqlite`، `mysql`، `pgsql` | `database` | `database` |
+| عدة خوادم | `mysql`، `pgsql` | `database`، أو `cache` على Redis مشترك | `database`، أو `cache` على Redis مشترك |
+
+`memory` خاص بكل عملية: في ظل `gunicorn -w 4` يكون لكل عامل (Worker) حالات
+حظره وعدّاداته وجلسات لوحته الخاصة، فالزائر الذي يحظره أحدها يُسمح له بالدخول
+عبر العامل التالي. و`sqlite` ملف على مضيف واحد: تتشاركه عملياته، ولا تستطيع
+الخوادم الأخرى ذلك. عدّادات `database` ذرّية (عبارة SQL واحدة لكل عدّ). أما
+عدّادات `cache` فتقرأ وتكتب على خطوتين، كما في حزمة PHP، لذا قد يضيع عدٌّ عند
+وصول طلبين في اللحظة نفسها: فيعمل المرشّح بعد ذلك متأخرًا قليلًا. اخترها لما
+تخففه من حمل عن قاعدة البيانات، لا للدقة.
+
+ملف SQLite:
+
+```python
+from shieldon.config import ShieldonConfig, build
+from shieldon.middleware import AsgiMiddleware
+
+from myapp import app, settings  # your ASGI application and its settings
+
+shieldon = build(
+    ShieldonConfig.from_mapping(
+        {
+            "database": {"driver": "sqlite", "path": "/var/lib/myapp/shieldon.sqlite"},
+            "panel": {"secret_key": settings.SHIELDON_PANEL_KEY},
+        }
+    )
+)
+shieldon.migrate()  # creates the tables that are missing; safe on every start
+
+app = AsgiMiddleware(app, shieldon.guard(), visitors=shieldon.visitors())
+panel = shieldon.asgi_panel()  # Starlette / FastAPI: app.mount("/shieldon", panel)
+```
+
+`shieldon.guard()` هو `Guard` الخاص بالبرمجية الوسيطة على `shieldon.firewall()`،
+ويقرأ مع كل طلب ما تحفظه صفحة الإعدادات في اللوحة: مدة بقاء الزائر الذي خضع
+للتحقق محظورًا (`bans.temporary_seconds`)، واختبار CAPTCHA (`captcha.driver`،
+من بين ما تمرّره إلى `build(captchas={"image": ImageCaptcha(...), "pow": ...})`)،
+وما إذا كانت صفحة الحجب تعرض السبب ورابط تواصل (`pages.*`). خلف Cloudflare أو
+CloudFront أو موازِن أحمال Google أو Azure Front Door، مرّر
+`build(trusted_edge=TrustedEdge.CLOUDFLARE)`: عندها يقرأ `shieldon.visitors()`
+عنوان العميل من ترويسة الحافة، واثقًا بنطاقات الحافة كما تحفظها صفحة جدران
+الحماية الطرفية في اللوحة (في قاعدة البيانات، لذا يسري أي تعديل على كل الخوادم
+خلال دقيقة). جدول المهام التي تقرأ الباقي:
+
+```bash
+shieldon prune --config shieldon.json        # daily: expired rules, logs past logs.retention_days
+shieldon edge-sync --config shieldon.json    # every few minutes: the bans to the edge firewalls
+```
+
+(أو `shieldon.prune()` و`shieldon.sync_edge()` من مهمة خاصة بك). كما أن الحظر
+الدائم الذي يفرضه جدار الحماية يبدأ مزامنة مع الحافة في الخلفية عندما يكون
+`edge.sync_on_change` مفعّلًا، ويرسل `shieldon.ban_alerts(channels)` تنبيهات
+للأحداث التي يسمّيها `notifications.events` (سجّل `listeners()` الخاصة به لدى
+`EventDispatcher` الذي تمرّره إلى `build(events=...)`).
+
+يشغّل `shieldon.firewall()` المراحل الافتراضية لحزمة PHP (قاعدة IP، والقواعد
+المخزّنة، وبرامج الزحف الموثوقة، ومصيدة Honeypot، ومسابر الفحص، وقواعد وكيل
+المستخدم والترويسات، ومرشّح التكرار)، وكل منها مبني من الإعدادات السارية،
+بالترتيب ومفاتيح التشغيل التي تحفظها صفحة مكوّنات القواعد في اللوحة، بما فيها
+المكوّنات المبنية هناك. والتغيير المحفوظ في اللوحة يسري مع الطلب التالي، في
+كل عملية وخادم يتشاركان قاعدة البيانات، دون إعادة تشغيل: إذ يقرأ جدار الحماية
+الإعدادات المخزّنة مع كل طلب (استعلام واحد، دون ذاكرة مؤقتة؛ واستعلام آخر،
+لتلك الصفوف وحدها، ما دام أي مكوّن مفعّلًا) ولا يعيد بناء مراحله إلا عندما
+تتغير.
+
+اختر المراحل، بترتيبها الافتراضي، عبر `stages`: معرّف إحدى مراحل Shieldon
+الخاصة، والتي يبنيها Shieldon من الإعدادات (`"ip"`، `"rule_list"`،
+`"trusted_bots"`، `"honeypot"`، `"probes"`، `"user_agent"`، `"header"`،
+`"rdns"`، `"frequency"`، `"cookie"`، `"referer"`، `"multi_session"`،
+`"session_limit"`)، أو صنف مرحلة من صنعك، أو مرحلة مبنية مسبقًا. ومراحل
+Shieldon التي تستبعدها تظل مدرجة في اللوحة، موقوفة. يبني `factories` المرحلة
+حسب معرّفها، وفقط عندما تكون مفعّلة، من `StageContext` (الإعدادات السارية،
+والتخطيط، والمخازن)، ويمكنه استبدال طريقة بناء إحدى مراحل Shieldon الخاصة:
+
+```python
+from shieldon.config import build
+from shieldon.middleware import AsgiMiddleware, Guard
+from shieldon.pipeline.stage_context import StageContext
+
+from myapp.firewall import CountryRule  # a stage of your own (describe() gives "country")
+
+
+def country(context: StageContext) -> CountryRule:
+    return CountryRule(context.settings.strings("rules.ip.deny"))
+
+
+shieldon = build(
+    config,
+    stages=["ip", "rule_list", "trusted_bots", "user_agent", CountryRule, "frequency"],
+    factories={"country": country},
+)
+app = AsgiMiddleware(app, Guard(shieldon.firewall()))
+```
+
+لا يزال `InspectionPipeline` الذي تبنيه يدويًا يعمل
+(`shieldon.firewall(pipeline)`، أو `Firewall(pipeline)` كما في البدء
+السريع)، للاستخدام المتقدم: فهو يشغّل مراحله كما أُعطيت، لذا لا ينطبق عليه
+الترتيب ومفاتيح التشغيل المحفوظة في اللوحة. ولا تستطيع اللوحة معرفة ذلك إلا
+في حالة واحدة: عندما يكون آخر استدعاء لـ `shieldon.firewall(pipeline)` قد جرى
+في العملية التي تقدّم اللوحة، فتعرض صفحة النظام تحذيرًا (ويزيله استدعاء لاحق
+لـ `shieldon.firewall()`). أما `Firewall(...)` الذي تبنيه بنفسك، أو استدعاء
+`shieldon.firewall(pipeline)` في عملية أو عامل آخر، فلا يمكن رؤيته: تكتفي صفحة
+النظام حينها بالقول إن المراحل المخزّنة تُبنى وإن `shieldon.firewall()` يشغّلها،
+ولا تعرض أي تحذير. يعيد `shieldon.resolve_challenge()` ضبط عدّادات مسار الفحص
+الذي يشغّله آخر استدعاء لـ `shieldon.firewall()`؛ فمرّر إليه مسارك
+(`resolve_challenge(pipeline)`) عندما تبني `Firewall` بنفسك.
+
+الأمر نفسه من ملف JSON، أو من البيئة وحدها:
+
+```python
+config = ShieldonConfig.from_file("/etc/myapp/shieldon.json")
+config = ShieldonConfig.from_env()  # SHIELDON_DB_PATH=/var/lib/myapp/shieldon.sqlite ...
+```
+
+MySQL (أو PostgreSQL مع `"pgsql"`) على اتصال تطبيقك؛ والمشغّل من اختيارك
+(PyMySQL أو mysqlclient أو MySQL Connector أو psycopg أو psycopg2...)، إذ لا
+يعتمد Shieldon على أي حزمة. ولا يمكن لـ JSON أن يحمل اتصالًا، لذا مرّره ككائن:
+
+```python
+import pymysql
+
+from shieldon.config import ShieldonConfig, build
+
+
+def connect() -> pymysql.Connection:
+    return pymysql.connect(
+        host="db.internal",
+        user="myapp",
+        password=settings.DB_PASSWORD,
+        database="myapp",
+        charset="utf8mb4",
+    )
+
+
+config = ShieldonConfig.from_file(
+    "/etc/myapp/shieldon.json",  # {"database": {"driver": "mysql"}, "panel": {...}}
+    objects={"database.connection": connect},
+)
+shieldon = build(config)
+```
+
+العدّادات وجلسات اللوحة في Redis، والباقي في قاعدة البيانات: الـ `Cache` أربع
+دوال فقط، لذا فالمحوّل فوق redis-py بضعة أسطر:
+
+```python
+import json
+
+import redis
+
+from shieldon.config import ShieldonConfig, build
+
+
+class RedisCache:
+    def __init__(self, client: redis.Redis) -> None:
+        self._client = client
+
+    def get(self, key: str, default: object = None) -> object:
+        value = self._client.get(key)
+        return default if value is None else json.loads(value)
+
+    def set(self, key: str, value: object, ttl: int | None = None) -> bool:
+        return bool(self._client.set(key, json.dumps(value), ex=ttl))
+
+    def delete(self, key: str) -> bool:
+        self._client.delete(key)
+        return True
+
+    def has(self, key: str) -> bool:
+        return bool(self._client.exists(key))
+
+
+cache = RedisCache(redis.Redis(host="cache.internal"))
+shieldon = build(
+    ShieldonConfig.from_mapping(
+        {
+            "database": {"driver": "mysql", "connection": connect},
+            "counters": {"driver": "cache", "cache": cache},
+            "panel": {
+                "secret_key": settings.SHIELDON_PANEL_KEY,
+                "sessions": {"driver": "cache", "cache": cache},
+            },
+        }
+    )
+)
+```
+
+يقرأ الأمر `shieldon` الإعدادات نفسها (`--config FILE`، أو متغيرات البيئة):
+ينشئ `shieldon migrate --config /etc/myapp/shieldon.json` الجداول، وينشئ
+`shieldon admin create ada --config /etc/myapp/shieldon.json` أول Owner. ولا
+يستطيع فتح اتصال MySQL أو PostgreSQL الخاص بك، لذا شغّله مع هاتين من سكربت
+خاص بك، بالإعدادات التي يبنيها تطبيقك:
+
+```python
+# shieldon_admin.py: python shieldon_admin.py migrate, python shieldon_admin.py admin create ada
+import sys
+
+from shieldon.cli.main import run
+
+from myapp.shieldon import config  # the ShieldonConfig above, with its connection
+
+raise SystemExit(run(sys.argv[1:], config))
+```
+
+## لوحة الإدارة (معاينة)
+
+تعمل لوحة إدارة Shieldon (واجهة React الأمامية لحزمة PHP، مبنية ومضمّنة في
+الـ wheel، فلا حاجة إلى Node) كتطبيق ASGI أو WSGI مستقل تحت `/shieldon`.
+تتيح هذه المعاينة تسجيل الدخول (كلمة مرور، ثم رمز TOTP أو رمز استرداد عند
+تفعيل المصادقة الثنائية)، وتحفظ الجلسة على الخادم خلف ملف تعريف ارتباط معتم
+مع رمز CSRF، وتطلب كلمة المرور مجددًا قبل التغييرات الحساسة (وضع sudo)،
+وتبطئ محاولات تخمين كلمة المرور والرموز، وتقدّم صفحة الحساب: كلمة المرور
+والمصادقة الثنائية ورموز الاسترداد. كما تقدّم الصفحات الأخرى: لوحة المعلومات،
+والقواعد، وسجل جدار الحماية، وسجل التدقيق (المحفوظ في جدوله الخاص
+`panel_audit`)، والمستخدمين، والإعدادات، وصفحة النظام بفحوصات السلامة فيها،
+وصفحات جدران الحماية الطرفية (اختبار كل مزوّد وقائمة حظره، ونطاقات شبكات
+الحافة)، وصفحة مكوّنات القواعد (مسار الفحص، وملاحظات ترتيبه، وأداة اختبار
+الطلبات، وأداة اختبار المسابر). ويشغّل جدار الحماية الذي يبنيه
+`shieldon.firewall()` المراحل كما تحفظها صفحة مكوّنات القواعد، فما تعرضه لوحة
+المعلومات وتلك الصفحة هو ما يشغّله جدار الحماية؛ أما اللوحة التي لم يُمرَّر
+إليها مسار فحص (`PanelOptions(pipeline=...)`، الذي يضبطه `build()`) فلا
+تستطيع المعرفة، وتقول صفحة النظام فيها ذلك. وكل تغيير تُجريه الصفحات (القواعد،
+والإعدادات، والشعار، والمستخدمون وسياسة المصادقة الثنائية، وقائمة حظر الحافة
+ونطاقاتها ومزامنتها، ومسار الفحص والمكوّنات) يمر عبر إجراءات Core نفسها على
+مخازن جدار الحماية، فيسري مع الطلب التالي، في كل عملية تتشارك المخزن. ولم
+تُنقل REST API وخادم MCP إلى هذا النقل بعد. وتتحدث صفحاتها عن هذه الحزمة
+(إعداداتها، و`ShieldonConfig`، وأصنافها وأوامرها)، لا عن حزمة PHP التي نُسخت
+منها. راجع
+[PANEL.md](https://github.com/terrylinooo/shieldon.py/blob/main/PANEL.md)
+لمعرفة مراحل تطوير المعاينة.
+
+أنشئ أول Owner من سطر الأوامر (لا توجد في اللوحة صفحة تسجيل)، في ملف SQLite
+الذي يحفظ الحسابات:
+
+```bash
+shieldon admin create ada --database /var/lib/myapp/panel.sqlite   # asks for the password twice
+shieldon admin password ada --database /var/lib/myapp/panel.sqlite # a new password; its sessions end
+shieldon admin list --database /var/lib/myapp/panel.sqlite         # or set SHIELDON_DB_PATH
+```
+
+ثم ركّب اللوحة بجانب تطبيقك؛ ويمنحها `shieldon.asgi_panel()` المبني من
+الإعدادات ("اختيار التخزين" أعلاه) أيضًا قواعد جدار الحماية وسجله وإعداداته
+لعرضها، ويحفظ سجل التدقيق في قاعدة البيانات:
+
+```python
+import sqlite3
+
+from shieldon.panel import AsgiPanel, PanelOptions
+from shieldon.panel.stores import (
+    PanelSchema,
+    SqlAccountStore,
+    SqlAuditLog,
+    SqlLimitStore,
+    SqlSessionStore,
+    SqlTwoFactorPolicyStore,
+)
+from shieldon.storage.sql.database import Database
+
+from myapp import settings  # your settings
+
+panel_db = Database(sqlite3.connect("/var/lib/myapp/panel.sqlite", check_same_thread=False))
+PanelSchema(panel_db).create()
+
+panel = AsgiPanel(
+    PanelOptions(
+        secret_key=settings.SHIELDON_PANEL_KEY,  # 32 characters or more, kept secret
+        accounts=SqlAccountStore(panel_db),
+        sessions=SqlSessionStore(panel_db),
+        limits=SqlLimitStore(panel_db),
+        two_factor_policy=SqlTwoFactorPolicyStore(panel_db),
+        audit=SqlAuditLog(panel_db),
+        # The firewall's stores, the pages show: rules=, logs=, settings=, edge_state=,
+        # and its pipeline (pipeline=setup.pipeline) so they show the stages it runs
+    )
+)
+# Starlette / FastAPI: app.mount("/shieldon", panel)
+```
+
+`WsgiPanel` هو المكافئ لـ WSGI. ويسرد [PANEL.md](https://github.com/terrylinooo/shieldon.py/blob/main/PANEL.md)
+كل خيار، وكيف تُنسخ الواجهة الأمامية من مستودع PHP وتُبنى، وما الذي يختلف.
+
 ## التوثيق
 
 التوثيق الكامل متاح على
@@ -229,6 +553,7 @@ counters.prune()
 uv sync
 scripts/check.sh                  # every gate: format, lint, types, architecture, tests at 100% coverage
 UV_PYTHON=3.12 scripts/check.sh   # one entry of the CI matrix
+scripts/panel-check.sh            # the admin panel frontend's gates (Node 22), and its bundled build
 ```
 
 ## متوفر أيضًا لـ
