@@ -251,9 +251,10 @@ export default {
     footerLicensePrefix: 'Shieldon for Python được phát hành theo ',
     footerLicenseLink: 'MIT License',
     pcdiyEyebrow: 'Cũng từ tác giả',
-    pcdiyTitle: 'PCDIY — Công cụ trực tuyến miễn phí chạy trên trình duyệt',
+    pcdiyTitle: 'PCDIY — Chạy Python và xử lý dữ liệu trên trình duyệt',
     pcdiyDesc:
-      'Tiện ích cho lập trình viên, chẩn đoán mạng, chuyển đổi đa phương tiện, xử lý hình ảnh & video, mô hình 3D và công cụ AI cục bộ. Các công cụ xử lý tệp chạy ngay trong trình duyệt của bạn, không cần tải lên và không cần đăng ký.',
-    pcdiyCta: 'Khám phá pcdiy.com',
+      'Chạy mã Python, chuyển đổi CSV và JSON hay chép lời âm thanh bằng AI ngay trên máy: pcdiy.com tập hợp các {link} cho cả media, PDF và 3D. Mọi thứ được xử lý trong trình duyệt, không cần tải tệp lên, không cần đăng ký.',
+    pcdiyLinkText: 'công cụ trực tuyến miễn phí',
+    pcdiyCta: 'Dùng thử công cụ',
   },
 } satisfies LocaleFile;

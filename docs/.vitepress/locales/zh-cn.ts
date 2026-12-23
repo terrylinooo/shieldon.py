@@ -251,9 +251,10 @@ export default {
     footerLicensePrefix: 'Shieldon for Python 基于 ',
     footerLicenseLink: 'MIT License',
     pcdiyEyebrow: '作者的另一个项目',
-    pcdiyTitle: 'PCDIY — 免费浏览器在线工具集',
+    pcdiyTitle: 'PCDIY — 在浏览器里运行 Python 和数据工具',
     pcdiyDesc:
-      '提供开发者工具、网络诊断、媒体转换、图片与视频处理、3D 模型与本地 AI 工具。文件类工具全程在本地浏览器处理，无需上传、无需注册。',
-    pcdiyCta: '访问 pcdiy.com',
+      '在浏览器里直接运行 Python 代码、转换 CSV 和 JSON，或用本地 AI 把录音转成文字。pcdiy.com 这套{link}还覆盖音视频、PDF 和 3D 文件，全部在浏览器内处理，无需上传、无需注册。',
+    pcdiyLinkText: '免费在线工具',
+    pcdiyCta: '立即上手试用',
   },
 } satisfies LocaleFile;

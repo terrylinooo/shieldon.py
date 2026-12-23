@@ -251,9 +251,10 @@ export default {
     footerLicensePrefix: 'Shieldon for Python 라이선스: ',
     footerLicenseLink: 'MIT License',
     pcdiyEyebrow: '제작자의 또 다른 프로젝트',
-    pcdiyTitle: 'PCDIY — 무료 브라우저 기반 온라인 도구',
+    pcdiyTitle: 'PCDIY — 브라우저에서 Python·데이터 도구 실행',
     pcdiyDesc:
-      '개발자 유틸리티, 네트워크 진단, 미디어 변환, 이미지·동영상 처리, 3D 모델 및 로컬 AI 도구를 제공합니다. 파일 도구는 업로드나 회원가입 없이 브라우저에서 로컬로 처리됩니다.',
-    pcdiyCta: 'pcdiy.com 방문하기',
+      '브라우저에서 바로 Python 코드를 돌리고, CSV와 JSON을 변환하고, 기기 안의 AI로 음성을 텍스트로 옮겨 보세요. pcdiy.com의 {link}는 영상·오디오, PDF, 3D 파일까지 다루며 업로드나 회원가입 없이 브라우저에서 처리됩니다.',
+    pcdiyLinkText: '무료 온라인 도구',
+    pcdiyCta: '지금 써 보기',
   },
 } satisfies LocaleFile;

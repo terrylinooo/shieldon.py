@@ -251,9 +251,10 @@ export default {
     footerLicensePrefix: 'Shieldon for Python is released under the ',
     footerLicenseLink: 'MIT License',
     pcdiyEyebrow: 'Also by the Author',
-    pcdiyTitle: 'PCDIY — Free Browser-Based Online Tools',
+    pcdiyTitle: 'PCDIY — Run Python and Data Tools in Your Browser',
     pcdiyDesc:
-      'Developer utilities, network diagnostics, media conversion, image & video processing, 3D models, and local AI tools. File tools run locally in your browser with no uploads and no sign-up.',
-    pcdiyCta: 'Explore pcdiy.com',
+      'Run Python snippets, reshape CSV and JSON, or transcribe audio with on-device AI. pcdiy.com is a set of {link} that also covers media, PDF and 3D work, all running in your browser with no uploads or sign-up.',
+    pcdiyLinkText: 'free online tools',
+    pcdiyCta: 'Run a tool now',
   },
 } satisfies LocaleFile;

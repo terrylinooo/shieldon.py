@@ -16,6 +16,10 @@ const pcdiyLocales = new Set(['zh-tw', 'ja', 'ko']);
 const pcdiyUrl = computed(() =>
   pcdiyLocales.has(localeIndex.value) ? `https://pcdiy.com/${localeIndex.value}/` : 'https://pcdiy.com'
 );
+const pcdiyDescParts = computed(() => {
+  const [before, ...rest] = t.value.pcdiyDesc.split('{link}');
+  return { before, after: rest.join('') };
+});
 
 const installCommand = 'pip install shieldon';
 const activeStageIndex = ref(0);
@@ -363,7 +367,9 @@ async function copySetup() {
         <div class="sh-pcdiy-body">
           <span class="sh-pcdiy-eyebrow">{{ t.pcdiyEyebrow }}</span>
           <h2 id="sh-pcdiy-title" class="sh-pcdiy-title">{{ t.pcdiyTitle }}</h2>
-          <p class="sh-pcdiy-desc">{{ t.pcdiyDesc }}</p>
+          <p class="sh-pcdiy-desc">
+            {{ pcdiyDescParts.before }}<a :href="pcdiyUrl" class="sh-pcdiy-link" target="_blank" rel="noopener">{{ t.pcdiyLinkText }}</a>{{ pcdiyDescParts.after }}
+          </p>
         </div>
         <a :href="pcdiyUrl" class="sh-pcdiy-cta" target="_blank" rel="noopener">
           {{ t.pcdiyCta }} <span aria-hidden="true">{{ t.dir === 'rtl' ? '←' : '→' }}</span>
@@ -941,6 +947,18 @@ async function copySetup() {
   line-height: 1.6;
   color: var(--sh-muted);
   max-width: 660px;
+}
+
+.sh-home a.sh-pcdiy-link {
+  color: var(--sh-teal);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.sh-home a.sh-pcdiy-link:hover {
+  color: var(--sh-ink);
 }
 
 .sh-pcdiy-cta {

@@ -251,9 +251,10 @@ export default {
     footerLicensePrefix: 'Shieldon for Python dirilis di bawah ',
     footerLicenseLink: 'MIT License',
     pcdiyEyebrow: 'Juga dari penulis',
-    pcdiyTitle: 'PCDIY — Alat online gratis berbasis browser',
+    pcdiyTitle: 'PCDIY — Python dan Alat Data di Browser',
     pcdiyDesc:
-      'Utilitas pengembang, diagnostik jaringan, konversi media, pemrosesan gambar & video, model 3D, dan alat AI lokal. Alat file berjalan secara lokal di browser Anda tanpa unggahan dan tanpa pendaftaran.',
-    pcdiyCta: 'Jelajahi pcdiy.com',
+      'Jalankan kode Python, ubah CSV ke JSON dan sebaliknya, atau transkripsikan audio dengan AI lokal: pcdiy.com mengumpulkan {link} untuk media, PDF, dan 3D juga. Semua diproses di browser, tanpa unggah file dan tanpa daftar.',
+    pcdiyLinkText: 'alat online gratis',
+    pcdiyCta: 'Coba alatnya',
   },
 } satisfies LocaleFile;

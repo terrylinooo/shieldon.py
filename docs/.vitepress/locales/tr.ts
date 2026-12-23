@@ -251,9 +251,10 @@ export default {
     footerLicensePrefix: 'Shieldon for Python şu lisansla yayımlanmıştır: ',
     footerLicenseLink: 'MIT Lisansı',
     pcdiyEyebrow: 'Yazarın diğer projeleri',
-    pcdiyTitle: 'PCDIY — Ücretsiz Tarayıcı Tabanlı Çevrimiçi Araçlar',
+    pcdiyTitle: 'PCDIY — Tarayıcıda Python ve Veri Araçları',
     pcdiyDesc:
-      'Geliştirici araçları, ağ tanılama, medya dönüştürme, görsel ve video işleme, 3D modeller ve yerel yapay zeka araçları. Dosya araçları tarayıcınızda yerel olarak çalışır; yükleme ve kayıt gerekmez.',
-    pcdiyCta: 'pcdiy.com’u keşfedin',
+      'Python kodu çalıştırın, CSV ile JSON arasında dönüştürün ya da sesi cihaz içi yapay zekâyla yazıya dökün. pcdiy.com’daki {link} medya, PDF ve 3D dosyalarını da kapsar; her şey tarayıcıda işlenir, yükleme ve kayıt gerekmez.',
+    pcdiyLinkText: 'ücretsiz çevrimiçi araçlar',
+    pcdiyCta: 'Bir aracı deneyin',
   },
 } satisfies LocaleFile;

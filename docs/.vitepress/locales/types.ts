@@ -83,6 +83,7 @@ export interface HomeCopy {
   pcdiyEyebrow: string;
   pcdiyTitle: string;
   pcdiyDesc: string;
+  pcdiyLinkText: string;
   pcdiyCta: string;
 }
 

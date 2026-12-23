@@ -251,9 +251,10 @@ export default {
     footerLicensePrefix: 'O Shieldon for Python é distribuído sob a ',
     footerLicenseLink: 'MIT License',
     pcdiyEyebrow: 'Também do autor',
-    pcdiyTitle: 'PCDIY — Ferramentas online gratuitas no navegador',
+    pcdiyTitle: 'PCDIY — Python e dados direto no navegador',
     pcdiyDesc:
-      'Utilitários para desenvolvedores, diagnóstico de rede, conversão de mídia, processamento de imagem e vídeo, modelos 3D e ferramentas de IA locais. As ferramentas de arquivos rodam localmente no seu navegador, sem uploads e sem cadastro.',
-    pcdiyCta: 'Explorar pcdiy.com',
+      'Rode código Python, converta CSV e JSON ou transcreva áudio com IA local: o pcdiy.com reúne {link} que também cobrem mídia, PDF e 3D. Tudo é processado no navegador, sem upload e sem cadastro.',
+    pcdiyLinkText: 'ferramentas online grátis',
+    pcdiyCta: 'Testar uma ferramenta',
   },
 } satisfies LocaleFile;
