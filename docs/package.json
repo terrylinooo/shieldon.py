@@ -14,5 +14,9 @@
     "markdown-it": "^14.1.0",
     "typescript": "^5.9.0",
     "vitepress": "^1.6.3"
+  },
+  "overrides": {
+    "vite": "6.4.6",
+    "esbuild": "^0.25.0"
   }
 }
