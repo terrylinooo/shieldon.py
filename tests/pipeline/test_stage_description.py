@@ -113,7 +113,8 @@ def test_refuses_an_id_a_name_or_a_description_that_does_not_fit(
 
 
 def test_compares_by_value_but_is_not_hashable() -> None:
-    assert StageDescription("geo", "Geo") == StageDescription("geo", "Geo")
+    description, equal = (StageDescription("geo", "Geo") for _ in range(2))
+    assert description == equal
 
     with pytest.raises(TypeError):
         hash(StageDescription("geo", "Geo"))

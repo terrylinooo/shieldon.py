@@ -389,7 +389,8 @@ def parse_json(text: str | bytes) -> dict[str, object]:
 def read_file(path: str | os.PathLike[str]) -> dict[str, object]:
     """The JSON object of a configuration file, unchecked, as ``parse_json()``."""
     try:
-        text = Path(path).read_bytes()
+        # The operator names this file (--config): any path they can read is meant.
+        text = Path(path).read_bytes()  # NOSONAR(S8707)
     except OSError as error:
         msg = f"Cannot read the configuration {os.fspath(path)}: {error.strerror}"
         raise ConfigError(msg, "") from error

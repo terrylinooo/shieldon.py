@@ -166,7 +166,7 @@ class SliderCaptcha(HasStyles):
 
     ANSWER: Final = "shieldon_slider"
 
-    TOKEN: Final = "shieldon_slider_token"  # noqa: S105 -- a form field name, not a password
+    TOKEN: Final = "shieldon_slider_token"  # NOSONAR(S6418) # noqa: S105 -- a form field name
 
     DURATION: Final = "shieldon_slider_duration"
 

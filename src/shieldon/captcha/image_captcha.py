@@ -63,7 +63,7 @@ class ImageCaptcha:
 
     ANSWER: Final = "shieldon_captcha"
 
-    TOKEN: Final = "shieldon_captcha_token"  # noqa: S105 -- a form field name, not a password
+    TOKEN: Final = "shieldon_captcha_token"  # NOSONAR(S6418) # noqa: S105 -- a form field name
 
     # Seconds a token may be dated beyond the lifetime, for servers whose clocks differ.
     CLOCK_SKEW: Final = 5

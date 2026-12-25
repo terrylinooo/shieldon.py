@@ -54,8 +54,11 @@ def test_makes_a_different_set_each_time() -> None:
     def paths(traps: TrapSet) -> list[str]:
         return [trap.path for trap in traps.traps]
 
-    assert paths(TrapGenerator().generate(16)) != paths(TrapGenerator().generate(16))
-    assert paths(seeded_generator(1).generate(16)) == paths(seeded_generator(1).generate(16))
+    random, another = (paths(TrapGenerator().generate(16)) for _ in range(2))
+    seeded, same_seed = (paths(seeded_generator(1).generate(16)) for _ in range(2))
+
+    assert random != another
+    assert seeded == same_seed
 
 
 def test_builds_general_traps_around_a_keyword_it_has_no_templates_for() -> None:

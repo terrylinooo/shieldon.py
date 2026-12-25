@@ -69,7 +69,7 @@ class ProofOfWorkCaptcha:
 
     ANSWER: Final = "shieldon_pow"
 
-    TOKEN: Final = "shieldon_pow_token"  # noqa: S105 -- a form field name, not a password
+    TOKEN: Final = "shieldon_pow_token"  # NOSONAR(S6418) # noqa: S105 -- a form field name
 
     # The default difficulty: worst case about 0.3 seconds in desktop Chrome,
     # 1 to 1.5 seconds on a mid-range phone; the average is half of that.

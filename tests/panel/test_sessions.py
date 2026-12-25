@@ -248,7 +248,8 @@ def test_starts_a_session_with_random_ids_and_tokens() -> None:
     assert first.expires_at == 1000 + Sessions.LIFETIME
     assert first.sign_in is None
     assert sessions.read(first_id) is None, "not kept until saved"
-    assert Sessions.new_token() != Sessions.new_token()
+    token, another = Sessions.new_token(), Sessions.new_token()
+    assert token != another
 
 
 def test_keeps_a_session_under_the_hmac_of_its_id() -> None:
