@@ -55,6 +55,7 @@ declare -A EDITED_LINES=(
     [resources/panel/src/i18n/index.tsx]=50
     [resources/panel/test/apidocs.test.tsx]=8
     [resources/panel/test/apikeys.test.tsx]=12
+    [resources/panel/test/auth.test.tsx]=4
     [resources/panel/test/components.test.tsx]=13
     [resources/panel/test/edge.test.tsx]=2
     [resources/panel/test/edgepage.test.tsx]=4

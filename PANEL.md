@@ -151,6 +151,8 @@ PHP, Laravel and their commands where this port has its own:
   (`test/apidocs.test.tsx`, `test/apikeys.test.tsx`,
   `test/components.test.tsx`, `test/edge.test.tsx`,
   `test/edgepage.test.tsx`, `test/logo.test.tsx`, `test/system.test.tsx`).
+  `test/auth.test.tsx` waits for the page's title, which an effect sets
+  after the heading is on the page.
   The three such texts the components write themselves stay as upstream
   wrote them, as the contract says: `php artisan shieldon:admin create`
   on the login page before the first Owner exists (this port's command

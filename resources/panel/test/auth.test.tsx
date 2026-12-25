@@ -16,7 +16,9 @@ describe('signing in', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
     expect(window.location.pathname).toBe('/shieldon/login');
-    expect(document.title).toBe('Sign in · Shieldon');
+    await waitFor(() => {
+      expect(document.title).toBe('Sign in · Shieldon');
+    });
     expect(screen.getByRole('img', { name: 'Shieldon' })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
 
