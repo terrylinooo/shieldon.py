@@ -6,10 +6,86 @@ uses [Semantic Versioning](https://semver.org/). The version is this
 package's own and does not follow the PHP Shieldon release; 1.0.0 matches
 the behaviour of Shieldon 3.x Core.
 
-## [Unreleased]
+## [1.0.0] - Unreleased
+
+The first release: Shieldon 3.x Core in Python, with ASGI and WSGI
+middleware. It also carries the admin panel, as a preview: its pages and
+every change they make are in; the REST API and the MCP server are not in
+this port yet.
 
 ### Added
 
+- Quality gates before any feature code: `scripts/check.sh` (ruff format,
+  ruff lint, mypy --strict, an architecture test that allows only standard
+  library imports, and pytest with a 100% line coverage gate), and a CI
+  workflow running it on Python 3.12, 3.13 and 3.14.
+- `PORTING.md`: conventions, the stage plan computed from the PHP dependency
+  graph, the architecture rules to port, and a checklist of every PHP Core
+  file. `tests/test_porting.py` checks the checklist against a snapshot of
+  the PHP dependency graph (`scripts/php_deps.py`).
+- Architecture rules beyond the PHP ones: every package has an
+  `__init__.py`, no `random`, no dynamic imports, only the middleware
+  imports the middleware, and `# pragma: no cover` only with a platform
+  justification.
+- Stage 1, foundations: every enum (`shieldon.enums`, PHP values kept); IP
+  addresses, ranges, sets and hostnames (`shieldon.net`); clocks and
+  whole-second UTC times (`shieldon.clock`); the event dispatcher
+  (`shieldon.dispatch`); permissions and roles (`shieldon.access`); TOTP and
+  recovery codes (`shieldon.auth`); custom logos (`shieldon.branding`);
+  system and cached DNS resolvers with forward confirmation
+  (`shieldon.dns`); request paths, trusted proxies, the shipped edge ranges
+  (as JSON) and `VisitorFactory` for WSGI environs, ASGI scopes and server
+  params (`shieldon.http`); `Visitor`, `Rule`, `EdgeEntry`, `EdgeSafety`;
+  the contracts and events whose dependencies are in this stage.
+- Architecture rules: contracts are Protocols, events are `@final` frozen
+  dataclasses, alert, dispatch and edge classes are `@final` and import no
+  network module.
+- Stages 2 to 5: detection (inspection, rules, probes, honeypot), the
+  components, the inspection pipeline and `Firewall`, storage, logs and
+  panel queries, and the CAPTCHA drivers with the block page.
+- Stage 6, alerts (`shieldon.alerts`): `Alert`, `AlertComposer` (English
+  messages, your own messages or a callable for translations, plural
+  forms, a time zone that defaults to UTC without a time zone database),
+  `AlertChannels`, `AlertThrottle`, `SendBanAlerts` (throttled and
+  unthrottled), `DeferredAlerts`, the Slack, Discord and Telegram senders,
+  `UrllibWebhookPoster` on any `HttpClient` (`UrllibClient` reading at most
+  256 KiB by default), `AlertFailed` errors that never quote a webhook URL
+  or token, and the `AlertSender`, `AlertWriter` and `WebhookPoster`
+  contracts.
+- Stage 7, edge firewalls (`shieldon.edge`): `EdgeSync` reconciling the
+  site's permanent bans with Cloudflare Lists (`CloudflareIpList`), AWS WAF
+  IP sets (`AwsWafIpSets`, with its own SigV4 signer `AwsSigV4`), Google
+  Cloud Armor address groups (`GoogleAddressGroups`, `GoogleServiceAccount`
+  signing its JWT with a pure-Python RS256 signer, or a `signer` you give
+  it) and Azure WAF custom rules (`AzureWafPolicy`,
+  `AzureClientCredentials`); `EdgeProviders` building them from settings,
+  the `SyncEdge` action and `EdgeSynced` event, `UrllibEdgeHttp` on any
+  `HttpClient` (`UrllibClient` reading at most 16 MiB by default, a longer
+  answer raising the new `ResponseTooLarge`), `EdgeSyncFailed` and
+  `InvalidEdgeSetting` errors that never quote a key or token, and the
+  `EdgeHttp` contract.
+- Stage 8, settings, actions and middleware: run-time settings
+  (`shieldon.settings`: `Setting`, `SettingsSchema`, `Settings`,
+  `InvalidSetting`, `UnreadableSecret`, and the `SecretBox` contract that
+  seals stored credentials); the remaining actions (`AllowIp`,
+  `RevokeAllow`, `UnbanIp`, `ResetCounters`, `PruneExpired`,
+  `UpdateSettings`, `ArrangePipeline`, `KeepOffEdge`); the framework
+  integration (`shieldon.middleware`): `Guard`, which answers a blocked
+  visitor with a block page (403 or 503, `Retry-After`) and a challenged
+  one with the CAPTCHA, whose form posts to `/shieldon/challenge` and is
+  answered without being inspected (422 for a wrong answer, a 303 back to
+  the page once solved), `WsgiMiddleware` (PEP 3333) and `AsgiMiddleware`
+  (ASGI 3, the core in a worker thread, refused WebSockets closed before
+  they are accepted, the `root_path` kept), both leaving the verdict in
+  `shieldon.verdict`, inspecting a request once, and taking a Guard or a
+  function returning the one in force; replaceable `Pages`, and
+  `DefaultPages` with the queue position and an opt-in reason;
+  `VisitorFactory(trust_unix_socket=True)` for a proxy on a Unix socket.
+- Documentation: the README, how it works, framework recipes (Django,
+  Flask, FastAPI, Starlette, Litestar, Quart, Falcon, Pyramid, Bottle,
+  Sanic, aiohttp), the setup without a framework, the CAPTCHA drivers,
+  and settings and actions. `tests/test_release.py` checks the changelog
+  against the version and every import and link the docs show.
 - The admin panel, a preview (`shieldon.panel`): the PHP package's React
   frontend copied into `resources/panel` (with the panel contract in
   `contracts/panel` and the screenshot harness), built and bundled in the
@@ -24,8 +100,7 @@ the behaviour of Shieldon 3.x Core.
   `shieldon_users`), a route table held to the contract's operations
   (`shieldon.panel.routes`), and the
   `shieldon admin` command (`python -m shieldon admin`): create an account,
-  the first Owner included, set a password, list the accounts. The
-  panel's API comes in the next stages. `scripts/panel-check.sh` runs the
+  the first Owner included, set a password, list the accounts. `scripts/panel-check.sh` runs the
   frontend's gates and checks the bundled build; `scripts/check_dist.py`
   checks that the wheel and the sdist ship it; `scripts/panel-diff.sh`
   shows what changed upstream. See `PANEL.md`.
@@ -42,7 +117,7 @@ the behaviour of Shieldon 3.x Core.
   `InMemoryTwoFactorPolicyStore` and `SqlTwoFactorPolicyStore` (the roles
   that must use two-factor authentication), in the `panel_limits` and
   `panel_files` tables; `PanelOptions.audit` takes the audit events
-  (`PanelAudit`) until the audit log arrives; every store, by one path, in
+  (`PanelAudit`); every store, by one path, in
   `shieldon.panel.stores`. The API's answers are `Cache-Control:
   no-store, private`, and a JSON body PHP's `json_decode()` refuses (a
   lone surrogate, nested deeper than 512) is empty input. The contract's 76 cases of
@@ -205,7 +280,6 @@ the behaviour of Shieldon 3.x Core.
 - `Database.table()` and `Database.name()` take the set of tables to
   name (`among`, `Database.TABLES` by default), so a caller with tables
   of its own (the panel) names them without Core listing them.
-
 - Every setting the panel's Settings page stores is in force on the next
   request or run: `Setup.firewall()` reads `bans.temporary_seconds`
   (None: no temporary ban) and `ipv6_prefix` on each blocked request
@@ -230,95 +304,5 @@ the behaviour of Shieldon 3.x Core.
   in the database (`SqlEdgeRanges`, in `panel_files`), which every server
   reads within a minute; `getEdge`'s `trusted_proxy`, `listEdgeRanges`'
   `preset` and `active` name that edge.
-
-### Changed
-
-- `Setup.firewall()` no longer takes `ban_seconds`, and
-  `Setup.temporary_bans()` returns None when `bans.temporary_seconds` is
-  None: the length comes from the settings in force.
 - The Settings page offers and accepts only the CAPTCHA drivers given to
   `build(captchas=...)`.
-- The descriptions of the stored rules, honeypot, JavaScript cookie and
-  sessions-per-client stages name this port's own API (`BanIp`,
-  `AllowIp`, `TrapGenerator`, `TrapFile`, `CookieFilter.script()`, the
-  middleware's `session_id` reader) where they named a ban command, the
-  trap file's maker, "the cookie script" and a session middleware.
-
-## [1.0.0] - Unreleased
-
-The first release: Shieldon 3.x Core in Python, with ASGI and WSGI
-middleware.
-
-### Added
-
-- Quality gates before any feature code: `scripts/check.sh` (ruff format,
-  ruff lint, mypy --strict, an architecture test that allows only standard
-  library imports, and pytest with a 100% line coverage gate), and a CI
-  workflow running it on Python 3.12, 3.13 and 3.14.
-- `PORTING.md`: conventions, the stage plan computed from the PHP dependency
-  graph, the architecture rules to port, and a checklist of every PHP Core
-  file. `tests/test_porting.py` checks the checklist against a snapshot of
-  the PHP dependency graph (`scripts/php_deps.py`).
-- Architecture rules beyond the PHP ones: every package has an
-  `__init__.py`, no `random`, no dynamic imports, only the middleware
-  imports the middleware, and `# pragma: no cover` only with a platform
-  justification.
-- Stage 1, foundations: every enum (`shieldon.enums`, PHP values kept); IP
-  addresses, ranges, sets and hostnames (`shieldon.net`); clocks and
-  whole-second UTC times (`shieldon.clock`); the event dispatcher
-  (`shieldon.dispatch`); permissions and roles (`shieldon.access`); TOTP and
-  recovery codes (`shieldon.auth`); custom logos (`shieldon.branding`);
-  system and cached DNS resolvers with forward confirmation
-  (`shieldon.dns`); request paths, trusted proxies, the shipped edge ranges
-  (as JSON) and `VisitorFactory` for WSGI environs, ASGI scopes and server
-  params (`shieldon.http`); `Visitor`, `Rule`, `EdgeEntry`, `EdgeSafety`;
-  the contracts and events whose dependencies are in this stage.
-- Architecture rules: contracts are Protocols, events are `@final` frozen
-  dataclasses, alert, dispatch and edge classes are `@final` and import no
-  network module.
-- Stages 2 to 5: detection (inspection, rules, probes, honeypot), the
-  components, the inspection pipeline and `Firewall`, storage, logs and
-  panel queries, and the CAPTCHA drivers with the block page.
-- Stage 6, alerts (`shieldon.alerts`): `Alert`, `AlertComposer` (English
-  messages, your own messages or a callable for translations, plural
-  forms, a time zone that defaults to UTC without a time zone database),
-  `AlertChannels`, `AlertThrottle`, `SendBanAlerts` (throttled and
-  unthrottled), `DeferredAlerts`, the Slack, Discord and Telegram senders,
-  `UrllibWebhookPoster` on any `HttpClient` (`UrllibClient` reading at most
-  256 KiB by default), `AlertFailed` errors that never quote a webhook URL
-  or token, and the `AlertSender`, `AlertWriter` and `WebhookPoster`
-  contracts.
-- Stage 7, edge firewalls (`shieldon.edge`): `EdgeSync` reconciling the
-  site's permanent bans with Cloudflare Lists (`CloudflareIpList`), AWS WAF
-  IP sets (`AwsWafIpSets`, with its own SigV4 signer `AwsSigV4`), Google
-  Cloud Armor address groups (`GoogleAddressGroups`, `GoogleServiceAccount`
-  signing its JWT with a pure-Python RS256 signer, or a `signer` you give
-  it) and Azure WAF custom rules (`AzureWafPolicy`,
-  `AzureClientCredentials`); `EdgeProviders` building them from settings,
-  the `SyncEdge` action and `EdgeSynced` event, `UrllibEdgeHttp` on any
-  `HttpClient` (`UrllibClient` reading at most 16 MiB by default, a longer
-  answer raising the new `ResponseTooLarge`), `EdgeSyncFailed` and
-  `InvalidEdgeSetting` errors that never quote a key or token, and the
-  `EdgeHttp` contract.
-- Stage 8, settings, actions and middleware: run-time settings
-  (`shieldon.settings`: `Setting`, `SettingsSchema`, `Settings`,
-  `InvalidSetting`, `UnreadableSecret`, and the `SecretBox` contract that
-  seals stored credentials); the remaining actions (`AllowIp`,
-  `RevokeAllow`, `UnbanIp`, `ResetCounters`, `PruneExpired`,
-  `UpdateSettings`, `ArrangePipeline`, `KeepOffEdge`); the framework
-  integration (`shieldon.middleware`): `Guard`, which answers a blocked
-  visitor with a block page (403 or 503, `Retry-After`) and a challenged
-  one with the CAPTCHA, whose form posts to `/shieldon/challenge` and is
-  answered without being inspected (422 for a wrong answer, a 303 back to
-  the page once solved), `WsgiMiddleware` (PEP 3333) and `AsgiMiddleware`
-  (ASGI 3, the core in a worker thread, refused WebSockets closed before
-  they are accepted, the `root_path` kept), both leaving the verdict in
-  `shieldon.verdict`, inspecting a request once, and taking a Guard or a
-  function returning the one in force; replaceable `Pages`, and
-  `DefaultPages` with the queue position and an opt-in reason;
-  `VisitorFactory(trust_unix_socket=True)` for a proxy on a Unix socket.
-- Documentation: the README, how it works, framework recipes (Django,
-  Flask, FastAPI, Starlette, Litestar, Quart, Falcon, Pyramid, Bottle,
-  Sanic, aiohttp), the setup without a framework, the CAPTCHA drivers,
-  and settings and actions. `tests/test_release.py` checks the changelog
-  against the version and every import and link the docs show.
