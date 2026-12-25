@@ -1,0 +1,68 @@
+name: release
+
+# Publishes to PyPI when a version tag (v1.0.0) is pushed, by trusted
+# publishing: PyPI trusts this file in this repository and the "pypi"
+# environment, so there is no token to keep. PORTING.md, "Releasing".
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  # Every gate of an ordinary push.
+  gates:
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    runs-on: ubuntu-latest
+    name: Build
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          python-version: '3.14'
+          enable-cache: false
+
+      # A version on PyPI can never be uploaded again.
+      - name: The tag, the version and a dated changelog entry agree
+        run: |
+          version="$(uv version --short)"
+          test "$GITHUB_REF_NAME" = "v$version" || { echo "::error::The tag is $GITHUB_REF_NAME, pyproject.toml says $version."; exit 1; }
+          grep -qE "^## \[${version//./\\.}\] - [0-9]{4}-[0-9]{2}-[0-9]{2}$" CHANGELOG.md || { echo "::error::CHANGELOG.md has no dated entry for $version."; exit 1; }
+
+      - name: Build
+        run: |
+          uv build --out-dir dist
+          uv run --locked python scripts/check_dist.py dist
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+          if-no-files-found: error
+
+  # Alone with the right to publish: it runs none of this repository's code.
+  publish:
+    needs: [gates, build]
+    runs-on: ubuntu-latest
+    name: Publish to PyPI
+    environment:
+      name: pypi
+      url: https://pypi.org/project/shieldon/
+    permissions:
+      id-token: write
+
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

@@ -47,6 +47,22 @@ on `done` files and its Python target exists. The snapshot is written by
 this one (`../shieldon`, or `SHIELDON_PHP_SOURCE`), the test also checks the
 snapshot is current.
 
+## Releasing
+
+`.github/workflows/release.yml` publishes to PyPI by trusted publishing (no
+token) when a version tag is pushed. PyPI must trust it first: project
+`shieldon`, owner `terrylinooo`, repository `shieldon.py`, workflow
+`release.yml`, environment `pypi`. For each release:
+
+1. Set the version in `pyproject.toml` and `Firewall.VERSION`, and give its
+   entry in `CHANGELOG.md` the day's date instead of "Unreleased".
+2. Commit, push, and wait for CI.
+3. `git tag v1.0.0 && git push origin v1.0.0`.
+
+The workflow runs CI's gates again, refuses a tag that is not the version or
+has no dated changelog entry, and publishes the wheel and the sdist. PyPI
+never takes the same version twice.
+
 ## Conventions
 
 ### Naming and layout

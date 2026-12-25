@@ -5,6 +5,8 @@ on:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  # release.yml runs these gates before it publishes.
+  workflow_call:
 
 permissions:
   contents: read
